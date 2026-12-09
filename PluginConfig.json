@@ -1,0 +1,15 @@
+{
+  "name": "Perspective Guides",
+  "desc": "Draws perspective guide lines on the current page. Prototype: one-point fan only.",
+  "iconPath": "assets/icon@3x.png",
+  "versionName": "0.0.5",
+  "versionCode": "5",
+  "pluginID": "qy1ef10hdmy5o2cw",
+  "pluginKey": "PerspectiveGuides",
+  "jsMainPath": "index",
+  "author": "Edwin Dankert",
+  "uses-permissions": [
+    "plugin.permission.FILE:READ",
+    "plugin.permission.FILE:WRITE"
+  ]
+}

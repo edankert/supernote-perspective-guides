@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>Perspective Guides</title>
+  <!-- A page with a horizon and guide lines converging on a vanishing point. Black on transparent for the e-ink toolbar. -->
+  <defs><clipPath id="page"><rect x="8" y="4" width="32" height="40" rx="3"/></clipPath></defs>
+  <g clip-path="url(#page)" fill="none" stroke="#000" stroke-opacity="1" stroke-width="1.6" stroke-linecap="round">
+    <line x1="24" y1="20" x2="8" y2="44"/>
+    <line x1="24" y1="20" x2="17" y2="44"/>
+    <line x1="24" y1="20" x2="31" y2="44"/>
+    <line x1="24" y1="20" x2="40" y2="44"/>
+    <line x1="24" y1="20" x2="8" y2="34"/>
+    <line x1="24" y1="20" x2="40" y2="34"/>
+    <line x1="16.67" y1="31" x2="31.33" y2="31"/>
+    <line x1="11.33" y1="39" x2="36.67" y2="39"/>
+  </g>
+  <line x1="8" y1="20" x2="40" y2="20" stroke="#000" stroke-width="2.08" stroke-linecap="round"/>
+  <rect x="8" y="4" width="32" height="40" rx="3" fill="none" stroke="#000" stroke-width="2.8"/>
+  <circle cx="24" cy="20" r="2.8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+</svg>

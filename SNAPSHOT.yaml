@@ -1,0 +1,210 @@
+version: 1
+updated: "2026-12-09T22:20Z"
+
+template:
+  replace_me: false
+
+project:
+  name: "supernote-perspective-guides"
+  summary: "Supernote plugin (React Native, sn-plugin-lib) that draws 1-, 2- and 3-point perspective guide lines on the open page. Currently a one-point prototype."
+  repo_root: "."
+
+# Optional team model for multi-user/multi-agent projects. Descriptive only:
+# project-os keeps no session/claim/heartbeat state — coordination is delegated
+# to the tool's native orchestration (see tools/instructions/SNAPSHOT.md).
+# team:
+#   members:
+#     - id: user:edwin
+#       tool: claude-code
+#       adapter: tools/adapters/claude-code
+#     - id: user:alice
+#       tool: codex
+#       adapter: tools/adapters/codex
+
+retention:
+  policy: active-and-recent
+  recent_changes_max: 25
+  # Read by tools/scripts/sync-snapshot.py (ADR-0018). Absent = feature off.
+  derive_fields: true      # title/goal derived from the note
+  derive_lists: true       # reverse lists follow the child notes (ADR-0048)
+  prune_window: 25         # keep N most recent terminal items per collection
+  note: "Snapshot keeps active work + recent changes for handoff; notes are the archive."
+
+docs_system:
+  source_of_truth: SNAPSHOT.yaml
+  instructions:
+    - tools/instructions/OBSIDIAN.md
+    - tools/instructions/MARKDOWN.md
+    - tools/instructions/LIFECYCLE.md
+  references:
+    - docs/PHASES.md           # Phase registry (optional phase-gated development)
+    - docs/__bases__/NAVIGATION.base # Optional Obsidian navigation view
+    - docs/__bases__/CONTEXT.base    # Optional Obsidian active-note context view
+    - docs/reference/README.md # Optional non-lifecycle reference/source documentation area
+    - tools/cockpit/README.md  # Optional local docs cockpit browser
+
+# ID allocation helpers (highest allocated numbers).
+counters:
+  ADR: 0
+  CHG:
+    last_date: 0
+  DES: 0
+  FEAT: 3
+  ISS: 0
+  PHASE: 0
+  REQ: 0
+  RISK: 3
+  REL: 0
+  TASK: 13
+  TST: 3
+  WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
+
+# Current focus (set when something is actively being worked).
+focus:
+  phase: ""        # Active development phase (PHASE-### note link/ID preferred)
+  feature: "FEAT-0002"
+  task: "TASK-0006"
+  issue: ""
+
+# Canonical state for tracked items (empty for a fresh template).
+items:
+  features:
+    FEAT-0001:
+      file: "docs/features/one-point-prototype/FEAT-0001-One-Point-Prototype.md"
+      title: "One-point perspective prototype"
+      status: done
+      owner: "user:edwin"
+      tasks: ["TASK-0001", "TASK-0002", "TASK-0003", "TASK-0004", "TASK-0005"]
+      tests: ["TST-0001", "TST-0002"]
+    FEAT-0002:
+      file: "docs/features/two-and-three-point/FEAT-0002-Two-And-Three-Point.md"
+      title: "Two- and three-point perspective"
+      status: planned
+      owner: "user:edwin"
+      tasks: ["TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013"]
+      tests: ["TST-0003"]
+      risks: ["RISK-0002", "RISK-0003"]
+    FEAT-0003:
+      file: "docs/features/fish-eye/FEAT-0003-Fish-Eye-Perspective.md"
+      title: "Fish-eye perspective"
+      status: backlog
+      owner: "unassigned"
+      tasks: []
+      tests: []
+  tasks:
+    TASK-0006:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0006-Vanishing-Points-From-Marks.md
+      status: backlog
+      parent: FEAT-0002
+    TASK-0007:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0007-Device-Probe-Shapes-And-Layers.md
+      status: backlog
+      parent: FEAT-0002
+    TASK-0008:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0008-Clip-And-Spread-Lines.md
+      status: done
+      parent: FEAT-0002
+    TASK-0009:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0009-Guide-Sets-For-Two-And-Three-Points.md
+      status: backlog
+      parent: FEAT-0002
+      depends: [TASK-0008]
+    TASK-0010:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0010-Draw-Guides-Lasso-Button.md
+      status: backlog
+      parent: FEAT-0002
+      depends: [TASK-0006, TASK-0007, TASK-0009]
+    TASK-0011:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0011-Guides-On-Own-Layer.md
+      status: backlog
+      parent: FEAT-0002
+      depends: [TASK-0007, TASK-0010]
+    TASK-0012:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0012-Run-Guides-On-Device.md
+      status: backlog
+      parent: FEAT-0002
+      depends: [TASK-0011]
+    TASK-0005:
+      file: docs/features/one-point-prototype/plan/tasks/TASK-0005-Darker-Guide-Lines.md
+      status: done
+      parent: FEAT-0001
+    TASK-0001:
+      file: "docs/features/one-point-prototype/plan/tasks/TASK-0001-Scaffold-And-Fan.md"
+      title: "Scaffold the plugin and draw a one-point fan"
+      status: "done"
+      owner: "user:edwin"
+      parent: "FEAT-0001"
+    TASK-0002:
+      file: "docs/features/one-point-prototype/plan/tasks/TASK-0002-Plugin-Icon.md"
+      title: "Plugin icon"
+      status: done
+      owner: "user:edwin"
+      parent: "FEAT-0001"
+    TASK-0003:
+      file: "docs/features/one-point-prototype/plan/tasks/TASK-0003-Run-On-Device.md"
+      title: "Run the prototype on a Supernote"
+      status: done
+      owner: "user:edwin"
+      parent: "FEAT-0001"
+  issues: {}
+  requirements: {}
+  phases: {}
+  risks:
+    RISK-0001:
+      file: "docs/risks/RISK-0001-Plugin-Library-Compatibility.md"
+      title: "Device firmware may not run plugins built with sn-plugin-lib 0.2.5"
+      status: "open"
+    RISK-0002:
+      file: "docs/risks/RISK-0002-Line-Insert-Speed.md"
+      title: "Drawing many lines may be too slow, or undo may remove only one"
+      status: "open"
+    RISK-0003:
+      file: "docs/risks/RISK-0003-New-SDK-Calls.md"
+      title: "Layer and batch-insert calls may not behave as the SDK describes"
+      status: open
+  tests:
+    TST-0001:
+      file: "docs/features/one-point-prototype/plan/tests/TST-0001-Geometry-Unit-Tests.md"
+      title: "Geometry unit tests"
+      status: "active"
+    TST-0002:
+      file: "docs/tests/acceptance/TST-0002-Fan-Draws-On-Device.md"
+      title: "Fan draws on a Supernote"
+      status: active
+    TST-0003:
+      file: "docs/tests/acceptance/TST-0003-Guides-From-Marks-On-Device.md"
+      title: "Guides drawn from marks on a Supernote"
+      status: draft
+  releases: {}
+  workflows: {}
+  changes: {}
+  decisions: {}
+  designs: {}
+
+# Latest release context for agents (lightweight; full history in REL-* notes).
+# releases:
+#   latest:
+#     id: REL-0001
+#     version: "1.0.0"
+#     tag: v1.0.0
+#     date: "2026-03-08"
+#     status: released
+#   history:
+#     - { id: REL-0001, version: "1.0.0", date: "2026-03-08", status: released }
+
+metrics:
+  counts:
+    features_total: 3
+    features_done: 1
+    phases_total: 0
+    phases_done: 0
+    tasks_total: 13
+    tasks_done: 7
+    tests_total: 1
+    tests_passing: 0
+    tests_failing: 0
+    issues_open: 0
+    issues_triage: 0
+    risks_open: 3
+    releases_total: 0
+    decisions_total: 0

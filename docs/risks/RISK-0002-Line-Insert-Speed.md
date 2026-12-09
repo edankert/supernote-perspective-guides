@@ -1,0 +1,27 @@
+---
+type: "[[risk]]"
+id: RISK-0002
+title: "Drawing many lines may be too slow, or undo may remove only one"
+status: open
+owner: user:edwin
+created: 2026-12-09
+updated: 2026-12-09
+source: ["https://docs.supernote.com/en/api-reference/supernote-plugin/plugin-comm-api/insert-geometry.md"]
+likelihood: medium
+impact: medium
+mitigation: ["[[TASK-0003-Run-On-Device]]", "[[TASK-0011-Guides-On-Own-Layer]]"]
+related: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0002-Two-And-Three-Point]]", "[[RISK-0003-New-SDK-Calls]]"]
+---
+
+# Drawing many lines may be too slow, or undo may remove only one
+
+## Description
+The SDK has no batch insert for shapes, so each guide line is its own `insertGeometry` call. A 3-point grid may need over 100 lines. If each call is slow on e-ink, drawing takes too long. If undo removes one line at a time, a mistaken fan is tedious to remove.
+
+## Mitigation
+- Measured on a Supernote Nomad on 2026-12-09 ([[TST-0002-Fan-Draws-On-Device]]): 24 lines took 7.2 s and 48 lines 17.1 s, and one undo removes one line. Both triggers below fired.
+- Put guides on a layer of their own, so they can be hidden or deleted in one step, and use `insertElements` if it is faster ([[TASK-0011-Guides-On-Own-Layer]], after the probe in [[TASK-0007-Device-Probe-Shapes-And-Layers]]).
+- 3-point perspective at 48 lines per point is about 144 lines, roughly 50 seconds at the measured speed. If batch insert does not help, offer fewer lines per point.
+
+## Triggers
+- The report shows a total over a few seconds for 48 lines, or undo removes one line.
