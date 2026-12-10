@@ -235,7 +235,15 @@ function App(): React.JSX.Element {
           );
         } else {
           setMode('draw');
-          readCurrentPage().then(setPage, (e: Error) => setMessage(e.message));
+          setLayers(null);
+          // Read the layers at once, so a note without layers (a real-time recognition note) greys out "Draw fan".
+          readCurrentPage().then(
+            p => {
+              setPage(p);
+              readLayers(p).then(setLayers, (e: Error) => setMessage(e.message));
+            },
+            (e: Error) => setMessage(e.message),
+          );
         }
       },
     });
@@ -615,11 +623,12 @@ function App(): React.JSX.Element {
             <Text style={styles.found}>
               {page ? `Page ${page.page + 1}: ${page.size.width} × ${page.size.height} px` : 'Reading the current page…'}
             </Text>
-            {countRow}
-            {colourRow}
-            {horizonRow}
+            {!noLayers && countRow}
+            {!noLayers && colourRow}
+            {!noLayers && horizonRow}
+            {noLayers && <Text style={styles.found}>{layerVerdict.message}</Text>}
           </ScrollView>
-          {footer('Draw fan', !!page && !busy, draw)}
+          {footer('Draw fan', !!page && !busy && !noLayers, draw)}
         </>
       )}
     </View>
