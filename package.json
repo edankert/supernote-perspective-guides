@@ -1,7 +1,9 @@
 {
   "name": "PerspectiveGuides",
-  "version": "0.0.29",
-  "description": "Supernote plugin that draws perspective guide lines (prototype: one-point fan)",
+  "version": "0.0.31",
+  "description": "Supernote plugin that draws straight and curved perspective guide lines from vanishing points you mark",
+  "license": "MIT",
+  "author": "Edwin Dankert",
   "private": true,
   "scripts": {
     "android": "react-native run-android",

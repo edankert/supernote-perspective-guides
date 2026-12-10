@@ -56,3 +56,5 @@ Run on 2026-12-10 at 12:35 in Edwin's note "Probe" (comic template), version 0.0
 ## Next Actions
 - Edwin reopens "Probe curves" in the Probe note so the agent can press "4 Clean up" (or deletes the Guides layer in that note). Then remove the probe code and rebuild.
 - Nothing since commit 82d9991 is committed.
+
+Decision 2026-12-10: the "4 Clean up" device step is dropped. It only cleared the Guides layer of the current page in a note named Probe; leftover probe lines can be erased by hand or the Probe note deleted. The probe code is removed under TASK-0033.

@@ -1,14 +1,13 @@
 /**
- * Plugin screen. Opened by either button; shows the fan controls or the lasso inspector.
+ * Plugin screen. Opened by the toolbar button (the one-point fan) or the lasso button (the guides screen).
  * @format
  */
 
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
-import {BUTTON_GUIDES, BUTTON_INSPECT, BUTTON_PROBE} from './src/buttons';
+import {BUTTON_GUIDES} from './src/buttons';
 import {curvedGuides, fanWithHorizon, guideLines, paintCurves, paintGuides, type CurvedLines, type GuideLines, type TwoPointsChoice} from './src/guides';
-import {PROBE_STEPS, runProbeStep} from './src/probe';
 import {readMarks, type MarksResult} from './src/marks';
 import {onePointFan, pageRect, type Rect} from './src/perspective';
 import {
@@ -29,6 +28,7 @@ import {
   guidesInput,
   guidesScreenState,
   closesAfterDraw,
+  drawFailure,
   defaultLayerChoice,
   horizonColour,
   horizonWidth,
@@ -57,7 +57,6 @@ import {
   drawSegments,
   readCurrentPage,
   readLayers,
-  readLassoGeometries,
   prepareTemplateRegion,
   readLassoShapes,
   type DrawReport,
@@ -161,9 +160,7 @@ function Toggle({on, onPress}: {on: boolean; onPress: () => void}): React.JSX.El
 
 function App(): React.JSX.Element {
   const [subPage, setSubPage] = useState<'main' | 'layer'>('main');
-  const [mode, setMode] = useState<'draw' | 'guides' | 'inspect' | 'probe'>('draw');
-  const [probeText, setProbeText] = useState('Press a step. Open a note named Probe first.');
-  const [probeBusy, setProbeBusy] = useState(false);
+  const [mode, setMode] = useState<'draw' | 'guides'>('draw');
   const [page, setPage] = useState<PageInfo | null>(null);
   const [count, setCount] = useState(LINE_COUNT_DEFAULT);
   const [shade, setShade] = useState(DEFAULT_SHADE);
@@ -177,7 +174,6 @@ function App(): React.JSX.Element {
     setHorizonState(v);
   };
   const [busy, setBusy] = useState(false);
-  const [report, setReport] = useState<DrawReport | null>(null);
   const [message, setMessage] = useState<string>('');
   const [marks, setMarks] = useState<MarksResult | null>(null);
   const [lasso, setLasso] = useState<MarkShape[]>([]);
@@ -210,7 +206,6 @@ function App(): React.JSX.Element {
   useEffect(() => {
     const sub = PluginManager.registerButtonListener({
       onButtonPress: (event: {id: number}) => {
-        setReport(null);
         setSubPage('main');
         setMessage('');
         setMarks(null);
@@ -238,11 +233,6 @@ function App(): React.JSX.Element {
             },
             (e: Error) => setMessage(e.message),
           );
-        } else if (event.id === BUTTON_PROBE) {
-          setMode('probe');
-        } else if (event.id === BUTTON_INSPECT) {
-          setMode('inspect');
-          readLassoGeometries().then(setMessage, (e: Error) => setMessage(e.message));
         } else {
           setMode('draw');
           readCurrentPage().then(setPage, (e: Error) => setMessage(e.message));
@@ -266,17 +256,15 @@ function App(): React.JSX.Element {
         onePointFan(page.size, vp, count),
       );
       const painted = paintGuides(lines, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon));
-      setReport(
-        await drawSegments(
-          painted.map(p => p.segment),
-          page,
-          null,
-          {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
-          painted.map(p => p.penColor),
-          {widths: painted.map(p => p.penWidth)},
-        ),
+      const drawn = await drawSegments(
+        painted.map(p => p.segment),
+        page,
+        null,
+        {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
+        painted.map(p => p.penColor),
+        {widths: painted.map(p => p.penWidth)},
       );
-      setMessage('Done. Close this screen to see the lines.');
+      setMessage(drawFailure(drawn) ?? 'Done. Close this screen to see the lines.');
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -293,13 +281,13 @@ function App(): React.JSX.Element {
   const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
   const layerVerdict = layersVerdict(layers, isNote);
 
-  /** Shows the draw report. A clean draw closes the screen; a failure or a note to read keeps it open. */
+  /** A clean draw closes the screen; a failure or a note to read keeps it open with one plain sentence. */
   const finishDraw = (drawn: DrawReport) => {
     if (closesAfterDraw(drawn)) {
       PluginManager.closePluginView();
       return;
     }
-    setMessage(drawn.failed > 0 ? `${drawn.failed} of ${drawn.requested} lines were not drawn.` : drawn.note);
+    setMessage(drawFailure(drawn) ?? drawn.note);
   };
 
   /** "Lines: Curved": fish-eye for one point, four-point for two level points; each curve is one element. */
@@ -350,7 +338,6 @@ function App(): React.JSX.Element {
       painted.map(c => c.penColor),
       {widths: painted.map(c => c.penWidth), layer: layerChoice},
     );
-    setReport(found ? {...drawn, template: found.timings ?? undefined, stopNotes: found.notes} : drawn);
     finishDraw(drawn);
   }, [count, spokes, twoPoints, shade, horizon, lasso, stopAt, layerChoice]);
 
@@ -406,7 +393,6 @@ function App(): React.JSX.Element {
         painted.map(p => p.penColor),
         {widths: painted.map(p => p.penWidth), layer: layerChoice},
       );
-      setReport(found ? {...drawn, template: found.timings ?? undefined, stopNotes: found.notes} : drawn);
       finishDraw(drawn);
     } catch (e) {
       setMessage((e as Error).message);
@@ -480,17 +466,6 @@ function App(): React.JSX.Element {
     </View>,
   );
 
-  const reportView = report && (
-    <Text style={styles.mono}>
-      {`lines drawn:  ${report.inserted} of ${report.requested}
-failed:       ${report.failed}
-total time:   ${report.totalMs} ms
-removed:      ${report.removed} old guides
-layer:        ${report.layerName} (id ${report.layerId})
-              ${report.note}${report.template ? '\ntemplate:     ' + (report.template.cached ? 'from memory' : `made ${report.template.generateMs} ms, read ${report.template.readMs} ms, decoded ${report.template.decodeMs} ms`) : ''}${report.template?.strokesMs != null ? `\nstrokes:      ${report.template.strokeCount} read in ${report.template.strokesMs} ms` : ''}${(report.stopNotes ?? []).map(n => '\n' + n).join('')}${report.firstError ? '\nfirst error:  ' + report.firstError : ''}`}
-    </Text>
-  );
-
   const rows = screen ? guidesRows(screen, {hasPanels: (input?.panels.length ?? 0) > 0, isNote}) : [];
   const showRow = (key: RowKey) => rows.includes(key);
   const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : (layerTarget?.name ?? '');
@@ -507,44 +482,13 @@ layer:        ${report.layerName} (id ${report.layerId})
   );
 
   const title =
-    mode === 'probe'
-      ? 'Curve probe (temporary)'
-      : mode === 'inspect'
-        ? 'Selected shapes (raw JSON)'
-        : mode === 'guides'
-          ? onLayerPage
-            ? 'Layer'
-            : 'Perspective guides'
-          : 'One-point perspective';
+    mode === 'guides' ? (onLayerPage ? 'Layer' : 'Perspective guides') : 'One-point perspective';
 
   return (
     <View style={styles.container}>
       <TitleBar title={title} onBack={onLayerPage ? () => setSubPage('main') : undefined} />
 
-      {mode === 'probe' ? (
-        <ScrollView style={styles.body}>
-          {PROBE_STEPS.map((label, i) => (
-            <Pressable
-              key={label}
-              style={[styles.button, probeBusy && styles.disabled]}
-              disabled={probeBusy}
-              onPress={() => {
-                setProbeBusy(true);
-                setProbeText('Running ' + label + '…');
-                runProbeStep(i)
-                  .then(setProbeText)
-                  .finally(() => setProbeBusy(false));
-              }}>
-              <Text style={styles.buttonText}>{label}</Text>
-            </Pressable>
-          ))}
-          <Text style={styles.mono}>{probeText}</Text>
-        </ScrollView>
-      ) : mode === 'inspect' ? (
-        <ScrollView style={styles.body}>
-          <Text style={styles.mono}>{message}</Text>
-        </ScrollView>
-      ) : mode === 'guides' && onLayerPage ? (
+      {mode === 'guides' && onLayerPage ? (
         <ScrollView style={styles.scroll}>
           {layersTopFirst(layers ?? []).map(l => (
             <SettingRow
@@ -659,7 +603,6 @@ layer:        ${report.layerName} (id ${report.layerId})
               )}
             {layerVerdict.message && (input || (page && isNote)) && <Text style={styles.found}>{layerVerdict.message}</Text>}
 
-            {reportView}
           </ScrollView>
           {footer('Draw', canDraw, drawGuides)}
         </>
@@ -672,7 +615,6 @@ layer:        ${report.layerName} (id ${report.layerId})
             {countRow}
             {colourRow}
             {horizonRow}
-            {reportView}
           </ScrollView>
           {footer('Draw fan', !!page && !busy, draw)}
         </>
@@ -688,9 +630,7 @@ const styles = StyleSheet.create({
   barButton: {paddingHorizontal: 20, height: 72, justifyContent: 'center'},
   barIcon: {fontSize: 34, color: '#ffffff'},
   scroll: {flex: 1},
-  body: {padding: 28},
   found: {fontSize: 20, color: '#000000', marginHorizontal: 28, marginTop: 16},
-  mono: {fontSize: 20, fontFamily: 'monospace', color: '#000000', margin: 28},
   setting: {marginHorizontal: 28, paddingVertical: 22, borderBottomWidth: 2, borderBottomColor: '#000000'},
   settingTop: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44},
   settingName: {fontSize: 24, color: '#000000', marginRight: 16},
@@ -724,8 +664,6 @@ const styles = StyleSheet.create({
   choiceOn: {backgroundColor: '#000000'},
   choiceText: {fontSize: 22, color: '#000000'},
   choiceOnText: {color: '#ffffff'},
-  button: {borderWidth: 3, borderColor: '#000000', paddingVertical: 14, paddingHorizontal: 48, alignItems: 'center', marginBottom: 12},
-  buttonText: {fontSize: 24, fontWeight: '700', color: '#000000'},
   footer: {paddingHorizontal: 28, paddingTop: 12, paddingBottom: 28, backgroundColor: '#ffffff'},
   footerMessage: {fontSize: 20, color: '#000000', marginBottom: 12},
   drawButton: {backgroundColor: '#000000', paddingVertical: 24, alignItems: 'center'},

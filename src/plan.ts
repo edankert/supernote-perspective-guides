@@ -131,6 +131,15 @@ export function closesAfterDraw(report: {requested: number; inserted: number; fa
   return report.requested > 0 && report.failed === 0 && report.inserted === report.requested && !/could not/i.test(report.note);
 }
 
+/** One plain sentence for a draw that put in fewer lines than asked (no times, no ids); null when every line went in. */
+export function drawFailure(report: {requested: number; failed: number; firstError?: string | null}): string | null {
+  if (report.failed === 0) {
+    return null;
+  }
+  const first = report.firstError ? ' ' + report.firstError : '';
+  return `${report.failed} of ${report.requested} lines were not drawn.${first}`;
+}
+
 /** The layer to draw on: the existing one named "Guides", or a new id one above the highest id the page has (at least 0). */
 export function chooseGuidesLayer(layers: Layer[]): {layerId: number; exists: boolean} {
   const found = layers.find(l => l.name === GUIDES_LAYER_NAME);

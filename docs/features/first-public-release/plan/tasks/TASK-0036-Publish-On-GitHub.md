@@ -1,0 +1,50 @@
+---
+type: "[[task]]"
+id: TASK-0036
+title: "Publish Perspective Guides 1.0.0 as a public GitHub repository and release"
+status: backlog
+phase:
+owner: user:edwin
+created: 2026-12-10
+updated: 2026-12-10
+source: ["Edwin, 2026-12-10: \"what else do we need to do now for us to publish this?\"", "Edwin, 2026-12-10, on the five-step publishing plan: \"GitHub, MIT, keep my name, go ahead\""]
+parent: "[[FEAT-0005-First-Public-Release]]"
+effort: "S"
+due: ""
+depends: ["[[TASK-0033-Remove-Developer-Only-Parts]]","[[TASK-0034-User-Guide-Licence-And-Version]]","[[TASK-0035-Clean-History-For-Publishing]]","[[TASK-0024-Run-Curved-Guides-On-Device]]","[[TASK-0031-Run-Redesigned-Screen-On-Device]]","[[TASK-0012-Run-Guides-On-Device]]"]
+blocks: []
+related: ["[[REL-0001-v1.0.0]]"]
+tests: ["[[TST-0006-Install-Published-Release-On-Device]]"]
+---
+
+# Publish Perspective Guides 1.0.0 as a public GitHub repository and release
+
+This task puts Perspective Guides where other Supernote owners can get it: a public repository `edankert/supernote-perspective-guides` on GitHub and a release v1.0.0 with the plugin file attached. Creating the repository and pushing are outward-facing and cannot be taken back, so they wait for Edwin's explicit go, given after the device checks pass.
+
+## Definition of Done
+- [ ] Edwin's device checks have passed: [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]] are settled, and [[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]], [[FEAT-0004-Guides-Screen-Redesign]] and [[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]] are closed out with their change notes and independent reviews.
+- [ ] The release build is made with `PLUGIN_VERSION=1.0.0 npm run build:plugin`. `PluginConfig.json` and `package.json` say 1.0.0 and the commit that sets them is on `curved-guides`.
+- [ ] [[REL-0001-v1.0.0]] is filled in by `tools/skills/release-prep/SKILL.md`: features included, known issues, verification, build, the user-facing text.
+- [ ] Edwin has given an explicit go to create the repository and push, and answered whether `docs/` is published ([[FEAT-0005-First-Public-Release]], open question 1). The go is quoted in this note.
+- [ ] `curved-guides` is merged into `main`.
+- [ ] `gh repo create edankert/supernote-perspective-guides --public --source . --remote origin` has run, with a one-line description of the plugin, and `main` is pushed. Only `main` is pushed, unless Edwin asks for the branch too.
+- [ ] The tag `v1.0.0` is on `main` and pushed, and `gh release create v1.0.0 build/outputs/PerspectiveGuides.snplg` has published the release, titled "Perspective Guides 1.0.0", with the user-facing notes and the install steps (copy to `MyStyle`, Settings → Apps → Plugins → Add Plugin) in its text.
+- [ ] `python3 tools/scripts/ci-status.py --wait` reports green, or reports that the repository has no CI.
+- [ ] [[TST-0006-Install-Published-Release-On-Device]] has been run from the release page, and [[REL-0001-v1.0.0]] moves to `released` by `tools/skills/release-verification/SKILL.md`.
+- [ ] Where Supernote owners find plugins is covered. Settings → Apps → Plugins on the device has "Go to InkHub" (seen 2026-12-10); third-party notes say plugins are submitted through InkHub and listed after Ratta's review. Edwin submits the plugin to InkHub with their Supernote account, or the note records why not. A post on r/Supernote_dev (which Supernote's blog points developers to) and a pull request to the fharper/awesome-supernote list are offered to Edwin; each is outward-facing, so each waits for Edwin's go.
+
+## Steps
+- [ ] Run `tools/skills/release-prep/SKILL.md` for 1.0.0, platform Supernote: audit the open issues, run `bash tools/scripts/validate-docs.sh` and the docs audit, fill in [[REL-0001-v1.0.0]]. This repository has no release ledger yet; the device checks settle on their notes as [[TST-0002-Fan-Draws-On-Device]] did.
+- [ ] Build 1.0.0, install it with `npm run install:device` and have Edwin open the guides screen once, so the build that ships has been seen on the device.
+- [ ] Ask Edwin for the go. Do not create the repository or push before it.
+- [ ] Merge, create the repository, push `main` and the tag, create the release.
+- [ ] Before pushing, run `bash tools/scripts/validate-docs.sh --as-committed`.
+- [ ] Run [[TST-0006-Install-Published-Release-On-Device]] with Edwin, then close out [[FEAT-0005-First-Public-Release]] with a change note and its independent review.
+
+## Notes
+
+
+Edwin, 2026-12-10, on the planner's questions: "project should be public and yes, that sounds like a perfect repo name". So the `docs/` notes are published as they are, and the repository is `supernote-perspective-guides`. The push itself still waits for Edwin's go after the device checks.
+- Assumption: the repository name is `supernote-perspective-guides`, the folder's name. Edwin can choose another before the go.
+- After the first push the history must not be rewritten again ([[RISK-0007-Rewriting-The-Git-History]]).
+- After 1.0.0, `npm run build:plugin` without the option goes on raising the last number (1.0.1, 1.0.2).

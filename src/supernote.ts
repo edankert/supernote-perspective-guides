@@ -438,11 +438,6 @@ export async function readLassoShapes(): Promise<MarkShape[]> {
   return res.result ?? [];
 }
 
-/** Returns the lasso-selected geometries as raw JSON, for the Inspect shapes screen. */
-export async function readLassoGeometries(): Promise<string> {
-  return JSON.stringify(await readLassoShapes(), null, 2);
-}
-
 export function describeError(res: ApiResponse<unknown> | null | undefined): string {
   if (!res) {
     return 'no response';

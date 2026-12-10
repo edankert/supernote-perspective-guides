@@ -14,9 +14,9 @@ This repo is a Supernote plugin. A plugin is a React Native app that Supernote's
 
 ## Canonical entrypoints
 - Unit tests: `npm test` (Jest, `__tests__/`).
-- Build the plugin package: `npm run build:plugin`. It raises the plugin version (`versionCode` by one and the last number of `versionName` by one, in `PluginConfig.json` and `package.json`), then runs `./buildPlugin.sh`, which writes `build/outputs/PerspectiveGuides.snplg`. Every build gets a new version, so the device always sees an update.
+- Build the plugin package: `npm run build:plugin`. It raises the plugin version (`versionCode` by one and the last number of `versionName` by one, in `PluginConfig.json` and `package.json`), then runs `./buildPlugin.sh`, which writes `build/outputs/PerspectiveGuides.snplg`. Every build gets a new version, so the device always sees an update. `PLUGIN_VERSION=1.0.0 npm run build:plugin` sets an exact version name instead (not lower than the current one); `versionCode` still rises by one.
 - Copy the package to a Supernote connected by USB: `npm run install:device` (`adb push` to `MyStyle`, then compares checksums).
-- Install: copy the `.snplg` file to `MyStyle` on the device, then Settings → Apps → Plugins → Add Plugin.
+- Install: copy the `.snplg` file to `MyStyle` on the device, then Settings → Apps → Plugins → Select Plugin Package.
 
 ## Key directories
 - `index.js`: plugin entry; registers the UI and the toolbar and lasso buttons.
