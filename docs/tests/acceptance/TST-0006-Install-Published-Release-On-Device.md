@@ -30,7 +30,7 @@ after: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On
 # Published release installs and draws on a Supernote
 
 ## Purpose
-Shows that a Supernote owner who follows only the public README and release page can install Perspective Guides 1.0.0 and draw guides, and that no developer-only button reaches them.
+Shows that a Supernote owner can install Perspective Guides 1.0.0 and draw guides, and that no developer-only button reaches them.
 
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
@@ -38,23 +38,26 @@ Shows that a Supernote owner who follows only the public README and release page
 Release v1.0.0 is published at `github.com/edankert/supernote-perspective-guides/releases`. The Supernote is connected to a computer by USB so a file can be copied to it. Remove any earlier Perspective Guides from Settings → Apps → Plugins first, so the install starts clean. Open a note with layers and an empty page.
 
 ## Steps
-1. On a computer, open the release page, download `PerspectiveGuides.snplg` and read the install steps on the page.
-2. Copy the file to the `MyStyle` folder on the Supernote, as the page says.
-3. On the Supernote, open Settings → Apps → Plugins → Add Plugin and add Perspective Guides.
+1. On a computer, open the release page and download `PerspectiveGuides.snplg`.
+2. Copy the file to the `MyStyle` folder on the Supernote.
+3. On the Supernote, open Settings → Apps → Plugins → Select Plugin Package and install Perspective Guides.
 4. Look at its entry in the plugin list.
 5. Open the note. Look at the toolbar's plugin buttons.
 6. Draw two crosses on one level, lasso them and look at the lasso menu.
 7. Tap "Draw guides", keep the default settings and tap "Draw".
-8. Open the repository's front page and read the README's "How to mark vanishing points" section.
+8. Open the repository's front page and read the README's "Marks the plugin understands" section.
 
 ## Expect
-- The release page has `PerspectiveGuides.snplg` attached and lists the install steps.
+- The release page has `PerspectiveGuides.snplg` attached and points to InkHub, without spelling out install steps (Edwin, 2026-12-10: "we do not need to spell out how to install this (that is a supernote thing)").
 - The plugin list shows "Perspective Guides", version 1.0.0, author "Edwin Dankert", and a description that says how to start.
 - The toolbar shows "Perspective" and no "Probe curves" button.
 - The lasso menu shows "Draw guides" and no "Inspect shapes" button.
 - Two-point guides are drawn on a layer called "Guides", and the plugin screen closes by itself.
-- The README explains crosses, a box and a large circle, in words that match what the screen shows.
+- The README explains crosses and a box, in words that match what the screen shows. (The large circle was dropped: the device has no circle tool.)
 - The repository shows the MIT licence.
+
+## Evidence
+- 2026-12-10, version 1.0.0. Steps 1–2: the file downloaded from the release has md5 f8cfefec29560fd2af727d12c57bc2e0, the same as the copy in `MyStyle`; Edwin installed that copy, because a Mac's Finder cannot open the Supernote (it connects over MTP) and the file is identical. Step 3: installed. Step 7, first half: the guides screen opens on a box and shows "A box: 2 vanishing points, all on the page." with every row and an enabled Draw. Still to see: the plugin list entry (step 4), the toolbar and lasso menu without developer buttons (steps 5–6), and the draw itself (step 7).
 
 ## Not this check
 - Whether every setting draws the right guides: [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]].
