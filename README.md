@@ -2,9 +2,9 @@
 
 Perspective Guides is a plugin for Supernote tablets that draws perspective guide lines on the page you are working on. You mark where the vanishing points are, select the marks with the lasso, and tap "Draw guides". The plugin then draws light grey lines that fan out from each vanishing point, plus a darker horizon line, so you can sketch a room, a street or a box with the right angles. The lines go on their own layer, so you can hide or delete them in one go. It works in notes and in documents, with straight guides for ordinary perspective and curved guides for a fish-eye look.
 
-![A panel with guides drawn from two crosses, and below it a panel with one cross that has no guides yet](docs/images/marks-and-guides.png)
+![A box drawn in two-point perspective, with grey guide lines fanning out from its two vanishing points](docs/images/two-point-box.png)
 
-*The top panel shows guides drawn from two crosses. The panel below holds one cross that the guides have not been drawn from yet.*
+*Guides drawn from a box: the plugin found the box's two vanishing points and drew the lines that run to them.*
 
 ## Draw guides from your marks
 
