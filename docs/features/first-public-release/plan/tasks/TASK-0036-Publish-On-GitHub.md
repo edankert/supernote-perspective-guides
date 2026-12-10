@@ -44,6 +44,8 @@ This task puts Perspective Guides where other Supernote owners can get it: a pub
 ## Notes
 
 
+Edwin, 2026-12-10, after the release: "the intention is for it to be available using the supernote plugin directory in inkhub." So InkHub is the main way users get the plugin, and the GitHub release is the fallback until it is listed. The README and the release page no longer spell out install steps.
+
 Edwin, 2026-12-10, on the planner's questions: "project should be public and yes, that sounds like a perfect repo name". So the `docs/` notes are published as they are, and the repository is `supernote-perspective-guides`. The push itself still waits for Edwin's go after the device checks.
 - Assumption: the repository name is `supernote-perspective-guides`, the folder's name. Edwin can choose another before the go.
 - After the first push the history must not be rewritten again ([[RISK-0007-Rewriting-The-Git-History]]).

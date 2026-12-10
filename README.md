@@ -71,12 +71,7 @@ The toolbar has a "Perspective" button in notes and in documents. It opens a sma
 
 ## Install
 
-1. Download `PerspectiveGuides.snplg` from the [latest release](https://github.com/edankert/supernote-perspective-guides/releases/latest).
-2. Connect your Supernote to a computer with a USB cable and copy the file into the `MyStyle` folder on the device.
-3. On the Supernote, open Settings → Apps → Plugins and tap "Select Plugin Package". Choose `PerspectiveGuides.snplg`.
-4. "Perspective Guides" now appears in the list of plugins.
-
-![The Supernote plugins page with the Select Plugin Package item and Perspective Guides in the list](docs/images/install-plugins-page.png)
+Install Perspective Guides from InkHub, the Supernote plugin directory, once it is listed there. Until then, download `PerspectiveGuides.snplg` from the [latest release](https://github.com/edankert/supernote-perspective-guides/releases/latest) and install it like any other Supernote plugin.
 
 ## Build from source
 
