@@ -5,7 +5,8 @@ import {inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, cellOf, floodFill, inkMapFromPng, nearestEmptyCell, rasterisePolylines, regionBounds, touchesAllEdges, type CellGrid} from './pixels';
-import {GUIDES_LAYER_NAME, chooseGuidesLayer, elementsInsideRects, isNoteFile, lineKey, type LayerElement, type StopAt} from './plan';
+import {GUIDES_LAYER_NAME, chooseGuidesLayer, guideElementsToRemove, isNoteFile, lineKey, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
+import {isPluginGuide} from './marks';
 import type {Point, Rect, Segment, Size} from './perspective';
 
 /** Pen colours the SDK accepts. */
@@ -116,6 +117,26 @@ export async function saveNote(): Promise<void> {
   }
 }
 
+/**
+ * The page's layers, background included, for the layer row. Null for a file that is not a note (a PDF has none).
+ * Saves the note first so the file matches the screen; a failed save does not stop the read.
+ */
+export async function readLayers(page: PageInfo): Promise<Layer[] | null> {
+  if (!isNoteFile(page.filePath)) {
+    return null;
+  }
+  try {
+    await saveNote();
+  } catch {
+    // read what the file holds
+  }
+  const res = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
+  if (!res?.success || !Array.isArray(res.result)) {
+    throw new Error('getLayers failed: ' + describeError(res));
+  }
+  return res.result;
+}
+
 /** Builds one element per segment. `createElement` answers {success, result: Element}; the element is the result. */
 export async function makeElements(
   segments: Drawable[],
@@ -123,6 +144,7 @@ export async function makeElements(
   layerId: number | null,
   style: {penColor: number; penWidth: number},
   colours?: number[],
+  widths?: number[],
 ): Promise<Record<string, unknown>[]> {
   const elements: Record<string, unknown>[] = [];
   for (const [i, s] of segments.entries()) {
@@ -135,24 +157,29 @@ export async function makeElements(
     if (layerId !== null) {
       el.layerNum = layerId;
     }
-    el.geometry = lineGeometry(s, colours?.[i] === undefined ? style : {...style, penColor: colours[i]});
+    el.geometry = lineGeometry(s, {
+      penColor: colours?.[i] ?? style.penColor,
+      penWidth: widths?.[i] ?? style.penWidth,
+    });
     elements.push(el);
   }
   return elements;
 }
 
 /**
- * Draws every segment on the "Guides" layer of the current page in one `insertElements` batch (measured 2026-12-09:
- * 48 lines in 4.2 s against 17.1 s one by one). Creates the layer if the page has none. If it has one, old guides are
- * removed first so they never pile up: the whole layer when `panels` is null (a draw over the page), otherwise only the
- * guides lying inside those panels, so another panel's guides stay. Leaves the user's own layers alone.
+ * Draws every segment on the chosen layer of the current page (`extra.layer`; default: the layer called "Guides") in one
+ * `insertElements` batch (measured 2026-12-09: 48 lines in 4.2 s against 17.1 s one by one). A new layer is made with
+ * `insertLayer` under the typed name; if that fails, nothing is drawn and the error is thrown. On a layer the page has,
+ * old guides are removed first so they never pile up. `panels` is the area drawn: only the plugin's own guides
+ * (`isPluginGuide`) lying inside it are removed, so the user's strokes on the layer stay. `panels` null is the fan
+ * screen's draw on its own "Guides" layer: the whole layer is cleared.
  *
  * The open note is saved before any file call and reloaded after the writes, so the app's page and the file agree
  * (the SDK asks for this; without it the page showed stale strokes on 2026-12-10). A file that is not a .note (a PDF)
  * has no layers: its lines go on the current layer through `insertPageElements`.
  * A segment may be a list of points: it is inserted as one `straightLine` element with many points, which the device
  * draws as a smooth curve (probe, 2026-12-10), still in the guide pen so `isPluginGuide` knows it.
- * `colours` (optional) gives each segment its own pen colour, in the same order; the style's colour is the fallback.
+ * `colours` and `extra.widths` (optional) give each segment its own pen colour and width, in the same order; the style is the fallback.
  */
 export async function drawSegments(
   segments: Drawable[],
@@ -160,16 +187,18 @@ export async function drawSegments(
   panels: Rect[] | null,
   style: {penColor: number; penWidth: number} = {penColor: PEN_COLOR.lightGray, penWidth: PEN_WIDTH_MIN},
   colours?: number[],
+  extra: {widths?: number[]; layer?: LayerChoice} = {},
 ): Promise<DrawReport> {
   await ensurePermission(FILE_WRITE);
   const started = Date.now();
+  let layerName = GUIDES_LAYER_NAME;
   const report = (inserted: boolean, error: string | null, layerId: number, created: boolean, removed: number, note: string): DrawReport => ({
     requested: segments.length,
     inserted: inserted ? segments.length : 0,
     failed: inserted ? 0 : segments.length,
     firstError: error,
     totalMs: Date.now() - started,
-    layerName: GUIDES_LAYER_NAME,
+    layerName,
     layerId,
     layerCreated: created,
     removed,
@@ -177,7 +206,8 @@ export async function drawSegments(
   });
 
   if (!isNoteFile(page.filePath)) {
-    const elements = await makeElements(segments, page.page, null, style, colours);
+    const elements = await makeElements(segments, page.page, null, style, colours, extra.widths);
+    layerName = 'current layer';
     const res = (await PluginCommAPI.insertPageElements(elements, page.page, null)) as ApiResponse<boolean>;
     const ok = !!res?.success && res.result !== false;
     return report(ok, ok ? null : describeError(res), -1, false, 0, 'PDF: guides go on the current layer; undo removes them.');
@@ -188,7 +218,12 @@ export async function drawSegments(
   if (!layersRes?.success || !Array.isArray(layersRes.result)) {
     throw new Error('getLayers failed: ' + describeError(layersRes));
   }
-  const {layerId, exists} = chooseGuidesLayer(layersRes.result);
+  const target = resolveLayerChoice(layersRes.result, extra.layer ?? {kind: 'new', name: GUIDES_LAYER_NAME});
+  if (!target) {
+    throw new Error('There is no layer to draw on: the name is empty, or the page no longer has that layer. Nothing was drawn.');
+  }
+  const {layerId, exists} = target;
+  layerName = target.name;
   let removed = 0;
   let note = exists ? 'Cleared the old guides first.' : 'Made the layer.';
   if (exists && !panels) {
@@ -202,7 +237,7 @@ export async function drawSegments(
     try {
       const listed = (await PluginFileAPI.getElements(page.page, page.filePath)) as ApiResponse<LayerElement[]>;
       if (listed?.success && Array.isArray(listed.result)) {
-        const nums = elementsInsideRects(listed.result, layerId, panels);
+        const nums = guideElementsToRemove(listed.result, layerId, panels);
         if (nums.length === 0) {
           note = 'No old guides in this panel.';
         } else {
@@ -219,7 +254,7 @@ export async function drawSegments(
   } else {
     const made = (await PluginFileAPI.insertLayer(page.filePath, page.page, {
       layerId,
-      name: GUIDES_LAYER_NAME,
+      name: target.name,
       isCurrentLayer: false,
       isVisible: true,
     })) as ApiResponse<boolean>;
@@ -227,7 +262,7 @@ export async function drawSegments(
       throw new Error('insertLayer failed: ' + describeError(made));
     }
   }
-  const elements = await makeElements(segments, page.page, layerId, style, colours);
+  const elements = await makeElements(segments, page.page, layerId, style, colours, extra.widths);
   const res = (await PluginFileAPI.insertElements(page.filePath, page.page, elements)) as ApiResponse<boolean>;
   const ok = !!res?.success && res.result !== false;
   // The file changed under the open note; reload so the app's page matches it. A failed reload is reported, not fatal.
@@ -308,6 +343,10 @@ async function readObstaclePolylines(page: PageInfo, marks: MarkShape[]): Promis
     if (guides.exists && el?.layerNum === guides.layerId) {
       continue;
     }
+    // The plugin's own guides, on whatever layer they went, never stop new guides.
+    if (el?.geometry && isPluginGuide({type: el.geometry.type ?? '', penWidth: el.geometry.penWidth, penColor: el.geometry.penColor})) {
+      continue;
+    }
     const geo = el?.geometry?.points;
     if (Array.isArray(geo) && geo.length >= 2) {
       if (!markKeys.has(lineKey(geo))) {
@@ -340,6 +379,10 @@ export async function prepareTemplateRegion(
   stopAt: StopAt,
   onReading?: () => void,
 ): Promise<{target: RegionTarget | null; timings: TemplateTimings | null; notes: string[]}> {
+  if (stopAt === 'none') {
+    // "Don't stop": the template is not read, and the guides fill the page.
+    return {target: null, timings: null, notes: []};
+  }
   if (!isNoteFile(page.filePath)) {
     return {target: null, timings: null, notes: ['PDF: no template, so the guides cover the page.']};
   }

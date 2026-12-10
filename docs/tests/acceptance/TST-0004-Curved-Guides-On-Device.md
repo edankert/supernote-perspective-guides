@@ -46,7 +46,7 @@ The plugin `PerspectiveGuides.snplg` at version 0.0.25 or later (the version tha
 6. On the template page, put one X inside a box of the template. Lasso it, tap "Draw guides", choose "Lines: Curved" and tap "Draw".
 7. Close and reopen the plugin's guides screen with any marks.
 8. Write down the report after each draw: inserted, failed, total time.
-9. Draw a box with two vanishing points (a level face) and a box with three (a corner). Lasso each, tap "Draw guides", choose "Lines: Curved" and tap "Draw".
+9. Draw a box with two vanishing points (a level face) and a box with three (a corner). Lasso each, tap "Draw guides", choose "Lines: Curved" and tap "Draw". With the two-point box, also choose "Two points: Both ends": the four-point grid passes through both of the box's points.
 
 ## Expect
 - Step 1: the guides are straight spokes from the X and two sets of smooth arcs, centred on the X. With no circle drawn, the circle reaches the frame's corner farthest from the X, so the guides fill the whole frame. The level line through the X is dark grey. "Spokes" shows; "Vertical lines" does not. The draw takes about 5 s or less.

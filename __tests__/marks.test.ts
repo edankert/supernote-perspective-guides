@@ -1,5 +1,5 @@
 import type {Point} from '../src/perspective';
-import {crossing, isPluginGuide, readMarks, MarkShape, FRAME_CORNER_GAP, X_MAX_LINE_LENGTH} from '../src/marks';
+import {crossing, isPluginGuide, readMarks, HORIZON_WIDTH_THICK, MarkShape, FRAME_CORNER_GAP, X_MAX_LINE_LENGTH} from '../src/marks';
 
 const line = (x1: number, y1: number, x2: number, y2: number, extra: Partial<MarkShape> = {}): MarkShape => ({
   type: 'straightLine',
@@ -263,8 +263,23 @@ describe('readMarks: plugin guides', () => {
     const r = ok(readMarks([dark, light, circle(300, 300, 20)]));
     expect(r.points).toEqual([{x: 300, y: 300}]);
   });
-  it('keeps width 100 in other colours', () => {
-    expect(isPluginGuide(line(0, 0, 1, 1, {penWidth: 100, penColor: 0}))).toBe(false);
+  it('ignores black width 100 lines too, since black is a guide colour', () => {
+    const black = line(0, 0, 100, 100, {penWidth: 100, penColor: 0});
+    expect(isPluginGuide(black)).toBe(true);
+    expect(readMarks([black, circle(300, 300, 20)]).kind).toBe('ok');
+  });
+  it('recognises the thick horizon in every guide colour, so redrawing removes it and it is never read as a mark', () => {
+    for (const penColor of [0, 157, 201]) {
+      const horizon = line(0, 500, 1900, 500, {penWidth: HORIZON_WIDTH_THICK, penColor});
+      expect(isPluginGuide(horizon)).toBe(true);
+      const r = ok(readMarks([horizon, circle(300, 300, 20)]));
+      expect(r.points).toEqual([{x: 300, y: 300}]);
+    }
+  });
+  it('keeps other widths and other colours as marks', () => {
+    expect(isPluginGuide(line(0, 0, 1, 1, {penWidth: 100, penColor: 254}))).toBe(false);
+    expect(isPluginGuide(line(0, 0, 1, 1, {penWidth: 920, penColor: 0}))).toBe(false);
+    expect(isPluginGuide(line(0, 0, 1, 1, {penWidth: 300, penColor: 157}))).toBe(false);
   });
 });
 

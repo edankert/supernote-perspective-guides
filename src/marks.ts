@@ -4,7 +4,7 @@
  * Coordinates are page pixels: origin top-left, x to the right, y down.
  *
  * The Supernote's shape tool draws only straight lines, so every mark is made of lines. Rules, in order:
- * 1. Lines the plugin drew (pen width 100, colour 157 or 201) are ignored, so a frame with guides can be lassoed again.
+ * 1. Lines the plugin drew (pen width 100 or 200, colour 0, 157 or 201) are ignored, so a frame with guides can be lassoed again.
  * 2. A face is four lines joined end to end in a loop (ends within FRAME_CORNER_GAP). A level rectangle sharing no line with
  *    another face is a panel (its bounding box). Every other face is part of a box: the opposite sides of a face share a direction,
  *    a line shared by two faces links them, and each direction whose edges are not parallel gives one vanishing point.
@@ -38,9 +38,12 @@ export const PARALLEL_LIMIT_DEG = 2;
 export const STEEP_DEG = 45;
 /** A circle with a radius up to this many page pixels is a vanishing point; larger ones are not read as marks. */
 export const SMALL_CIRCLE_RADIUS = 200;
-/** The plugin's own guide pen: width 100 in dark grey (157) or light grey (201). */
-const GUIDE_WIDTH = 100;
-const GUIDE_COLOURS = [157, 201];
+/** The plugin's own guide pen: width 100 for the lines, 200 for a thick horizon, in black (0), dark grey (157) or light grey (201). */
+export const GUIDE_WIDTH = 100;
+/** The horizon's width when "Horizon: Thick" is chosen: one step above the thinnest pen the SDK accepts (a guess until the device shows it). */
+export const HORIZON_WIDTH_THICK = 200;
+const GUIDE_WIDTHS = [GUIDE_WIDTH, HORIZON_WIDTH_THICK];
+const GUIDE_COLOURS = [0, 157, 201];
 /** First guess, to tune after a device run. An X line is at most this many page pixels long (the page is 1920 x 2560). */
 export const X_MAX_LINE_LENGTH = 250;
 /** First guess, to tune after a device run. Two line ends within this many page pixels count as a frame corner. */
@@ -60,7 +63,7 @@ export type BigCircle = {centre: Point; radius: number};
 type Line = {a: Point; b: Point; tilt: number; n: number};
 
 export function isPluginGuide(shape: MarkShape): boolean {
-  return shape.penWidth === GUIDE_WIDTH && GUIDE_COLOURS.includes(shape.penColor ?? -1);
+  return GUIDE_WIDTHS.includes(shape.penWidth ?? -1) && GUIDE_COLOURS.includes(shape.penColor ?? -1);
 }
 
 /** Angle of the line away from horizontal, 0 to 90 degrees. */

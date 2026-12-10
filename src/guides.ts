@@ -3,6 +3,7 @@
  * Pure maths; nothing here imports sn-plugin-lib. Coordinates are page pixels: origin top-left, x right, y down.
  */
 
+import {GUIDE_WIDTH} from './marks';
 import {clipToPage, fanOverRect} from './perspective';
 import type {Point, Rect, Segment} from './perspective';
 import {MIN_PIECE_PX, polylineLength} from './pixels';
@@ -193,13 +194,13 @@ export function guideSet(points: Point[], rect: Rect, count: number, options: {v
 }
 
 /** One segment with the pen colour it is drawn in. */
-export type PaintedSegment = {segment: Segment; penColor: number};
+export type PaintedSegment = {segment: Segment; penColor: number; penWidth: number};
 
-/** Gives every horizon the horizon colour and every other line the chosen shade, horizons first. */
-export function paintGuides(lines: GuideLines, shade: number, horizonColor: number): PaintedSegment[] {
+/** Gives every horizon the horizon colour and width and every other line the chosen shade and width, horizons first. */
+export function paintGuides(lines: GuideLines, shade: number, horizonColor: number, horizonWidth: number = GUIDE_WIDTH): PaintedSegment[] {
   return [
-    ...lines.horizons.map(segment => ({segment, penColor: horizonColor})),
-    ...lines.others.map(segment => ({segment, penColor: shade})),
+    ...lines.horizons.map(segment => ({segment, penColor: horizonColor, penWidth: horizonWidth})),
+    ...lines.others.map(segment => ({segment, penColor: shade, penWidth: GUIDE_WIDTH})),
   ];
 }
 
@@ -725,8 +726,8 @@ export type TwoPointsChoice = 'directions' | 'ends';
 /**
  * The curved guides the marks give inside `rect`: fish-eye for one point (the circle defaults to reach the rectangle's
  * corner farthest from the point, so the guides fill it; `circle` replaces both), curves that meet at the points for any three points (`boxGuides`),
- * and for two level points either those same two-direction curves (the default, and always for a box) or, with
- * `twoPoints: 'ends'` from marks that are not a box, the four-point grid. Null for any other marks, or when three points
+ * and for two level points either those same two-direction curves (the default) or, with `twoPoints: 'ends'`, the
+ * four-point grid, whether the points came from crosses or from a box. Null for any other marks, or when three points
  * cannot be a square box's corners.
  */
 export function curvedGuides(
@@ -749,7 +750,7 @@ export function curvedGuides(
     return fishEyeGuides(centre, radius, count, options.spokes ?? 'straight', rect);
   }
   if (points.length === 2 && points.every(pt => !isVerticalPoint(rect, pt))) {
-    if (options.box || options.twoPoints !== 'ends') {
+    if (options.twoPoints !== 'ends') {
       return boxGuides(points, rect, count);
     }
     return fourPointGuides(points[0], points[1], rect, count);
@@ -758,12 +759,12 @@ export function curvedGuides(
 }
 
 /** One curve with the pen colour it is drawn in. */
-export type PaintedCurve = {points: Point[]; penColor: number};
+export type PaintedCurve = {points: Point[]; penColor: number; penWidth: number};
 
-/** Gives every horizon the horizon colour and every other curve the chosen shade, horizons first. */
-export function paintCurves(lines: CurvedLines, shade: number, horizonColor: number): PaintedCurve[] {
+/** Gives every horizon the horizon colour and width and every other curve the chosen shade and width, horizons first. */
+export function paintCurves(lines: CurvedLines, shade: number, horizonColor: number, horizonWidth: number = GUIDE_WIDTH): PaintedCurve[] {
   return [
-    ...lines.horizons.map(points => ({points, penColor: horizonColor})),
-    ...lines.others.map(points => ({points, penColor: shade})),
+    ...lines.horizons.map(points => ({points, penColor: horizonColor, penWidth: horizonWidth})),
+    ...lines.others.map(points => ({points, penColor: shade, penWidth: GUIDE_WIDTH})),
   ];
 }

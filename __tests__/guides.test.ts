@@ -1,4 +1,5 @@
 import {boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeGuides, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN} from '../src/guides';
+import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {onePointFan} from '../src/perspective';
 import type {Point, Rect, Segment} from '../src/perspective';
 
@@ -247,6 +248,21 @@ describe('guideSet with four or more points', () => {
       expect(painted.filter(p => p.penColor === 157).map(p => p.segment)).toEqual(lines.horizons);
       expect(painted.filter(p => p.penColor === 201).map(p => p.segment)).toEqual(lines.others);
     });
+    it('draws horizons at the horizon width and every other line at the thinnest width', () => {
+      const lines = guideLines([{x: -2000, y: 900}, {x: 3400, y: 900}], page, 6);
+      const thick = paintGuides(lines, 201, 157, HORIZON_WIDTH_THICK);
+      expect(thick.filter(p => p.penColor === 157).every(p => p.penWidth === HORIZON_WIDTH_THICK)).toBe(true);
+      expect(thick.filter(p => p.penColor === 201).every(p => p.penWidth === 100)).toBe(true);
+      expect(paintGuides(lines, 201, 157).every(p => p.penWidth === 100)).toBe(true);
+    });
+    it('every painted guide, thick horizon included, is one isPluginGuide recognises', () => {
+      const lines = guideLines([{x: -2000, y: 900}, {x: 3400, y: 900}], page, 6);
+      for (const shade of [0, 157, 201]) {
+        for (const p of paintGuides(lines, shade, 0, HORIZON_WIDTH_THICK)) {
+          expect(isPluginGuide({type: 'straightLine', penColor: p.penColor, penWidth: p.penWidth})).toBe(true);
+        }
+      }
+    });
   });
 });
 
@@ -419,6 +435,12 @@ describe('curved guides', () => {
   it('paints horizons first in the horizon colour', () => {
     const painted = paintCurves({horizons: [[{x: 0, y: 0}, {x: 1, y: 1}]], others: [[{x: 2, y: 2}, {x: 3, y: 3}]]}, 201, 157);
     expect(painted.map(c => c.penColor)).toEqual([157, 201]);
+    expect(painted.map(c => c.penWidth)).toEqual([100, 100]);
+  });
+  it('paints a curved horizon at the horizon width, still a plugin guide', () => {
+    const painted = paintCurves({horizons: [[{x: 0, y: 0}, {x: 1, y: 1}]], others: [[{x: 2, y: 2}, {x: 3, y: 3}]]}, 201, 157, HORIZON_WIDTH_THICK);
+    expect(painted.map(c => c.penWidth)).toEqual([HORIZON_WIDTH_THICK, 100]);
+    expect(painted.every(c => isPluginGuide({type: 'straightLine', penColor: c.penColor, penWidth: c.penWidth}))).toBe(true);
   });
 });
 
@@ -559,13 +581,14 @@ describe('guides that meet at the marked points (stereographic fit)', () => {
     expect(upright.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('curvedGuides: three points use the fit; two level points use it by default and from a box, and the four-point grid for Both ends', () => {
+  it('curvedGuides: three points use the fit; two level points use it by default, and the four-point grid for Both ends, from crosses or a box', () => {
     expect(curvedGuides(three, rect, 24)).not.toBeNull();
     expect(curvedGuides([{x: 300, y: 300}, {x: 300, y: 300}, {x: 1000, y: 500}], rect, 24)).toBeNull();
     const fit = boxGuides(level, rect, 24)!;
     expect(curvedGuides(level, rect, 24)).toEqual(fit);
     expect(curvedGuides(level, rect, 24, {twoPoints: 'directions'})).toEqual(fit);
-    expect(curvedGuides(level, rect, 24, {box: true, twoPoints: 'ends'})).toEqual(fit);
+    expect(curvedGuides(level, rect, 24, {box: true, twoPoints: 'directions'})).toEqual(fit);
+    expect(curvedGuides(level, rect, 24, {box: true, twoPoints: 'ends'})).toEqual(curvedGuides(level, rect, 24, {twoPoints: 'ends'}));
     const four = curvedGuides(level, rect, 24, {twoPoints: 'ends'})!;
     expect(four).toEqual(curvedGuides(level, rect, 24, {twoPoints: 'ends', box: false}));
     expect(four.others.length).not.toBe(fit.others.length);

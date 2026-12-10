@@ -49,25 +49,26 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 3
+  FEAT: 4
   ISS: 1
   PHASE: 0
   REQ: 0
-  RISK: 4
+  RISK: 5
   REL: 0
-  TASK: 28
-  TST: 4
+  TASK: 32
+  TST: 5
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0003"
-  task: "TASK-0024"
+  feature: "FEAT-0004"
+  task: "TASK-0032"
   issue: ""
 
 # Canonical state for tracked items (empty for a fresh template).
 items:
+  # Pruned by retention policy (ADR-0018); the notes remain the archive.
   features:
     FEAT-0001:
       file: "docs/features/one-point-prototype/FEAT-0001-One-Point-Prototype.md"
@@ -93,7 +94,32 @@ items:
       tests: ["TST-0001", "TST-0004"]
       fixes: ["ISS-0001"]
       risks: ["RISK-0002"]
+    FEAT-0004:
+      file: "docs/features/guides-screen-redesign/FEAT-0004-Guides-Screen-Redesign.md"
+      title: "Redesigned guides screen: a form, more colours and a choice of layer"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032"]
+      tests: ["TST-0005"]
+      risks: ["RISK-0003", "RISK-0005"]
   tasks:
+    TASK-0032:
+      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0032-Supernote-Style-Screen-With-Descriptions.md
+      status: doing
+      parent: FEAT-0004
+    TASK-0029:
+      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0029-Form-Layout-And-Controls.md
+      status: doing
+      parent: FEAT-0004
+    TASK-0030:
+      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0030-Choose-Or-Name-The-Layer.md
+      status: doing
+      parent: FEAT-0004
+    TASK-0031:
+      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0031-Run-Redesigned-Screen-On-Device.md
+      status: backlog
+      parent: FEAT-0004
+      depends: [TASK-0029, TASK-0030]
     TASK-0028:
       file: docs/features/curved-guides/plan/tasks/TASK-0028-Fish-Eye-Fills-The-Panel.md
       status: doing
@@ -198,12 +224,6 @@ items:
       status: "done"
       owner: "user:edwin"
       parent: "FEAT-0001"
-    TASK-0002:
-      file: "docs/features/one-point-prototype/plan/tasks/TASK-0002-Plugin-Icon.md"
-      title: "Plugin icon"
-      status: done
-      owner: "user:edwin"
-      parent: "FEAT-0001"
     TASK-0003:
       file: "docs/features/one-point-prototype/plan/tasks/TASK-0003-Run-On-Device.md"
       title: "Run the prototype on a Supernote"
@@ -233,6 +253,10 @@ items:
       file: "docs/risks/RISK-0003-New-SDK-Calls.md"
       title: "Layer and batch-insert calls may not behave as the SDK describes"
       status: open
+    RISK-0005:
+      file: "docs/risks/RISK-0005-Drawing-On-A-Users-Layer.md"
+      title: "Drawing on a layer the user picks may remove the user's own lines, or fail"
+      status: open
   tests:
     TST-0001:
       file: "docs/features/one-point-prototype/plan/tests/TST-0001-Geometry-Unit-Tests.md"
@@ -250,6 +274,10 @@ items:
       file: "docs/tests/acceptance/TST-0004-Curved-Guides-On-Device.md"
       title: "Curved guides drawn on a Supernote"
       status: active
+    TST-0005:
+      file: "docs/tests/acceptance/TST-0005-Redesigned-Guides-Screen-On-Device.md"
+      title: "Redesigned guides screen on a Supernote"
+      status: draft
   releases: {}
   workflows: {}
   changes: {}
@@ -269,17 +297,17 @@ items:
 
 metrics:
   counts:
-    features_total: 3
+    features_total: 4
     features_done: 1
     phases_total: 0
     phases_done: 0
-    tasks_total: 28
+    tasks_total: 32
     tasks_done: 13
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
     issues_open: 1
     issues_triage: 0
-    risks_open: 4
+    risks_open: 5
     releases_total: 0
     decisions_total: 0

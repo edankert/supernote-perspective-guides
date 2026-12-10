@@ -1,5 +1,6 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects} from '../src/plan';
+import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, STOP_AT_CHOICES, TWO_POINTS_CHOICES, closesAfterDraw, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
+import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 
 describe('chooseGuidesLayer', () => {
   it('reuses the layer named Guides', () => {
@@ -47,9 +48,9 @@ describe('describeMarks', () => {
     ];
     expect(describeMarks({kind: 'ok', points: pts, panels: [panel]})).toBe('Found 2 vanishing points. Panel 800 × 600 px.');
   });
-  it('uses the singular for one point and says so when there is no panel', () => {
+  it('uses the singular for one point and says nothing about panels when there is none', () => {
     expect(describeMarks({kind: 'ok', points: [{x: 1, y: 2}], panels: []})).toBe(
-      'Found 1 vanishing point. No panel: drawing on the whole page.',
+      'Found 1 vanishing point.',
     );
   });
   it('passes an error sentence through', () => {
@@ -61,7 +62,7 @@ describe('describeMarks', () => {
       {x: 5000, y: 1000},
     ];
     expect(describeMarks({kind: 'ok', points: pts, panels: [], boxes: [pts]}, {width: 1920, height: 2560})).toBe(
-      'A box: 2 vanishing points, both off the page. No panel: drawing on the whole page.',
+      'A box: 2 vanishing points, both off the page.',
     );
   });
   it('describes marks beside a box and counts the lines left out', () => {
@@ -229,11 +230,11 @@ describe('guidesScreenState', () => {
   it('curved with two level points from a box: draws', () => {
     const s = guidesScreenState([level(200), level(1200)], rect, 'curved', true);
     expect(s.canDraw).toBe(true);
-    expect(s.showTwoPoints).toBe(false);
+    expect(s.showTwoPoints).toBe(true);
   });
-  it('shows "Two points" only for Curved with exactly two level points that are not from a box', () => {
+  it('shows "Two points" only for Curved with exactly two level points, from crosses or a box', () => {
     expect(guidesScreenState([level(200), level(1200)], rect, 'curved', false).showTwoPoints).toBe(true);
-    expect(guidesScreenState([level(200), level(1200)], rect, 'curved', true).showTwoPoints).toBe(false);
+    expect(guidesScreenState([level(200), level(1200)], rect, 'curved', true).showTwoPoints).toBe(true);
     expect(guidesScreenState([level(200), level(1200)], rect, 'straight', false).showTwoPoints).toBe(false);
     expect(guidesScreenState([level(700)], rect, 'curved').showTwoPoints).toBe(false);
     expect(guidesScreenState([level(200), vertical], rect, 'curved').showTwoPoints).toBe(false);
@@ -285,5 +286,181 @@ describe('cutCurves', () => {
     }
     const line = [{x: 5, y: 40}, {x: 95, y: 40}];
     expect(cutCurves([line, line], region, blocked)).toHaveLength(4);
+  });
+});
+
+describe('stepLineCount', () => {
+  it('opens at 24 and moves in steps of 4', () => {
+    expect(LINE_COUNT_DEFAULT).toBe(24);
+    expect(stepLineCount(24, 1)).toBe(28);
+    expect(stepLineCount(24, -1)).toBe(20);
+  });
+  it('stops at 4 and at 96', () => {
+    expect(stepLineCount(LINE_COUNT_MIN, -1)).toBe(4);
+    expect(stepLineCount(LINE_COUNT_MAX, 1)).toBe(96);
+    expect(stepLineCount(8, -1)).toBe(4);
+    expect(stepLineCount(92, 1)).toBe(96);
+  });
+});
+
+describe('colours and the horizon', () => {
+  it('offers black, dark grey and light grey with the SDK pen colours', () => {
+    expect(LINE_COLOURS.map(c => [c.label, c.penColor])).toEqual([['Black', 0], ['Dark grey', 157], ['Light grey', 201]]);
+  });
+  it('draws the horizon one shade darker than the lines', () => {
+    expect(horizonColour(201)).toBe(157);
+    expect(horizonColour(157)).toBe(0);
+    expect(horizonColour(0)).toBe(0);
+  });
+  it('makes the thick horizon wider than the thin one, and every combination a plugin guide', () => {
+    expect(horizonWidth('thin')).toBe(100);
+    expect(horizonWidth('thick')).toBe(HORIZON_WIDTH_THICK);
+    expect(horizonWidth('thick')).toBeGreaterThan(horizonWidth('thin'));
+    for (const c of LINE_COLOURS) {
+      for (const w of [horizonWidth('thin'), horizonWidth('thick')]) {
+        expect(isPluginGuide({type: 'straightLine', penColor: horizonColour(c.penColor), penWidth: w})).toBe(true);
+      }
+    }
+  });
+});
+
+describe('the new choice labels', () => {
+  it('renames Two directions and Both ends, and adds Don\'t stop', () => {
+    expect(TWO_POINTS_CHOICES.map(c => c.label)).toEqual(['2-point', '4-point']);
+    expect(STOP_AT_CHOICES.map(c => c.value)).toEqual(['template', 'all', 'none']);
+    expect(STOP_AT_CHOICES[2].label).toBe("Don't stop");
+    expect(READING_TEMPLATE_MESSAGE).toBe('Reading your template…');
+  });
+});
+
+describe('layer choices', () => {
+  const layers = [
+    {name: 'Background', layerId: BACKGROUND_LAYER_ID},
+    {name: 'Main Layer', layerId: 0},
+    {name: 'Guides', layerId: 2},
+  ];
+  it('lists every layer but the background', () => {
+    expect(pickableLayers(layers).map(l => l.name)).toEqual(['Main Layer', 'Guides']);
+  });
+  it('chooses the Guides layer when the page has it, else a new layer called Guides', () => {
+    expect(defaultLayerChoice(layers)).toEqual({kind: 'existing', layerId: 2});
+    expect(defaultLayerChoice([layers[0], layers[1]])).toEqual({kind: 'new', name: 'Guides'});
+    expect(freshLayerName([layers[0], layers[1]])).toBe('Guides');
+    expect(freshLayerName(layers)).toBe('Guides 2');
+    expect(freshLayerName([...layers, {name: 'Guides 2', layerId: 3}])).toBe('Guides 3');
+  });
+  it('resolves an existing layer, and null when the page no longer has it', () => {
+    expect(resolveLayerChoice(layers, {kind: 'existing', layerId: 0})).toEqual({layerId: 0, name: 'Main Layer', exists: true});
+    expect(resolveLayerChoice(layers, {kind: 'existing', layerId: 9})).toBeNull();
+    expect(resolveLayerChoice(layers, {kind: 'existing', layerId: BACKGROUND_LAYER_ID})).toBeNull();
+  });
+  it('makes a new layer one id above the highest, with the typed name trimmed', () => {
+    expect(resolveLayerChoice(layers, {kind: 'new', name: '  Sketch '})).toEqual({layerId: 3, name: 'Sketch', exists: false});
+    expect(resolveLayerChoice([layers[0]], {kind: 'new', name: 'Guides'})).toEqual({layerId: 0, name: 'Guides', exists: false});
+  });
+  it('draws on the layer a typed name already has, not a second layer with the same name', () => {
+    expect(resolveLayerChoice(layers, {kind: 'new', name: 'Main Layer'})).toEqual({layerId: 0, name: 'Main Layer', exists: true});
+  });
+  it('cannot draw to a new layer with an empty name', () => {
+    expect(resolveLayerChoice(layers, {kind: 'new', name: ''})).toBeNull();
+    expect(resolveLayerChoice(layers, {kind: 'new', name: '   '})).toBeNull();
+  });
+});
+
+describe('layersVerdict', () => {
+  it('refuses a note whose page has no layer but the background', () => {
+    expect(layersVerdict([], true)).toEqual({canDraw: false, message: NO_LAYERS_MESSAGE});
+    expect(layersVerdict([{name: 'Background', layerId: -1}], true)).toEqual({canDraw: false, message: NO_LAYERS_MESSAGE});
+    expect(NO_LAYERS_MESSAGE).toBe("This note has no layers, so Perspective Guides can't draw on it");
+  });
+  it('allows a note with a layer, waits while the layers are being read, and lets a PDF draw on its current layer', () => {
+    expect(layersVerdict([{name: 'Main Layer', layerId: 0}], true)).toEqual({canDraw: true, message: null});
+    expect(layersVerdict(null, true)).toEqual({canDraw: false, message: null});
+    expect(layersVerdict(null, false)).toEqual({canDraw: true, message: PDF_LAYER_MESSAGE});
+  });
+});
+
+describe('guideElementsToRemove', () => {
+  const rect = {left: 0, top: 0, right: 1000, bottom: 1000};
+  const el = (numInPage: number, layerNum: number, penWidth: number, penColor: number, x = 100) => ({
+    layerNum,
+    numInPage,
+    geometry: {type: 'straightLine', penWidth, penColor, points: [{x, y: 100}, {x: x + 200, y: 300}]},
+  });
+  it('removes the plugin guides on the layer inside the area, thin lines and thick horizon, in every guide colour', () => {
+    const els = [el(0, 2, 100, 157), el(1, 2, 100, 201), el(2, 2, 100, 0), el(3, 2, HORIZON_WIDTH_THICK, 0), el(4, 2, HORIZON_WIDTH_THICK, 157)];
+    expect(guideElementsToRemove(els, 2, [rect])).toEqual([0, 1, 2, 3, 4]);
+  });
+  it("keeps the user's own strokes on the same layer", () => {
+    const els = [el(0, 2, 100, 157), el(1, 2, 920, 0), el(2, 2, 300, 157), el(3, 2, 100, 254), {layerNum: 2, numInPage: 5, geometry: null}];
+    expect(guideElementsToRemove(els, 2, [rect])).toEqual([0]);
+  });
+  it('keeps guides on other layers and guides outside the area', () => {
+    const els = [el(0, 1, 100, 157), el(1, 2, 100, 157, 5000)];
+    expect(guideElementsToRemove(els, 2, [rect])).toEqual([]);
+  });
+});
+
+describe('closesAfterDraw', () => {
+  const ok = {requested: 10, inserted: 10, failed: 0, note: 'Removed the old guides in this panel.'};
+  it('closes after a clean draw', () => {
+    expect(closesAfterDraw(ok)).toBe(true);
+  });
+  it('stays open when a line failed, nothing was drawn, or the note needs reading', () => {
+    expect(closesAfterDraw({...ok, inserted: 0, failed: 10})).toBe(false);
+    expect(closesAfterDraw({...ok, requested: 0, inserted: 0})).toBe(false);
+    expect(closesAfterDraw({...ok, note: 'Could not reload the note; close and reopen it to see the lines.'})).toBe(false);
+  });
+});
+
+describe('row descriptions', () => {
+  const rect = {left: 0, top: 0, right: 1000, bottom: 800};
+  const states: GuidesScreenState[] = [
+    {showSpokes: false, showTwoPoints: false, showVerticals: true, canDraw: true, message: null},
+    {showSpokes: true, showTwoPoints: false, showVerticals: false, canDraw: true, message: null},
+    {showSpokes: false, showTwoPoints: true, showVerticals: false, canDraw: true, message: null},
+    {showSpokes: false, showTwoPoints: false, showVerticals: false, canDraw: false, message: 'x'},
+  ];
+  it('gives every row the guides screen can show a description', () => {
+    for (const s of states) {
+      for (const hasPanels of [true, false]) {
+        for (const isNote of [true, false]) {
+          for (const key of guidesRows(s, {hasPanels, isNote})) {
+            expect(rowDescription(key).length).toBeGreaterThan(20);
+          }
+        }
+      }
+    }
+    for (const key of FAN_ROWS) {
+      expect(rowDescription(key).length).toBeGreaterThan(20);
+    }
+    expect(guidesRows(guidesScreenState([{x: 500, y: 400}], rect, 'curved'), {hasPanels: false, isNote: true})).toContain('spokes');
+  });
+  it('has a text for every row key and no empty one', () => {
+    const keys = Object.keys(ROW_DESCRIPTIONS) as RowKey[];
+    expect(keys.length).toBe(9);
+    keys.forEach(k => expect(ROW_DESCRIPTIONS[k].trim()).not.toBe(''));
+  });
+  it('shows Stop at only without a drawn frame, and the layer row only for a note', () => {
+    const s = states[0];
+    expect(guidesRows(s, {hasPanels: true, isNote: true})).not.toContain('stopAt');
+    expect(guidesRows(s, {hasPanels: false, isNote: true})).toContain('stopAt');
+    expect(guidesRows(s, {hasPanels: false, isNote: false})).not.toContain('layer');
+  });
+  it('adds the black-guide warning to Line colour only while black is chosen', () => {
+    expect(rowDescription('colour', 0)).toContain(BLACK_COLOUR_NOTE);
+    expect(rowDescription('colour', 157)).not.toContain(BLACK_COLOUR_NOTE);
+    expect(rowDescription('colour')).not.toContain(BLACK_COLOUR_NOTE);
+  });
+});
+
+describe('layersTopFirst', () => {
+  it('leaves the background out and keeps the order getLayers gave', () => {
+    const layers = [
+      {name: 'Guides', layerId: 1},
+      {name: 'Main Layer', layerId: 0},
+      {name: 'Background Layer', layerId: BACKGROUND_LAYER_ID},
+    ];
+    expect(layersTopFirst(layers).map(l => l.name)).toEqual(['Guides', 'Main Layer']);
   });
 });

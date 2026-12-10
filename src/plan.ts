@@ -1,7 +1,7 @@
 /**
  * Small pure decisions the plugin screen and the device layer share. Nothing here imports sn-plugin-lib.
  */
-import {isPluginGuide, type MarkShape, type MarksResult} from './marks';
+import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide, type MarkShape, type MarksResult} from './marks';
 import {cutPolyline, cutSegment, type CellGrid} from './pixels';
 import {fitView, isVerticalPoint, type TwoPointsChoice} from './guides';
 import {pageRect, type Point, type Rect, type Segment, type Size} from './perspective';
@@ -10,6 +10,126 @@ import {pageRect, type Point, type Rect, type Segment, type Size} from './perspe
 export const GUIDES_LAYER_NAME = 'Guides';
 
 export type Layer = {name: string; layerId: number; isVisible?: boolean; isCurrentLayer?: boolean};
+
+/** The background (template) layer's id; it is never listed or drawn on, and `modifyLayers` fails when it is in the list (RISK-0003). */
+export const BACKGROUND_LAYER_ID = -1;
+
+/** The layers a user can draw on: every layer except the background. */
+export function pickableLayers(layers: Layer[]): Layer[] {
+  return layers.filter(l => l.layerId !== BACKGROUND_LAYER_ID);
+}
+
+/**
+ * The layers for the "Layer" sub-page, in the order of the Supernote's Layers panel (top layer first), background left out.
+ * `getLayers` documents no order. On the Probe note, page 2, it listed "Guides" before "Main Layer", as the panel does, so
+ * its order is kept (no reversal). Earlier probe notes listed the background first on one note and last on another, so this
+ * is not certain: TASK-0032 leaves it as a device check on a page with three or more layers.
+ */
+export function layersTopFirst(layers: Layer[]): Layer[] {
+  return pickableLayers(layers);
+}
+
+/** Which layer the guides go on: one the page has, or a new one with this name. */
+export type LayerChoice = {kind: 'existing'; layerId: number} | {kind: 'new'; name: string};
+
+/** The choice each time the screen opens: the layer called "Guides" if the page has it, else a new layer of that name. */
+export function defaultLayerChoice(layers: Layer[]): LayerChoice {
+  const found = pickableLayers(layers).find(l => l.name === GUIDES_LAYER_NAME);
+  return found ? {kind: 'existing', layerId: found.layerId} : {kind: 'new', name: GUIDES_LAYER_NAME};
+}
+
+/** The name the "New layer…" field starts with: "Guides", or "Guides 2", "Guides 3"… when the page already has that name. */
+export function freshLayerName(layers: Layer[]): string {
+  const names = new Set(pickableLayers(layers).map(l => l.name));
+  if (!names.has(GUIDES_LAYER_NAME)) {
+    return GUIDES_LAYER_NAME;
+  }
+  let n = 2;
+  while (names.has(`${GUIDES_LAYER_NAME} ${n}`)) {
+    n++;
+  }
+  return `${GUIDES_LAYER_NAME} ${n}`;
+}
+
+/**
+ * The layer a choice means on this page, or null when it cannot be drawn on: a new layer with an empty name, or an
+ * existing id the page no longer has. A new name the page already has means that layer (no second layer of the same name);
+ * a really new name gets the id one above the highest the page has (at least 0).
+ */
+export function resolveLayerChoice(layers: Layer[], choice: LayerChoice): {layerId: number; name: string; exists: boolean} | null {
+  const usable = pickableLayers(layers);
+  if (choice.kind === 'existing') {
+    const found = usable.find(l => l.layerId === choice.layerId);
+    return found ? {layerId: found.layerId, name: found.name, exists: true} : null;
+  }
+  const name = choice.name.trim();
+  if (name === '') {
+    return null;
+  }
+  const same = usable.find(l => l.name === name);
+  if (same) {
+    return {layerId: same.layerId, name: same.name, exists: true};
+  }
+  const highest = layers.reduce((m, l) => Math.max(m, l.layerId), -1);
+  return {layerId: highest + 1, name, exists: false};
+}
+
+export const NO_LAYERS_MESSAGE = "This note has no layers, so Perspective Guides can't draw on it";
+export const PDF_LAYER_MESSAGE = 'Guides go on the current layer of this document.';
+
+/**
+ * Whether the page can be drawn on, and the sentence to show. `layers` is null for a PDF (no layers; it draws on its
+ * current layer) and also while a note's layers are still being read. A note whose layer list holds only the background
+ * layer, or nothing, cannot be drawn on. This is a guess until TASK-0031 sees what the device answers for such a note.
+ */
+export function layersVerdict(layers: Layer[] | null, isNote: boolean): {canDraw: boolean; message: string | null} {
+  if (!isNote) {
+    return {canDraw: true, message: PDF_LAYER_MESSAGE};
+  }
+  if (layers === null) {
+    return {canDraw: false, message: null};
+  }
+  return pickableLayers(layers).length === 0 ? {canDraw: false, message: NO_LAYERS_MESSAGE} : {canDraw: true, message: null};
+}
+
+/** The line count stepper: steps of 4 from 4 to 96, opening at 24. */
+export const LINE_COUNT_MIN = 4;
+export const LINE_COUNT_MAX = 96;
+export const LINE_COUNT_STEP = 4;
+export const LINE_COUNT_DEFAULT = 24;
+
+/** The line count after pressing "−" (-1) or "+" (1); it stops at the ends. */
+export function stepLineCount(count: number, direction: 1 | -1): number {
+  return Math.max(LINE_COUNT_MIN, Math.min(LINE_COUNT_MAX, count + direction * LINE_COUNT_STEP));
+}
+
+/** The line colours: SDK pen colours (black 0, dark grey 157, light grey 201) and the square shown for each. White is left out. */
+export const LINE_COLOURS = [
+  {label: 'Black', penColor: 0, swatch: '#000000'},
+  {label: 'Dark grey', penColor: 157, swatch: '#9d9d9d'},
+  {label: 'Light grey', penColor: 201, swatch: '#c9c9c9'},
+];
+
+/** The horizon is one shade darker than the line colour: light grey lines get dark grey, dark grey and black lines get black. */
+export function horizonColour(lineColour: number): number {
+  return lineColour === 201 ? 157 : 0;
+}
+
+/** "Horizon: Thin / Thick". */
+export type HorizonChoice = 'thin' | 'thick';
+export const HORIZON_CHOICES: {value: HorizonChoice; label: string}[] = [
+  {value: 'thick', label: 'Thick'},
+  {value: 'thin', label: 'Thin'},
+];
+/** The pen width of the horizon for the choice. */
+export function horizonWidth(choice: HorizonChoice): number {
+  return choice === 'thick' ? HORIZON_WIDTH_THICK : GUIDE_WIDTH;
+}
+
+/** True when the screen should close by itself: every line went in and the report has nothing the user must read. */
+export function closesAfterDraw(report: {requested: number; inserted: number; failed: number; note: string}): boolean {
+  return report.requested > 0 && report.failed === 0 && report.inserted === report.requested && !/could not/i.test(report.note);
+}
 
 /** The layer to draw on: the existing one named "Guides", or a new id one above the highest id the page has (at least 0). */
 export function chooseGuidesLayer(layers: Layer[]): {layerId: number; exists: boolean} {
@@ -45,12 +165,9 @@ export function describeMarks(result: MarksResult, page?: Size): string {
   if (result.kind === 'error') {
     return result.message;
   }
+  // Nothing is said when there is no drawn frame: the template has not been read yet, so "no panel" would be a guess.
   const panelText = (panels: Rect[]): string =>
-    panels.length === 0
-      ? 'No panel: drawing on the whole page.'
-      : panels
-          .map(p => `Panel ${Math.round(p.right - p.left)} × ${Math.round(p.bottom - p.top)} px.`)
-          .join(' ');
+    panels.map(p => `Panel ${Math.round(p.right - p.left)} × ${Math.round(p.bottom - p.top)} px.`).join(' ');
   const boxes = result.boxes ?? [];
   const boxPoints = boxes.reduce((n, q) => n + q.length, 0);
   const others = result.points.length - boxPoints;
@@ -68,7 +185,10 @@ export function describeMarks(result: MarksResult, page?: Size): string {
   if (result.circle) {
     parts.push(`A large circle (radius ${Math.round(result.circle.radius)} px) sets the fish-eye circle for Lines: Curved.`);
   }
-  parts.push(panelText(result.panels));
+  const panels = panelText(result.panels);
+  if (panels !== '') {
+    parts.push(panels);
+  }
   return parts.join(' ');
 }
 
@@ -79,7 +199,7 @@ export const PANEL_TOLERANCE_PX = 5;
 export type LayerElement = {
   layerNum?: number;
   numInPage?: number;
-  geometry?: {points?: {x: number; y: number}[] | null} | null;
+  geometry?: {points?: {x: number; y: number}[] | null; type?: string; penWidth?: number; penColor?: number} | null;
 };
 
 /**
@@ -115,17 +235,33 @@ export function elementsInsideRects(
   return found;
 }
 
+/**
+ * What to delete before drawing again: the `numInPage` of each of the plugin's own guides (`isPluginGuide`) on the layer
+ * lying inside the rects. A stroke or line of the user's on the same layer, outside the guide pen or outside the rects, stays.
+ */
+export function guideElementsToRemove(elements: LayerElement[], layerId: number, rects: Rect[], tolerance: number = PANEL_TOLERANCE_PX): number[] {
+  const guides = elements.filter(el => {
+    const g = el?.geometry;
+    return !!g && isPluginGuide({type: g.type ?? '', penWidth: g.penWidth, penColor: g.penColor});
+  });
+  return elementsInsideRects(guides, layerId, rects, tolerance);
+}
+
 /** True for a Supernote note (layers, save and reload apply); false for a PDF or other document. */
 export function isNoteFile(filePath: string): boolean {
   return filePath.toLowerCase().endsWith('.note');
 }
 
 /** What the "Stop at" setting means. */
-export type StopAt = 'template' | 'all';
+export type StopAt = 'template' | 'all' | 'none';
 export const STOP_AT_CHOICES: {value: StopAt; label: string}[] = [
   {value: 'template', label: 'Template lines'},
   {value: 'all', label: 'All layers below'},
+  {value: 'none', label: "Don't stop"},
 ];
+
+/** What the screen says while the template is read for the first time. */
+export const READING_TEMPLATE_MESSAGE = 'Reading your template…';
 
 /** The "Lines" choice on the guides screen. */
 export type LinesChoice = 'straight' | 'curved';
@@ -140,10 +276,10 @@ export const SPOKES_CHOICES: {value: SpokesChoice; label: string}[] = [
   {value: 'bent', label: 'Bent'},
 ];
 
-/** The "Two points" choice shown for Curved with two points that are not from a box. */
+/** The "Type" choice shown for Curved with two level points: "2-point" was "Two directions", "4-point" was "Both ends". */
 export const TWO_POINTS_CHOICES: {value: TwoPointsChoice; label: string}[] = [
-  {value: 'directions', label: 'Two directions'},
-  {value: 'ends', label: 'Both ends'},
+  {value: 'directions', label: '2-point'},
+  {value: 'ends', label: '4-point'},
 ];
 
 /** What the screen says when Curved is chosen and the marks give neither one point nor two level points. */
@@ -158,7 +294,8 @@ export type GuidesScreenState = {showSpokes: boolean; showTwoPoints: boolean; sh
 
 /**
  * The screen's state. `rect` is the panel (or the page) the guides will fill; it tells a level point from a vertical one.
- * "Two points" shows only for Curved with exactly two level points that are not from a box; "Both ends" is the four-point grid.
+ * "Two points" shows for Curved with exactly two level points, from crosses or from a box (Edwin, 2026-12-10); "Both ends" is
+ * the four-point grid.
  */
 export function guidesScreenState(points: Point[], rect: Rect, lines: LinesChoice, fromBox: boolean = false): GuidesScreenState {
   if (lines === 'straight') {
@@ -171,8 +308,69 @@ export function guidesScreenState(points: Point[], rect: Rect, lines: LinesChoic
   const fishEye = points.length === 1;
   const twoLevel = points.length === 2 && points.every(q => !isVerticalPoint(rect, q));
   const ok = fishEye || (twoLevel && (!fromBox || fitView(points, rect) !== null));
-  return {showSpokes: fishEye, showTwoPoints: twoLevel && !fromBox, showVerticals: false, canDraw: ok, message: ok ? null : CURVED_NEEDS_MESSAGE};
+  return {showSpokes: fishEye, showTwoPoints: twoLevel, showVerticals: false, canDraw: ok, message: ok ? null : CURVED_NEEDS_MESSAGE};
 }
+
+
+/** The rows of the guides and fan screens that carry a description. */
+export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'type' | 'verticals' | 'stopAt' | 'layer';
+
+/** The extra sentence under "Line colour" while black is chosen (a black guide is told from a user's line only by its pen width). */
+export const BLACK_COLOUR_NOTE =
+  'Draw your own marks with another pen: a black line in the thinnest pen width is taken for a guide.';
+
+/** The text under each row's name, checked against the code (TASK-0032). */
+export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
+  count: 'How many guide lines fan out from each vanishing point. More lines make a denser grid. The upright lines use the same number.',
+  colour: 'The colour of the guide lines. Light grey is easiest to draw over.',
+  horizon:
+    'The horizon is the level line through your vanishing points. It is drawn one shade darker than the guides (black when the guides are dark grey or black). Thick also draws it wider, so it stands out.',
+  lines:
+    'Straight: ordinary perspective, every guide is a ruler line. Curved: fish-eye perspective, guides bend like a wide-angle lens and meet at your vanishing points.',
+  spokes:
+    'Straight keeps the lines through the vanishing point straight, as a real lens does. Bent curves them too, for a livelier look.',
+  type:
+    '2-point: the curves meet at your two vanishing points, as the two sides of a box do. 4-point: the two points are read as the far left and right of the view, and two more are added above and below the middle, so arcs run through all four.',
+  verticals:
+    'Adds straight upright lines, evenly spaced, for walls and posts. With three vanishing points the third point has its own lines, so none are added.',
+  stopAt:
+    "Template lines: guides stop at the template box around your marks, as a panel. All layers below: they also stop at the strokes and lines you drew on the page. Don't stop: they cross the whole page. Not shown when you drew a frame.",
+  layer:
+    "The layer the guides go on. Drawing again replaces the plugin's old guides in the same area on that layer; your own lines stay. Hide the layer in the Layers panel to see your drawing alone.",
+};
+
+/** The description under a row; "Line colour" adds a sentence while black is chosen. */
+export function rowDescription(key: RowKey, penColor?: number): string {
+  const text = ROW_DESCRIPTIONS[key];
+  return key === 'colour' && penColor === 0 ? text + ' ' + BLACK_COLOUR_NOTE : text;
+}
+
+/**
+ * Which described rows the guides screen shows, top to bottom. `hasPanels` is true when the lasso held a drawn frame (then
+ * "Stop at" is hidden); `isNote` is false for a PDF, which has no layer row.
+ */
+export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean; isNote: boolean}): RowKey[] {
+  const rows: RowKey[] = ['count', 'colour', 'horizon', 'lines'];
+  if (screen.showSpokes) {
+    rows.push('spokes');
+  }
+  if (screen.showTwoPoints) {
+    rows.push('type');
+  }
+  if (screen.showVerticals) {
+    rows.push('verticals');
+  }
+  if (!opts.hasPanels) {
+    rows.push('stopAt');
+  }
+  if (opts.isNote) {
+    rows.push('layer');
+  }
+  return rows;
+}
+
+/** The rows of the fan screen. */
+export const FAN_ROWS: RowKey[] = ['count', 'colour', 'horizon'];
 
 /** What curved guides are drawn from: the points, the panels, and a large circle if the selection held one. */
 export type GuidesInput = {points: Point[]; panels: Rect[]; circle: {centre: Point; radius: number} | null; fromBox: boolean};
