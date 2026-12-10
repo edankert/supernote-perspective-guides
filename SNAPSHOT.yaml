@@ -329,7 +329,7 @@ items:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
       title: "Perspective Guides 1.0.0"
-      status: draft
+      status: released
       version: "1.0.0"
       tag: "v1.0.0"
       features: ["FEAT-0002", "FEAT-0003", "FEAT-0004", "FEAT-0005"]
