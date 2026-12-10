@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0036
 title: "Publish Perspective Guides 1.0.0 as a public GitHub repository and release"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
@@ -22,13 +22,13 @@ tests: ["[[TST-0006-Install-Published-Release-On-Device]]"]
 This task puts Perspective Guides where other Supernote owners can get it: a public repository `edankert/supernote-perspective-guides` on GitHub and a release v1.0.0 with the plugin file attached. Creating the repository and pushing are outward-facing and cannot be taken back, so they wait for Edwin's explicit go, given after the device checks pass.
 
 ## Definition of Done
-- [ ] Edwin's device checks have passed: [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]] are settled, and [[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]], [[FEAT-0004-Guides-Screen-Redesign]] and [[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]] are closed out with their change notes and independent reviews.
-- [ ] The release build is made with `PLUGIN_VERSION=1.0.0 npm run build:plugin`. `PluginConfig.json` and `package.json` say 1.0.0 and the commit that sets them is on `curved-guides`.
+- [ ] Deferred to 1.0.1 by Edwin, 2026-12-10: "publish now, we can do the rest in 1.0.1". Edwin's device checks have passed: [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]] are settled, and [[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]], [[FEAT-0004-Guides-Screen-Redesign]] and [[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]] are closed out with their change notes and independent reviews.
+- [x] The release build is made with `PLUGIN_VERSION=1.0.0 npm run build:plugin`. `PluginConfig.json` and `package.json` say 1.0.0 and the commit that sets them is on `curved-guides`. Built 2026-12-10: versionName 1.0.0, versionCode 35, md5 f8cfefec29560fd2af727d12c57bc2e0. The package was searched for local paths and Edwin's email address; none found.
 - [ ] [[REL-0001-v1.0.0]] is filled in by `tools/skills/release-prep/SKILL.md`: features included, known issues, verification, build, the user-facing text.
-- [ ] Edwin has given an explicit go to create the repository and push, and answered whether `docs/` is published ([[FEAT-0005-First-Public-Release]], open question 1). The go is quoted in this note.
+- [x] Edwin has given an explicit go to create the repository and push, and answered whether `docs/` is published ([[FEAT-0005-First-Public-Release]], open question 1). The go is quoted in this note: Edwin, 2026-12-10, "publish now, we can do the rest in 1.0.1". `docs/` is published: "project should be public".
 - [ ] `curved-guides` is merged into `main`.
 - [ ] `gh repo create edankert/supernote-perspective-guides --public --source . --remote origin` has run, with a one-line description of the plugin, and `main` is pushed. Only `main` is pushed, unless Edwin asks for the branch too.
-- [ ] The tag `v1.0.0` is on `main` and pushed, and `gh release create v1.0.0 build/outputs/PerspectiveGuides.snplg` has published the release, titled "Perspective Guides 1.0.0", with the user-facing notes and the install steps (copy to `MyStyle`, Settings → Apps → Plugins → Add Plugin) in its text.
+- [ ] The tag `v1.0.0` is on `main` and pushed, and `gh release create v1.0.0 build/outputs/PerspectiveGuides.snplg` has published the release, titled "Perspective Guides 1.0.0", with the user-facing notes and the install steps (copy to `MyStyle`, Settings → Apps → Plugins → Select Plugin Package) in its text.
 - [ ] `python3 tools/scripts/ci-status.py --wait` reports green, or reports that the repository has no CI.
 - [ ] [[TST-0006-Install-Published-Release-On-Device]] has been run from the release page, and [[REL-0001-v1.0.0]] moves to `released` by `tools/skills/release-verification/SKILL.md`.
 - [ ] Where Supernote owners find plugins is covered. Settings → Apps → Plugins on the device has "Go to InkHub" (seen 2026-12-10); third-party notes say plugins are submitted through InkHub and listed after Ratta's review. Edwin submits the plugin to InkHub with their Supernote account, or the note records why not. A post on r/Supernote_dev (which Supernote's blog points developers to) and a pull request to the fharper/awesome-supernote list are offered to Edwin; each is outward-facing, so each waits for Edwin's go.

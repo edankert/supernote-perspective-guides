@@ -135,7 +135,7 @@ items:
       parent: FEAT-0005
     TASK-0036:
       file: docs/features/first-public-release/plan/tasks/TASK-0036-Publish-On-GitHub.md
-      status: backlog
+      status: doing
       parent: FEAT-0005
       depends: [TASK-0033, TASK-0034, TASK-0035, TASK-0024, TASK-0031, TASK-0012]
     TASK-0032:
