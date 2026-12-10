@@ -108,3 +108,5 @@ Where things are:
 ## Licence
 
 MIT. See `LICENSE`. Copyright (c) 2026 Edwin Dankert.
+
+Perspective Guides was developed using an LLM.
