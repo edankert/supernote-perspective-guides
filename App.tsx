@@ -469,6 +469,8 @@ function App(): React.JSX.Element {
   const noLayers = isNote && layers !== null && !layerVerdict.canDraw;
   const rows = screen ? guidesRows(screen, {hasPanels: (input?.panels.length ?? 0) > 0, isNote, noLayers}) : [];
   const showRow = (key: RowKey) => rows.includes(key);
+  /** The settings show once the marks are read, unless the note has no layers to draw on. */
+  const settingsShown = !!input && !noLayers;
   const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : (layerTarget?.name ?? '');
   const onLayerPage = mode === 'guides' && subPage === 'layer';
 
@@ -532,11 +534,11 @@ function App(): React.JSX.Element {
               </Text>
             )}
 
-            {input && countRow}
-            {input && colourRow}
-            {input && horizonRow}
+            {settingsShown && countRow}
+            {settingsShown && colourRow}
+            {settingsShown && horizonRow}
 
-            {input &&
+            {settingsShown &&
               described(
                 'lines',
                 'Lines',
