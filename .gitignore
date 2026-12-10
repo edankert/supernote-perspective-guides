@@ -76,3 +76,6 @@ yarn-error.log
 
 # project-os inbox: staging for undecided external material, never committed
 inbox/
+
+# Edwin's cockpit app writes local session state here; never committed
+.cockpit/
