@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0034
 title: "Write the README as a user guide, add the MIT licence and build the plugin as version 1.0.0"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
@@ -26,7 +26,7 @@ A Supernote owner who finds the repository reads the README first, and today it 
 - [x] Every setting the README describes matches the screen. The texts under each row in `ROW_DESCRIPTIONS` (`src/plan.ts`) are the starting point, since they were checked against the code ([[TASK-0032-Supernote-Style-Screen-With-Descriptions]]).
 - [x] The README tells users not to draw their own marks in black with the thinnest pen width, because the plugin takes such a line for one of its guides ([[FEAT-0004-Guides-Screen-Redesign]], open question 1), unless Edwin has chosen another answer by then.
 - [x] `LICENSE` at the repository root holds the standard MIT licence text with the line "Copyright (c) 2026 Edwin Dankert". `package.json` has `"license": "MIT"`.
-- [ ] `PluginConfig.json` `desc` says in one or two sentences what the plugin does and how to start ("Draw crosses or a box where the vanishing points are, lasso them and tap Draw guides."). It is checked on the device that the plugin list shows it in full. `author` stays "Edwin Dankert"; `name` and `pluginID` do not change.
+- [x] `PluginConfig.json` `desc` says in one or two sentences what the plugin does and how to start ("Draw crosses or a box where the vanishing points are, lasso them and tap Draw guides."). It is checked on the device that the plugin list shows it in full. `author` stays "Edwin Dankert"; `name` and `pluginID` do not change. Seen 2026-12-10 on 1.0.0: the plugin's page in Settings → Apps → Plugins shows the whole description under "About This Plugin".
 - [x] The build can be given an exact version name: for example `PLUGIN_VERSION=1.0.0 npm run build:plugin` writes `versionName` 1.0.0 into `PluginConfig.json` and `package.json` and still raises `versionCode` by one. Without the variable the build behaves as today. A version name lower than the current one is refused.
 - [x] `SECURITY.md` says what the plugin really asks for: file read and write (`plugin.permission.FILE:READ`, `FILE:WRITE` in `PluginConfig.json`), no internet. `ROADMAP.md` moves publishing from "Later" to "Now".
 - [x] The developer notes the README drops (the file layout, the `sn-plugin-lib` 0.2.5 pin and why, keeping `pluginID`) are kept, in `docs/ARCHITECTURE.md` or in the README's "Build from source".

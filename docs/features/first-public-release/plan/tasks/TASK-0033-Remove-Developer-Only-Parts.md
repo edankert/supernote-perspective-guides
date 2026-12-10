@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0033
 title: "Remove the probe screen, the Inspect shapes button and the developer read-out"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10

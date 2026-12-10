@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0006
 title: "Published release installs and draws on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-10
 updated: 2026-12-10
@@ -12,6 +12,8 @@ level: acceptance
 entrypoint: "GitHub release page, then Settings → Apps → Plugins"
 command: ""
 last_verified: ""
+mark: done
+verdict_date: 2026-12-10
 covers: ["[[FEAT-0005-First-Public-Release]]"]
 issues: []
 tasks: ["[[TASK-0033-Remove-Developer-Only-Parts]]", "[[TASK-0034-User-Guide-Licence-And-Version]]", "[[TASK-0036-Publish-On-GitHub]]"]
@@ -57,7 +59,7 @@ Release v1.0.0 is published at `github.com/edankert/supernote-perspective-guides
 - The repository shows the MIT licence.
 
 ## Evidence
-- 2026-12-10, version 1.0.0. Steps 1–2: the file downloaded from the release has md5 f8cfefec29560fd2af727d12c57bc2e0, the same as the copy in `MyStyle`; Edwin installed that copy, because a Mac's Finder cannot open the Supernote (it connects over MTP) and the file is identical. Step 3: installed. Step 7, first half: the guides screen opens on a box and shows "A box: 2 vanishing points, all on the page." with every row and an enabled Draw. Step 7: after Draw, the screen closed by itself and the third panel on page 3 of the "Probe" note has two-point guides from the box, with a thick black horizon through both vanishing points. ("Probe" at the bottom of the page is the note's name; the 1.0.0 bundle contains no "probe" text.) Step 5: the toolbar's Plugins menu lists "Perspective" with the new box icon, then "Sticker" (another plugin) and "Manage Plugins"; there is no "Probe curves". Step 6: with the box lassoed, the lasso menu's "⋯" list ends with "Draw guides" (box icon) and "New Sticker" (the Sticker plugin); there is no "Inspect shapes". Still to see: the plugin list entry (step 4).
+- 2026-12-10, version 1.0.0. Steps 1–2: the file downloaded from the release has md5 f8cfefec29560fd2af727d12c57bc2e0, the same as the copy in `MyStyle`; Edwin installed that copy, because a Mac's Finder cannot open the Supernote (it connects over MTP) and the file is identical. Step 3: installed. Step 7, first half: the guides screen opens on a box and shows "A box: 2 vanishing points, all on the page." with every row and an enabled Draw. Step 7: after Draw, the screen closed by itself and the third panel on page 3 of the "Probe" note has two-point guides from the box, with a thick black horizon through both vanishing points. ("Probe" at the bottom of the page is the note's name; the 1.0.0 bundle contains no "probe" text.) Step 5: the toolbar's Plugins menu lists "Perspective" with the new box icon, then "Sticker" (another plugin) and "Manage Plugins"; there is no "Probe curves". Step 6: with the box lassoed, the lasso menu's "⋯" list ends with "Draw guides" (box icon) and "New Sticker" (the Sticker plugin); there is no "Inspect shapes". Step 4: Settings → Apps → Plugins lists "Perspective Guides" with the box icon; its page shows "By: Edwin Dankert", "Version: 1.0.0", "Size: 1MB" and the whole description under "About This Plugin". Step 8: the README's "Marks the plugin understands" section describes crosses and a box, matching the screen's "A box: 2 vanishing points". GitHub shows the MIT licence and the repository is public. Every Expect line holds: done.
 
 ## Not this check
 - Whether every setting draws the right guides: [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]].

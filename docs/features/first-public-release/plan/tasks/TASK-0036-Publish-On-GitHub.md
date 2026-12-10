@@ -30,12 +30,12 @@ This task puts Perspective Guides where other Supernote owners can get it: a pub
 - [x] `gh repo create edankert/supernote-perspective-guides --public --source . --remote origin` has run, with a one-line description of the plugin, and `main` is pushed. Only `main` is pushed, unless Edwin asks for the branch too. Done 2026-12-10: https://github.com/edankert/supernote-perspective-guides is public.
 - [x] The tag `v1.0.0` is on `main` and pushed, and `gh release create v1.0.0 build/outputs/PerspectiveGuides.snplg` has published the release, titled "Perspective Guides 1.0.0", with the user-facing notes and the install steps (copy to `MyStyle`, Settings → Apps → Plugins → Select Plugin Package) in its text. Done 2026-12-10: https://github.com/edankert/supernote-perspective-guides/releases/tag/v1.0.0. The tag is on 0a1c4db. The file downloaded back from the release has md5 f8cfefec29560fd2af727d12c57bc2e0, the same as the build.
 - [x] `python3 tools/scripts/ci-status.py --wait` reports green, or reports that the repository has no CI. The first run on 0a1c4db failed because the runner had no Node; fixed in [[TASK-0039-Run-The-Tests-On-GitHub]], and run 48615107073 on a5af289 is green.
-- [ ] [[TST-0006-Install-Published-Release-On-Device]] has been run from the release page, and [[REL-0001-v1.0.0]] moves to `released` by `tools/skills/release-verification/SKILL.md`.
+- [ ] [[TST-0006-Install-Published-Release-On-Device]] has been run from the release page (mark: done, 2026-12-10: the release copy was installed, drawn with, and every Expect line held), and [[REL-0001-v1.0.0]] moves to `released` by `tools/skills/release-verification/SKILL.md`.
 - [ ] Where Supernote owners find plugins is covered. Settings → Apps → Plugins on the device has "Go to InkHub" (seen 2026-12-10); third-party notes say plugins are submitted through InkHub and listed after Ratta's review. Edwin submits the plugin to InkHub with their Supernote account, or the note records why not. A post on r/Supernote_dev (which Supernote's blog points developers to) and a pull request to the fharper/awesome-supernote list are offered to Edwin; each is outward-facing, so each waits for Edwin's go.
 
 ## Steps
 - [ ] Run `tools/skills/release-prep/SKILL.md` for 1.0.0, platform Supernote: audit the open issues, run `bash tools/scripts/validate-docs.sh` and the docs audit, fill in [[REL-0001-v1.0.0]]. This repository has no release ledger yet; the device checks settle on their notes as [[TST-0002-Fan-Draws-On-Device]] did.
-- [ ] Build 1.0.0, install it with `npm run install:device` and have Edwin open the guides screen once, so the build that ships has been seen on the device.
+- [x] Build 1.0.0, install it with `npm run install:device` and have Edwin open the guides screen once, so the build that ships has been seen on the device.
 - [x] Ask Edwin for the go. Do not create the repository or push before it.
 - [x] Merge, create the repository, push `main` and the tag, create the release.
 - [x] Before pushing, run `bash tools/scripts/validate-docs.sh --as-committed`.
@@ -43,6 +43,8 @@ This task puts Perspective Guides where other Supernote owners can get it: a pub
 
 ## Notes
 
+
+Handoff (2026-12-10): 1.0.0 is public and installed on Edwin's Supernote, and [[TST-0006-Install-Published-Release-On-Device]] is done. Still open here: the InkHub submission (Edwin, with their Supernote account); the optional r/Supernote_dev post and awesome-supernote pull request (each only on Edwin's go); REL-0001 → released through `tools/skills/release-verification/SKILL.md`; and the FEAT-0005 close-out with a change note and an independent review. The device checks deferred to 1.0.1 stay open on TST-0003, TST-0004 and TST-0005.
 
 Edwin, 2026-12-10, after the release: "the intention is for it to be available using the supernote plugin directory in inkhub." So InkHub is the main way users get the plugin, and the GitHub release is the fallback until it is listed. The README and the release page no longer spell out install steps.
 

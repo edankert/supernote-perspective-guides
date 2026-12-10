@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0005"
-  task: "TASK-0033"
+  task: "TASK-0036"
   issue: ""
   release: "REL-0001"
 
@@ -123,15 +123,15 @@ items:
       parent: FEAT-0004
     TASK-0037:
       file: docs/features/first-public-release/plan/tasks/TASK-0037-Redraw-The-Plugin-Icon.md
-      status: doing
+      status: done
       parent: FEAT-0005
     TASK-0033:
       file: docs/features/first-public-release/plan/tasks/TASK-0033-Remove-Developer-Only-Parts.md
-      status: doing
+      status: done
       parent: FEAT-0005
     TASK-0034:
       file: docs/features/first-public-release/plan/tasks/TASK-0034-User-Guide-Licence-And-Version.md
-      status: doing
+      status: done
       parent: FEAT-0005
     TASK-0035:
       file: docs/features/first-public-release/plan/tasks/TASK-0035-Clean-History-For-Publishing.md
@@ -324,7 +324,7 @@ items:
     TST-0006:
       file: "docs/tests/acceptance/TST-0006-Install-Published-Release-On-Device.md"
       title: "Published release installs and draws on a Supernote"
-      status: draft
+      status: active
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
@@ -356,7 +356,7 @@ metrics:
     phases_total: 0
     phases_done: 0
     tasks_total: 39
-    tasks_done: 16
+    tasks_done: 19
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
