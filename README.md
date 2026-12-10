@@ -8,8 +8,8 @@ Perspective Guides is a plugin for Supernote tablets that draws perspective guid
 
 ## Draw guides from your marks
 
-1. Draw the vanishing points as marks on the page, with the shape tool's straight lines (see "Marks the plugin understands" below).
-2. Select the marks with the lasso. When the selection holds shapes drawn with the shape tool, the lasso menu's "⋯" list has a "Draw guides" item.
+1. Draw the vanishing points as marks on the page, made of straight lines (see "Marks the plugin understands" below). To draw a straight line, draw a stroke and keep the pen on the screen at its end until the stroke turns into a straight line.
+2. Select the marks with the lasso. When the selection holds straight lines, the lasso menu's "⋯" list has a "Draw guides" item.
 
    ![A box selected with the lasso, and the lasso menu's list open with the Draw guides item](docs/images/lasso-draw-guides.png)
 
@@ -21,10 +21,10 @@ Drawing again with the same marks replaces the plugin's old guides in that area.
 
 ### Marks the plugin understands
 
-The Supernote shape tool draws straight lines, so every mark is made of lines.
+Every mark is made of straight lines, because straight lines are the only shapes a Supernote draws.
 
 - **A cross (X).** Two short lines that cross each other. The vanishing point is where they cross. Each line may be about 250 pixels long at most (the page is 1920 × 2560 pixels).
-- **A box in perspective.** Draw a box with the line tool, with the sides that run away from you leaning together. The plugin finds the vanishing points where those sides would meet: one, two or three, depending on the box.
+- **A box in perspective.** Draw a box from straight lines, with the sides that run away from you leaning together. The plugin finds the vanishing points where those sides would meet: one, two or three, depending on the box.
 - **Two long lines that cross.** The vanishing point is where they cross.
 - **A horizon line with lines across it.** If you select more than two loose lines, the flat line that the most others cross is the horizon, and each line that crosses it gives a vanishing point. Lines that fit no mark are left out, and the screen says how many.
 - **A frame (a panel).** Draw a level rectangle from four lines joined in a loop, or use a panel from your template. The guides are drawn inside the frame only. A frame you draw yourself wins over a template box.
