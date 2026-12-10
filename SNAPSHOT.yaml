@@ -115,7 +115,7 @@ items:
   tasks:
     TASK-0038:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0038-Recognition-Notes-And-PDF-Rows.md
-      status: doing
+      status: done
       parent: FEAT-0004
     TASK-0037:
       file: docs/features/first-public-release/plan/tasks/TASK-0037-Redraw-The-Plugin-Icon.md
@@ -352,7 +352,7 @@ metrics:
     phases_total: 0
     phases_done: 0
     tasks_total: 38
-    tasks_done: 14
+    tasks_done: 15
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
