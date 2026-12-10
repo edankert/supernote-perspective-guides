@@ -1,4 +1,6 @@
----
+
+
+Checked 2026-12-10 in InkHub's own code on the device, after Edwin asked whether a manifest can give the package an icon: the "?" beside PerspectiveGuides.snplg on the form is InkHub's built-in "unknown file" picture (`mipmap/ic_file_unknown`), and no setting in the package changes it. On Upload, InkHub reads `PluginConfig.json` (pluginID, versionCode, iconPath) and adds the PNG or JPEG named by `iconPath` to the listing's pictures; ours, `/icon@3x.png` (144 × 144 PNG), qualifies. Nothing to change before Upload.---
 type: "[[task]]"
 id: TASK-0036
 title: "Publish Perspective Guides 1.0.0 as a public GitHub repository and release"
