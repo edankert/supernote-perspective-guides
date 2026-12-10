@@ -40,7 +40,7 @@ The plugin `PerspectiveGuides.snplg` at version 0.0.25 or later (the version tha
 ## Steps
 1. Draw a frame about half the page wide with the line tool, and a small X in its middle. Lasso both, tap "Draw guides". Choose "Lines: Curved", 24 lines, and tap "Draw".
 2. Lasso the same marks again, tap "Draw guides", choose "Spokes: Bent" and tap "Draw".
-3. Delete the guides layer. Draw a circle with the circle tool, larger than a quarter of the page's width, around a small X. Lasso both, tap "Draw guides", choose "Lines: Curved" and tap "Draw".
+3. Dropped on 2026-12-10. The Supernote has no circle tool, so a user cannot draw the large circle this step needs; only another plugin could. Edwin: "you cannot draw a circle on the supernote, only with a plugin".
 4. Delete the guides layer. Draw a frame and, inside it, two small Xs at the same height near its left and right edges. Lasso them, tap "Draw guides", choose "Lines: Curved" and "Two points: Both ends", and tap "Draw". Repeat with the right X drawn a little higher than the left. Then repeat with "Two points: Two directions".
 5. Lasso four Xs, tap "Draw guides" and choose "Lines: Curved". Then choose "Lines: Straight". Then lasso three Xs in a triangle, choose "Lines: Curved" and tap "Draw".
 6. On the template page, put one X inside a box of the template. Lasso it, tap "Draw guides", choose "Lines: Curved" and tap "Draw".
@@ -51,7 +51,6 @@ The plugin `PerspectiveGuides.snplg` at version 0.0.25 or later (the version tha
 ## Expect
 - Step 1: the guides are straight spokes from the X and two sets of smooth arcs, centred on the X. With no circle drawn, the circle reaches the frame's corner farthest from the X, so the guides fill the whole frame. The level line through the X is dark grey. "Spokes" shows; "Vertical lines" does not. The draw takes about 5 s or less.
 - Step 2: the old guides in the frame are replaced. The spokes bend between the level and upright lines; the level, upright and 45-degree spokes stay straight.
-- Step 3: the circle drawn by hand sets the size and place of the grid, and its centre is the grid's centre.
 - Step 4: with "Both ends", arcs run through both Xs, and a second set runs through points above and below the middle; the horizon through the Xs is a straight dark grey line. With the right X higher, the whole grid tilts with the horizon. With "Two directions", two families meet exactly at the two Xs, as they do for a box with two points. "Spokes" does not show.
 - Step 5: with four Xs and Curved, the screen says curved guides need one point (fish-eye), two points on a horizon, or three points, and "Draw" is disabled. With Straight, "Draw" is enabled again. Three Xs in a triangle draw three families that meet at the three Xs.
 - Step 6: the curves stop at the box's lines and do not cross into the next box; there are no tiny leftover pieces.
@@ -69,7 +68,7 @@ Partly run, 2026-12-10, version 0.0.25, on Edwin's Supernote (Probe note, pages 
 | - | - |
 | 1 | Seen in part. Page 2 panel 2 (one cross, fish-eye) fills its panel with spokes and two arc families. Straight spokes only. The frame-and-X marks of the step were not drawn, and the draw time was not read. |
 | 2 | Not seen. Bent spokes were not tried on the device. |
-| 3 | Not seen. No large circle was drawn on the device. |
+| 3 | Dropped: the device has no circle tool. |
 | 4 | Seen in part. Page 2 panel 1 (two crosses on a horizon) and panel 3 (two X marks on a tilted line) show families meeting at the marks. Which "Two points" choice each used, and the right-X-higher repeat, were not recorded. |
 | 5 | Seen in part. Page 2 panel 4 (three crosses in a blunt triangle) draws three families that meet at the crosses. The four-cross message and the disabled "Draw" were not recorded. |
 | 6 | Not seen. No curve was drawn in a template box. |
@@ -77,4 +76,4 @@ Partly run, 2026-12-10, version 0.0.25, on Edwin's Supernote (Probe note, pages 
 | 8 | Not recorded. No inserted, failed or time figures were read. |
 | 9 | Seen on 0.0.22 to 0.0.24 (page 4 boxes, in the task notes), not on 0.0.25. Edwin was "not sure" about 0.0.23; the fit in 0.0.24 was built for that. Page 4 was not checked again on 0.0.25. |
 
-What Edwin still needs to check before this test is settled: step 2 (bent spokes), step 3 (a drawn large circle), step 6 (cutting at template lines), step 8 (the draw time, 5 s or less for 24 curves, and about 6 s for a box), the four-cross message in step 5, and step 9 on 0.0.25. No verdict is recorded here: the repo has no release ledger, so the test settles with `mark: done` and `verdict_date:` once those are seen, as [[TST-0002-Fan-Draws-On-Device]] did.
+What Edwin still needs to check before this test is settled: step 2 (bent spokes), step 6 (cutting at template lines), step 8 (the draw time, 5 s or less for 24 curves, and about 6 s for a box), the four-cross message in step 5, and step 9 on 0.0.25. No verdict is recorded here: the repo has no release ledger, so the test settles with `mark: done` and `verdict_date:` once those are seen, as [[TST-0002-Fan-Draws-On-Device]] did.
