@@ -37,7 +37,7 @@ Curved guides from a box ([[TASK-0025-Curved-Guides-From-A-Box]]) bend only gent
 ## Outcome
 Built 2026-12-10, installed as version 0.0.23; the device check is still to do, so the task stays `doing`. The new screen choice is "Curve strength: Box / Medium / Strong", shown for curved guides from a box. `curveScale` in `src/guides.ts` turns it into the fish-eye scale k: Box is k = f, Medium and Strong are the smaller of f and (panel width / 2) / (60 or 90 degrees in radians). Straight, one-point fish-eye and four-point from X marks are untouched.
 
-Evidence: `npm test` 200 passed, 0 failed; `npx tsc --noEmit` and eslint clean. Renderings of one three-point box (panel 1400 by 1800, f = 1500): `/private/tmp/claude-502/s/522775177244/scratchpad/strength-box.png` (k 1500, 39 curves), `strength-medium.png` (k 668, 70 curves) and `strength-strong.png` (k 446, 86 curves) in the same folder.
+Evidence: `npm test` 200 passed, 0 failed; `npx tsc --noEmit` and eslint clean. Renderings of one three-point box (panel 1400 by 1800, f = 1500): a local picture (not kept) (k 1500, 39 curves), `strength-medium.png` (k 668, 70 curves) and `strength-strong.png` (k 446, 86 curves) in the same folder.
 
 Readings chosen:
 - "Panel width" is the width of the rectangle the guides fill (the panel, or the page when there is none).

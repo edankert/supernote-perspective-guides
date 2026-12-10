@@ -49,7 +49,7 @@ A shape-tool line is stored as `{type: "straightLine", points: [a, b]}` in page 
 ## Next Actions
 - 2026-12-09: unblocked by Edwin's answers; handed to the implementer.
 - [[TASK-0008-Clip-And-Spread-Lines]] is done. [[TASK-0007-Device-Probe-Shapes-And-Layers]] needs Edwin at the device.
-- Everything before this is in commit 82d9991.
+- Everything before this is in commit e3ed3dc.
 
 ## Decision record
 

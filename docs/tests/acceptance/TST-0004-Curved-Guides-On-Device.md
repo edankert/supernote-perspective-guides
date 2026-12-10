@@ -63,7 +63,7 @@ The plugin `PerspectiveGuides.snplg` at version 0.0.25 or later (the version tha
 - The curve maths and cutting are in the unit tests ([[TST-0001-Geometry-Unit-Tests]]).
 
 ## Evidence (fill after running)
-Partly run, 2026-12-10, version 0.0.25, on Edwin's Supernote (Probe note, pages 2 and 4). Edwin's words after trying it: "I have tried it, it looks fantastic." A screenshot taken right after shows page 2 with all four panels drawn by 0.0.25: `/private/tmp/claude-502/s/522775177244/scratchpad/final.png`. Screenshots of page 4 (boxes) from 0.0.22 to 0.0.24 are in the notes of [[TASK-0025-Curved-Guides-From-A-Box]] and [[TASK-0027-Curves-Meet-At-The-Marks]]. Edwin ran the steps on the Probe pages' own marks, not by the numbered steps below, so each step is recorded by what the screenshot shows.
+Partly run, 2026-12-10, version 0.0.25, on Edwin's Supernote (Probe note, pages 2 and 4). Edwin's words after trying it: "I have tried it, it looks fantastic." A screenshot taken right after shows page 2 with all four panels drawn by 0.0.25: a local picture (not kept). Screenshots of page 4 (boxes) from 0.0.22 to 0.0.24 are in the notes of [[TASK-0025-Curved-Guides-From-A-Box]] and [[TASK-0027-Curves-Meet-At-The-Marks]]. Edwin ran the steps on the Probe pages' own marks, not by the numbered steps below, so each step is recorded by what the screenshot shows.
 
 | Step | Result |
 | - | - |

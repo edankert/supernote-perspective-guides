@@ -127,7 +127,7 @@ items:
       parent: FEAT-0005
     TASK-0035:
       file: docs/features/first-public-release/plan/tasks/TASK-0035-Clean-History-For-Publishing.md
-      status: backlog
+      status: done
       parent: FEAT-0005
     TASK-0036:
       file: docs/features/first-public-release/plan/tasks/TASK-0036-Publish-On-GitHub.md
@@ -348,7 +348,7 @@ metrics:
     phases_total: 0
     phases_done: 0
     tasks_total: 37
-    tasks_done: 13
+    tasks_done: 14
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

@@ -34,7 +34,7 @@ With one, two, or four or more vanishing points, the guide set adds evenly space
 ## Next Actions
 - Edwin installs v0.0.17, draws with "Vertical lines: Off" and confirms only the fans (and horizons) appear. Then tick the last box and set this task to done.
 - Edwin's decision, in their words: "yes, add the vertical lines on/off option". On is the default, so nothing changes unless they pick Off.
-- Nothing since commit 82d9991 is committed; Edwin has not asked for a commit yet.
+- Nothing since commit e3ed3dc is committed; Edwin has not asked for a commit yet.
 - At 11:34 on 2026-12-10 the guides screen on the device had no "Vertical lines" row, so the device was still running v0.0.16. Edwin was asked to install v0.0.17.
 - Open design question, recorded in FEAT-0002 under "Points off the page": Edwin proposed marking off-page points with a box drawn in perspective. Waiting for their answer before any new task note or code.
 - After that, return focus to TASK-0017, whose remaining checks are "Stop at: All layers below" and a template with no boxes.

@@ -51,6 +51,6 @@ Edwin: "I first tried for the top panel with 2 points in the template box, this 
 - Edwin installs v0.0.15 and redraws the second panel. Expect guides only in the second box, the top box untouched, and the report line "Panel: the template box from x 168 to 1824, y 700 to 1252".
 - Then try "All layers below", and a mark in a box of an empty template, to tick the remaining boxes.
 - Open question to Edwin (2026-12-10): they asked why "horizontal lines" appear. The evenly spaced up-and-down lines are the vertical guides that `guideSet` adds for one or two points. Edwin was offered a "Vertical lines: on / off" choice and has not answered yet. If they want it, that is new work and needs its own task note.
-- Nothing since commit 82d9991 is committed; Edwin has not asked for a commit yet.
+- Nothing since commit e3ed3dc is committed; Edwin has not asked for a commit yet.
 - Edwin's decisions, in their words: "1. option, template only or all the layers underneath. 2. yes" (a "Stop at" setting with both choices; the box that holds the marks is the panel).
 - Set aside: suspecting the lasso had caught the top panel's guides. The raw lasso held only the two marks.

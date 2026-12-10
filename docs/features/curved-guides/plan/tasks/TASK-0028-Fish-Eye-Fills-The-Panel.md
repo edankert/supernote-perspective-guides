@@ -28,4 +28,4 @@ With one point and no drawn circle, the fish-eye guides stopped at a circle of h
 
 ## Next Actions
 
-Handoff (2026-12-10): installed as 0.0.25, together with TASK-0027's changes. A rendering is at `/private/tmp/claude-502/s/522775177244/scratchpad/fish-eye-fills.png`. Waiting for Edwin's device check (TST-0004, TASK-0024). A bigger default circle bends less; a drawn circle still sets the size.
+Handoff (2026-12-10): installed as 0.0.25, together with TASK-0027's changes. A rendering is at a local picture (not kept). Waiting for Edwin's device check (TST-0004, TASK-0024). A bigger default circle bends less; a drawn circle still sets the size.

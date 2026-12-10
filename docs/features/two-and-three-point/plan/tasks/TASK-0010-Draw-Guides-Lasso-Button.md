@@ -42,4 +42,4 @@ The "Draw guides" lasso button (id 400) reads the lasso, shows what it found, as
 - 0.0.12 adds any number of points ([[TASK-0015-Any-Number-Of-Points]]); not yet tried on the device.
 - Waiting on Edwin: (1) should guides stop only at template lines or also at his own drawing (recommended: template only); (2) is the panel the template box that holds the marks (recommended: yes). After his answers: a device probe of `generateNotePng` (does the picture include the template, and is reading its pixels fast enough), then a task for template panels.
 - The 'choose' screen was seen on the device and then removed by [[TASK-0019-Vanishing-Points-From-A-Box]].
-- Nothing since commit 82d9991 is committed; Edwin has not asked for a commit yet.
+- Nothing since commit e3ed3dc is committed; Edwin has not asked for a commit yet.
