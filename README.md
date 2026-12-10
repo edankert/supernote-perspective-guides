@@ -8,7 +8,8 @@ Perspective Guides is a plugin for Supernote tablets that draws perspective guid
 
 ## Draw guides from your marks
 
-1. Draw the vanishing points as marks on the page, made of straight lines (see "Marks the plugin understands" below).2. Select the marks with the lasso. When the selection holds straight lines, the lasso menu's "⋯" list has a "Draw guides" item.
+1. Draw the vanishing points as marks on the page, made of straight lines (see "Marks the plugin understands" below).
+2. Select the marks with the lasso. When the selection holds straight lines, the lasso menu's "⋯" list has a "Draw guides" item.
 
    ![A box selected with the lasso, and the lasso menu's list open with the Draw guides item](docs/images/lasso-draw-guides.png)
 
