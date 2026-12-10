@@ -1,6 +1,6 @@
 {
   "name": "PerspectiveGuides",
-  "version": "0.0.5",
+  "version": "0.0.25",
   "description": "Supernote plugin that draws perspective guide lines (prototype: one-point fan)",
   "private": true,
   "scripts": {
@@ -13,6 +13,7 @@
     "install:device": "adb push build/outputs/PerspectiveGuides.snplg /sdcard/MyStyle/PerspectiveGuides.snplg && adb shell md5sum /sdcard/MyStyle/PerspectiveGuides.snplg && md5 -q build/outputs/PerspectiveGuides.snplg"
   },
   "dependencies": {
+    "pako": "1.0.11",
     "react": "19.0.0",
     "react-native": "0.79.2",
     "sn-plugin-lib": "0.2.5"

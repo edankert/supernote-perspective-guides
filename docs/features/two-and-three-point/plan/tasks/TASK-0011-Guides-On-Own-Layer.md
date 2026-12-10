@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0011
 title: "Draw the guides on a layer of their own, as fast as the device allows"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-09
@@ -20,10 +20,29 @@ tests: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 # Draw the guides on a layer of their own, as fast as the device allows
 
 ## Definition of Done
-- [ ] Guides go onto a layer named "Guides", created if the page has none. The user can hide it or delete it in the device's layer panel, which removes every guide at once.
-- [ ] If [[TASK-0007-Device-Probe-Shapes-And-Layers]] showed `insertElements` is faster than one `insertGeometry` per line, guides are inserted in one batch; otherwise they stay one call per line. The report says which was used.
-- [ ] If the probe showed that layers cannot be created or targeted from a plugin, this task records that, drops the layer bullet, and says so in [[FEAT-0002-Two-And-Three-Point]]'s Acceptance before it closes.
-- [ ] `npm test` and `npx tsc --noEmit` pass, and the rebuilt package is on the device.
+- [ ] Guides go onto a layer named "Guides", created if the page has none. The user can hide it or delete it in the device's layer panel, which removes every guide at once. Evidence: `drawSegments` in `src/supernote.ts` uses `chooseGuidesLayer` (`plan.test.ts`, 3 tests) and `insertLayer`. Hiding and deleting in the layer panel waits on TASK-0012 / TST-0003.
+- [ ] Guides are inserted in one `insertElements` batch: the probe measured 4.2 s for 48 lines against 17.1 s one at a time ([[TASK-0007-Device-Probe-Shapes-And-Layers]]). The report shows the line count and the total time. Evidence: one `insertElements` call; the report shows lines drawn and total time. The timing on the device waits on TASK-0012 / TST-0003.
+- [ ] Drawing again on a page whose "Guides" layer already holds lines first clears that layer with `clearLayerElements`, so old guides never pile up under new ones. Evidence: when the layer exists, `clearLayerElements` runs before the insert. Not yet run on the device.
+- [ ] Drawing in one panel leaves the guides in other panels alone. Only guides on the "Guides" layer that lie inside the panels being drawn are removed first (`PluginFileAPI.getElements` and `deleteElements`); a draw over the whole page still clears the whole layer. Found in review on 2026-12-09: clearing the whole layer on every draw would wipe frame A's guides when Edwin draws frame B, which breaks the FEAT-0002 decision that each frame is lassoed with its own marks. Evidence: `elementsInsideRects` in `src/plan.ts` (5 tests in `plan.test.ts`) picks the Guides-layer lines whose end points lie inside the drawn panels, 5 px tolerance; `drawSegments` takes `panels` (null for the page or the fan, which still uses `clearLayerElements`). If `getElements` or `deleteElements` fails, the draw goes ahead and the report says "Could not remove the old guides in this panel."; the report also counts old guides removed. Neither call has run on the device: that waits on TASK-0012 / TST-0003, step 8 (two frames).
+- [x] The toolbar "Perspective" fan uses the same path: one batch, onto the "Guides" layer. Edwin, 2026-12-09, after being told this: "In that case, can you start building the rest please?" Evidence: `draw` in `App.tsx` calls the same `drawSegments`.
+- [x] `npm test` and `npx tsc --noEmit` pass, and the rebuilt package is on the device. Evidence: `npm test` 82 passed, tsc and eslint clean, v0.0.11 on the device (md5 9975d19c59a747ac08d1d902e57d4b17).
+
+- [ ] The plugin saves the open note with `PluginNoteAPI.saveCurrentNote()` before it changes the file, and reloads it with `PluginCommAPI.reloadFile()` afterwards, so the user's unsaved strokes are never lost or hidden. Evidence: `drawSegments` calls `saveCurrentNote()` before any `PluginFileAPI` call and stops with "Could not save the note first, so nothing was drawn." if it fails; it calls `reloadFile()` after the insert, and a failed reload only adds a sentence to the report note. A file that is not a `.note` (`isNoteFile` in `src/plan.ts`, 2 tests) takes the `insertPageElements` path with no save, layer or clearing, and the note says "PDF: guides go on the current layer; undo removes them." The stale-page check on the device waits on TASK-0012 / TST-0003. The SDK says to save first: "If APIs like replaceElements/insertElements/modifyElements operate on the currently opened file, call this API first to avoid data inconsistencies."
+- [x] Each element sent to `insertElements` is the `result` of `createElement`, not the whole response. Evidence: `makeElements` in `src/supernote.ts` uses `created.result` and throws "createElement failed" when `success` is false or there is no result. Both paths use it. That the insert now succeeds on the device waits on TST-0003.
 
 ## Notes
 Undo removes one line per tap, and 48 lines take about 17 seconds ([[TST-0002-Fan-Draws-On-Device]]). A layer of its own is what makes a set of guides removable in one step. The exact calls depend on the probe; do not build this before it reports.
+
+How to do it, from the device probe ([[TASK-0007-Device-Probe-Shapes-And-Layers]], 2026-12-09):
+- Find the layer with `PluginFileAPI.getLayers(file, page)`. If none is named "Guides", add one with `insertLayer(file, page, {layerId: highest id + 1, name, isCurrentLayer: false, isVisible: true})` (about 170 ms).
+- Build each line with `PluginCommAPI.createElement(700)`, then set `pageNum`, `layerNum` (the guides layer's id) and `geometry` (the same straight-line object `insertGeometry` takes). Send them all with one `PluginFileAPI.insertElements(file, page, elements)`: 48 lines took 4.2 s, against 17.1 s one at a time. The lines show at once.
+- Redrawing: `clearLayerElements(file, page, layerId)` removes every line on the layer in about 150 ms and leaves the user's layers alone.
+- If the layer must become current, call `modifyLayers` without the background layer (id -1), or it fails with error 107. Drawing with `insertElements` does not need the layer to be current.
+- Watch for [[RISK-0003-New-SDK-Calls]]: plugin-made layers once vanished from a note that was open, for an unknown reason.
+
+## Defects found on the device (Edwin, 2026-12-10, version 0.0.10)
+- Drawing failed with "insertElements.elements[0].type is required". Cause: `drawSegments` used the whole `createElement` response as the element. The response is `{success, result: Element}`; the probe used `.result`.
+- Edwin: "when exiting the screen a previously removed line was there and the cross was gone, it came back when I created a new line". Cause: the plugin changed the note file (it added the "Guides" layer) without saving the open note first. The page was then redrawn from the file, which still had a line Edwin had erased and did not yet have his new X. Drawing a new stroke redrew the page from the app's memory. This is also the likely cause of the vanished Sketchbook layers ([[RISK-0003-New-SDK-Calls]]): the app later saved its memory over the file and dropped the plugin's layer.
+
+## Outcome
+Guides now go onto a layer named "Guides" in one `insertElements` batch, after clearing the layer if it exists. The report names the layer and its id, so a vanished layer (RISK-0003) is easy to notice. The layer is not made current. Drawing in a panel removes only the guides inside that panel. Timings, the layer panel behaviour and the two-frame check wait on TASK-0012 / TST-0003.

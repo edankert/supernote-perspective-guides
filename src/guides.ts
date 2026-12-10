@@ -1,0 +1,769 @@
+/**
+ * The guide lines for any number of vanishing points, inside one rectangle (the page, or a panel on it).
+ * Pure maths; nothing here imports sn-plugin-lib. Coordinates are page pixels: origin top-left, x right, y down.
+ */
+
+import {clipToPage, fanOverRect} from './perspective';
+import type {Point, Rect, Segment} from './perspective';
+import {MIN_PIECE_PX, polylineLength} from './pixels';
+
+/** Two segments closer than this many pixels (after rounding to whole pixels) count as the same line. */
+const SAME_LINE_TOLERANCE = 1.5;
+
+function distanceToSegment(p: Point, s: Segment): number {
+  const dx = s.b.x - s.a.x;
+  const dy = s.b.y - s.a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - s.a.x) * dx + (p.y - s.a.y) * dy) / len2));
+  return Math.hypot(p.x - (s.a.x + t * dx), p.y - (s.a.y + t * dy));
+}
+
+/** True when `s` lies along `kept`: both its ends are within the tolerance of kept's span. */
+function liesAlong(s: Segment, kept: Segment): boolean {
+  return distanceToSegment(s.a, kept) <= SAME_LINE_TOLERANCE && distanceToSegment(s.b, kept) <= SAME_LINE_TOLERANCE;
+}
+
+/** Keeps the first of any segments that lie along one another, in order. */
+function withoutDuplicates(segments: Segment[]): Segment[] {
+  const kept: Segment[] = [];
+  for (const s of segments) {
+    if (!kept.some(k => liesAlong(s, k) || liesAlong(k, s))) {
+      kept.push(s);
+    }
+  }
+  return kept;
+}
+
+/** `count` vertical lines top to bottom, evenly spaced across the rectangle, each at the middle of its share of the width. */
+function verticalLines(rect: Rect, count: number): Segment[] {
+  const width = rect.right - rect.left;
+  const out: Segment[] = [];
+  for (let k = 0; k < count; k++) {
+    const x = Math.round(rect.left + (width * (k + 0.5)) / count) + 0;
+    out.push({a: {x, y: rect.top}, b: {x, y: rect.bottom}});
+  }
+  return out;
+}
+
+/** The line through two points, cut off at the rectangle; null when the points coincide or the line misses it. */
+function horizonLine(rect: Rect, p: Point, q: Point): Segment | null {
+  const dx = q.x - p.x;
+  const dy = q.y - p.y;
+  const norm = Math.hypot(dx, dy);
+  if (norm < 1) {
+    return null;
+  }
+  const reach = 2 * (rect.right - rect.left + rect.bottom - rect.top) + Math.abs(p.x) + Math.abs(p.y);
+  const far = reach / norm;
+  const clipped = clipToPage({x: p.x - dx * far, y: p.y - dy * far}, {x: p.x + dx * far, y: p.y + dy * far}, rect);
+  if (!clipped || Math.hypot(clipped.b.x - clipped.a.x, clipped.b.y - clipped.a.y) < 1) {
+    return null;
+  }
+  const round = (v: Point): Point => ({x: Math.round(v.x) + 0, y: Math.round(v.y) + 0});
+  return {a: round(clipped.a), b: round(clipped.b)};
+}
+
+/** A point whose direction from the rectangle's centre is steeper than this many degrees from horizontal can be a vertical point. */
+const VERTICAL_POINT_DEG = 45;
+/** Points whose heights differ by no more than this share of the rectangle's height count as being at the same height. */
+const SAME_HEIGHT_FRACTION = 0.03;
+
+/** A vertical point: steep as seen from the rectangle's centre, and lying above or below the rectangle. */
+export function isVerticalPoint(rect: Rect, p: Point): boolean {
+  if (p.y >= rect.top && p.y <= rect.bottom) {
+    return false;
+  }
+  const dx = Math.abs(p.x - (rect.left + rect.right) / 2);
+  const dy = Math.abs(p.y - (rect.top + rect.bottom) / 2);
+  return Math.atan2(dy, dx) * (180 / Math.PI) > VERTICAL_POINT_DEG;
+}
+
+/** One horizon for each group of two or more points at about the same height, through the group's leftmost and rightmost point. */
+function horizonsForLevelPoints(rect: Rect, points: Point[]): Segment[] {
+  const tolerance = (rect.bottom - rect.top) * SAME_HEIGHT_FRACTION;
+  const byHeight = [...points].sort((p, q) => p.y - q.y);
+  const groups: Point[][] = [];
+  for (const p of byHeight) {
+    const last = groups[groups.length - 1];
+    if (last && p.y - last[0].y <= tolerance) {
+      last.push(p);
+    } else {
+      groups.push([p]);
+    }
+  }
+  const out: Segment[] = [];
+  for (const group of groups) {
+    if (group.length >= 2) {
+      const sorted = [...group].sort((p, q) => p.x - q.x);
+      const line = horizonLine(rect, sorted[0], sorted[sorted.length - 1]);
+      if (line) {
+        out.push(line);
+      }
+    }
+  }
+  return out;
+}
+
+/** A level line through one point, across the rectangle; null when it falls outside. */
+function levelLine(rect: Rect, p: Point): Segment | null {
+  return horizonLine(rect, p, {x: p.x + 1, y: p.y});
+}
+
+/**
+ * The horizon lines for the vanishing points: one for every set that has a level point. A vertical point is never on it.
+ * - One level point: a level line through it.
+ * - Two level points: the line through both (it tilts when they are at different heights).
+ * - Three or more: one line per group at about the same height; with no group, a level line through the point nearest
+ *   the rectangle's middle height.
+ * A horizon that falls outside the rectangle is left out.
+ */
+function horizonsFor(rect: Rect, points: Point[]): Segment[] {
+  const level = points.filter(p => !isVerticalPoint(rect, p));
+  if (level.length === 0) {
+    return [];
+  }
+  if (level.length === 1) {
+    const line = levelLine(rect, level[0]);
+    return line ? [line] : [];
+  }
+  if (level.length === 2) {
+    const line = horizonLine(rect, level[0], level[1]);
+    return line ? [line] : [];
+  }
+  const grouped = horizonsForLevelPoints(rect, level);
+  if (grouped.length > 0) {
+    return grouped;
+  }
+  const middle = (rect.top + rect.bottom) / 2;
+  const nearest = level.reduce((best, p) => (Math.abs(p.y - middle) < Math.abs(best.y - middle) ? p : best));
+  const line = levelLine(rect, nearest);
+  return line ? [line] : [];
+}
+
+/** Guide lines split into the horizons (drawn in a darker grey) and everything else; no line is in both or twice. */
+export type GuideLines = {horizons: Segment[]; others: Segment[]};
+
+/** Removes lines lying along an earlier one (horizons first), then splits the result back into horizons and others. */
+function splitHorizons(horizons: Segment[], others: Segment[]): GuideLines {
+  const kept = withoutDuplicates([...horizons, ...others]);
+  const horizonSet = new Set(horizons);
+  return {horizons: kept.filter(s => horizonSet.has(s)), others: kept.filter(s => !horizonSet.has(s))};
+}
+
+/**
+ * The toolbar fan's rays plus a level horizon through its point, in the same split as `guideLines`. A ray along the
+ * horizon is dropped.
+ */
+export function fanWithHorizon(rect: Rect, p: Point, rays: Segment[]): GuideLines {
+  const line = levelLine(rect, p);
+  return splitHorizons(line ? [line] : [], rays);
+}
+
+/**
+ * Every guide line for the vanishing points, inside `rect`, split into horizons and other lines. `count` is per point:
+ * each fan has `count` lines, and the vertical lines use the same count. Every point gets a fan over the rectangle.
+ * - Every set gets a horizon through its level points (see `horizonsFor`), whatever the "Vertical lines" choice is.
+ * - One or two points: plus `count` vertical lines.
+ * - Three points: no vertical lines (the third point's fan takes their place).
+ * - Four or more points: no vertical lines if any point is a vertical point (steep from the rectangle's centre, and
+ *   above or below the rectangle), otherwise `count` vertical lines.
+ * With `options.verticals` false (the "Vertical lines: Off" choice), no vertical lines are drawn for any number of points.
+ * A line lying along an earlier one (a fan ray on the horizon or on a vertical line, or two fans through each other's
+ * point) is dropped, so no line is drawn twice. Returns empty lists for no points or a count under 1.
+ */
+export function guideLines(points: Point[], rect: Rect, count: number, options: {verticals?: boolean} = {}): GuideLines {
+  if (points.length < 1 || count < 1) {
+    return {horizons: [], others: []};
+  }
+  const others: Segment[] = [];
+  const wantsVerticals = options.verticals !== false && (points.length < 3 || (points.length > 3 && !points.some(p => isVerticalPoint(rect, p))));
+  if (wantsVerticals) {
+    others.push(...verticalLines(rect, count));
+  }
+  for (const p of points) {
+    others.push(...fanOverRect(rect, p, count));
+  }
+  return splitHorizons(horizonsFor(rect, points), others);
+}
+
+/** The same lines as `guideLines`, in one list: horizons first, then vertical lines, then fans. */
+export function guideSet(points: Point[], rect: Rect, count: number, options: {verticals?: boolean} = {}): Segment[] {
+  const {horizons, others} = guideLines(points, rect, count, options);
+  return [...horizons, ...others];
+}
+
+/** One segment with the pen colour it is drawn in. */
+export type PaintedSegment = {segment: Segment; penColor: number};
+
+/** Gives every horizon the horizon colour and every other line the chosen shade, horizons first. */
+export function paintGuides(lines: GuideLines, shade: number, horizonColor: number): PaintedSegment[] {
+  return [
+    ...lines.horizons.map(segment => ({segment, penColor: horizonColor})),
+    ...lines.others.map(segment => ({segment, penColor: shade})),
+  ];
+}
+
+// ---- Curved guides ---------------------------------------------------------------------------------------------
+
+/** One curve: a list of points drawn as a single element. A straight member of a family has just two. */
+export type Curve = Point[];
+/** Curved guides split the way `GuideLines` is: the horizon (drawn darker) and everything else. */
+export type CurvedLines = {horizons: Curve[]; others: Curve[]};
+/** "Straight" spokes run straight from the centre; "Bent" ones are arcs. */
+export type SpokeStyle = 'straight' | 'bent';
+
+/** Every curved guide has this many points (the device probe drew a 17-point element smoothly). */
+export const CURVE_POINTS = 33;
+/** The largest turn of a bent spoke at the circle, in radians (about 14 degrees), reached 22.5 degrees from an axis. */
+export const BEND_MAX_TURN = 0.25;
+/** Points along one bent spoke. */
+const BENT_SPOKE_POINTS = 17;
+/** A middle point closer than this many pixels to its chord makes a straight line, not an arc. */
+const STRAIGHT_WITHIN_PX = 0.5;
+
+/**
+ * The arc from `a` to `b` through `m`: the circle through the three points, sampled at CURVE_POINTS evenly spaced
+ * angles. `m` must be the arc's middle (on the perpendicular bisector of `a` and `b`), which is how every curve here is
+ * made. When `m` lies on the chord, or the points coincide, the result is the straight pair [a, b].
+ */
+export function arcThrough(a: Point, m: Point, b: Point, count: number = CURVE_POINTS): Point[] {
+  const chord = Math.hypot(b.x - a.x, b.y - a.y);
+  const cross = (b.x - a.x) * (m.y - a.y) - (b.y - a.y) * (m.x - a.x);
+  if (chord < 1e-9 || Math.abs(cross) / chord < STRAIGHT_WITHIN_PX) {
+    return [a, b];
+  }
+  const d = 2 * (a.x * (m.y - b.y) + m.x * (b.y - a.y) + b.x * (a.y - m.y));
+  const a2 = a.x * a.x + a.y * a.y;
+  const m2 = m.x * m.x + m.y * m.y;
+  const b2 = b.x * b.x + b.y * b.y;
+  const c = {
+    x: (a2 * (m.y - b.y) + m2 * (b.y - a.y) + b2 * (a.y - m.y)) / d,
+    y: (a2 * (b.x - m.x) + m2 * (a.x - b.x) + b2 * (m.x - a.x)) / d,
+  };
+  const va = {x: a.x - c.x, y: a.y - c.y};
+  const vm = {x: m.x - c.x, y: m.y - c.y};
+  const cr = va.x * vm.y - va.y * vm.x;
+  const half = Math.abs(Math.atan2(cr, va.x * vm.x + va.y * vm.y));
+  const sign = cr >= 0 ? 1 : -1;
+  const out: Point[] = [];
+  for (let i = 0; i < count; i++) {
+    if (i === 0) {
+      out.push(a);
+    } else if (i === count - 1) {
+      out.push(b);
+    } else if (count % 2 === 1 && i === (count - 1) / 2) {
+      out.push(m);
+    } else {
+      const t = sign * 2 * half * (i / (count - 1));
+      out.push({x: c.x + va.x * Math.cos(t) - va.y * Math.sin(t), y: c.y + va.x * Math.sin(t) + va.y * Math.cos(t)});
+    }
+  }
+  return out;
+}
+
+/** How many arcs one family holds: half the line count, rounded up to an odd number so one member runs through the centre. */
+export function arcsPerFamily(count: number): number {
+  const half = Math.max(1, Math.ceil(count / 2));
+  return half % 2 === 0 ? half + 1 : half;
+}
+
+/** Cuts a curve to the rectangle: the pieces inside it, rounded to whole pixels, with pieces under MIN_PIECE_PX dropped. */
+export function clipCurve(curve: Curve, rect: Rect): Curve[] {
+  const pieces: Curve[] = [];
+  let run: Curve | null = null;
+  const same = (p: Point, q: Point) => Math.abs(p.x - q.x) < 1e-9 && Math.abs(p.y - q.y) < 1e-9;
+  for (let i = 0; i + 1 < curve.length; i++) {
+    const p0 = curve[i];
+    const p1 = curve[i + 1];
+    const clipped = clipToPage(p0, p1, rect);
+    if (!clipped) {
+      run = null;
+      continue;
+    }
+    if (run && same(run[run.length - 1], clipped.a)) {
+      run.push(clipped.b);
+    } else {
+      run = [clipped.a, clipped.b];
+      pieces.push(run);
+    }
+    if (!same(clipped.b, p1)) {
+      run = null;
+    }
+  }
+  const out: Curve[] = [];
+  for (const piece of pieces) {
+    const rounded: Curve = [];
+    for (const p of piece) {
+      const q = {x: Math.round(p.x) + 0, y: Math.round(p.y) + 0};
+      const last = rounded[rounded.length - 1];
+      if (!last || last.x !== q.x || last.y !== q.y) {
+        rounded.push(q);
+      }
+    }
+    if (polylineLength(rounded) >= MIN_PIECE_PX) {
+      out.push(rounded);
+    }
+  }
+  return out;
+}
+
+function clipAll(lines: CurvedLines, rect: Rect | undefined): CurvedLines {
+  if (!rect) {
+    return lines;
+  }
+  return {horizons: lines.horizons.flatMap(c => clipCurve(c, rect)), others: lines.others.flatMap(c => clipCurve(c, rect))};
+}
+
+/**
+ * Fish-eye guides around `centre`, inside the circle of `radius`: `count` spokes, one family of arcs through the circle's
+ * left and right points, and one through its top and bottom points. The member of each family through the centre is
+ * straight; the level one is the horizon. Spokes along the axes would repeat those two lines, so they are left out.
+ * With "bent" spokes each spoke leaves the centre at its own angle and turns gradually toward the nearer 45 degree
+ * diagonal, by BEND_MAX_TURN times |sin(4 x angle)| times (distance / radius) squared: straight along the axes and at 45
+ * degrees, and evenly spread at the centre (an arc through the centre would leave it at the wrong angle and bunch the
+ * spokes, seen in a rendering on 2026-12-10). With `rect`, the curves are cut to it.
+ */
+export function fishEyeGuides(centre: Point, radius: number, count: number, spokes: SpokeStyle, rect?: Rect): CurvedLines {
+  if (radius < 1 || count < 1) {
+    return {horizons: [], others: []};
+  }
+  const {x, y} = centre;
+  const left = {x: x - radius, y};
+  const right = {x: x + radius, y};
+  const top = {x, y: y - radius};
+  const bottom = {x, y: y + radius};
+  const horizons: Curve[] = [];
+  const others: Curve[] = [];
+  const h = (arcsPerFamily(count) - 1) / 2;
+  for (let j = -h; j <= h; j++) {
+    const m = (radius * j) / (h + 1);
+    (j === 0 ? horizons : others).push(arcThrough(left, {x, y: y + m}, right));
+    others.push(arcThrough(top, {x: x + m, y}, bottom));
+  }
+  for (let k = 0; k < count; k++) {
+    const theta = (2 * Math.PI * k) / count;
+    if (Math.abs(Math.sin(2 * theta)) < 1e-9) {
+      continue;
+    }
+    const dir = {x: Math.cos(theta), y: Math.sin(theta)};
+    const end = {x: x + radius * dir.x, y: y + radius * dir.y};
+    if (spokes === 'straight') {
+      others.push([centre, end]);
+      continue;
+    }
+    const quarter = ((theta % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2);
+    const toward = quarter < Math.PI / 4 ? 1 : -1;
+    const turn = toward * BEND_MAX_TURN * Math.abs(Math.sin(4 * theta));
+    const spoke: Point[] = [];
+    for (let i = 0; i < BENT_SPOKE_POINTS; i++) {
+      const t = i / (BENT_SPOKE_POINTS - 1);
+      const a = theta + turn * t * t;
+      spoke.push({x: x + radius * t * Math.cos(a), y: y + radius * t * Math.sin(a)});
+    }
+    others.push(spoke);
+  }
+  return clipAll({horizons, others}, rect);
+}
+
+/**
+ * Four-point guides between `p` and `q`, the far left and right points of the view, inside `rect`. A circle is centred
+ * between them with half their distance as its radius; the top and bottom points sit on it, on the line through the
+ * centre at right angles to p-q, so a tilted pair tilts the whole grid. The guides are arcs through p and q (bowing up
+ * and down as far as the rectangle's edges), arcs through the top and bottom points (bowing left and right the same
+ * way), the straight upright line between top and bottom, and the straight horizon through p and q.
+ */
+export function fourPointGuides(p: Point, q: Point, rect: Rect, count: number): CurvedLines {
+  const dist = Math.hypot(q.x - p.x, q.y - p.y);
+  const radius = dist / 2;
+  if (radius < 1 || count < 1) {
+    return {horizons: [], others: []};
+  }
+  const c = {x: (p.x + q.x) / 2, y: (p.y + q.y) / 2};
+  const u = {x: (q.x - p.x) / dist, y: (q.y - p.y) / dist};
+  let w = {x: -u.y, y: u.x};
+  if (w.y > 0) {
+    w = {x: -w.x, y: -w.y};
+  }
+  const top = {x: c.x + w.x * radius, y: c.y + w.y * radius};
+  const bottom = {x: c.x - w.x * radius, y: c.y - w.y * radius};
+  const corners = [
+    {x: rect.left, y: rect.top},
+    {x: rect.right, y: rect.top},
+    {x: rect.right, y: rect.bottom},
+    {x: rect.left, y: rect.bottom},
+  ];
+  const reach = (dir: Point) => Math.max(radius, ...corners.map(k => (k.x - c.x) * dir.x + (k.y - c.y) * dir.y));
+  const neg = (v: Point) => ({x: -v.x, y: -v.y});
+  const [up, down, rightReach, leftReach] = [reach(w), reach(neg(w)), reach(u), reach(neg(u))];
+  const horizons: Curve[] = [];
+  const others: Curve[] = [];
+  const horizon = horizonLine(rect, p, q);
+  if (horizon) {
+    horizons.push([horizon.a, horizon.b]);
+  }
+  const h = (arcsPerFamily(count) - 1) / 2;
+  for (let j = -h; j <= h; j++) {
+    const along = j / (h + 1);
+    if (j !== 0) {
+      const m = along * (j > 0 ? up : down);
+      others.push(arcThrough(p, {x: c.x + w.x * m, y: c.y + w.y * m}, q));
+    }
+    const side = along * (j > 0 ? rightReach : leftReach);
+    others.push(arcThrough(top, {x: c.x + u.x * side, y: c.y + u.y * side}, bottom));
+  }
+  return clipAll({horizons, others}, rect);
+}
+
+// ---- Curved guides from marked points (a box, or crosses) -----------------------------------------------------
+
+type Vec3 = [number, number, number];
+const dot3 = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3 = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm3 = (a: Vec3): Vec3 => {
+  const n = Math.hypot(a[0], a[1], a[2]);
+  return [a[0] / n, a[1] / n, a[2] / n];
+};
+
+/** Directions further than this from the view direction are left out of the curved guides, in degrees. */
+export const BOX_MAX_ANGLE_DEG = 170;
+/** The great circles are sampled every this many degrees, then thinned (see SIMPLIFY_PX). */
+const BOX_STEP_DEG = 0.5;
+/** At most this many curves per direction, so three directions stay near 60 elements. */
+export const BOX_CURVES_PER_DIRECTION = 20;
+/** Sampled points are thinned until no point strays further than this many pixels from the curve. */
+const SIMPLIFY_PX = 0.3;
+/** The three directions of a fit count as at right angles when the sum of their squared pairwise dot products is under this. */
+export const FIT_MAX_RESIDUAL = 1e-6;
+
+/**
+ * What the marked points say about the view: where it looks (centre), its scale k (see below) and the three directions.
+ * The picture is stereographic: a direction at angle theta from the view direction lands at distance 2 k tan(theta / 2)
+ * from the centre, in its own sideways direction. In that picture every great circle is a circle arc.
+ * Camera axes: x right, y down, z forward (the view direction).
+ */
+export type BoxView = {centre: Point; scale: number; dirs: [Vec3, Vec3, Vec3]; up: number};
+
+/** Distance from the centre of view at which a direction `theta` radians from the view direction lands. */
+const imageRadius = (k: number, theta: number): number => 2 * k * Math.tan(theta / 2);
+/** The angle from the view direction of a spot `r` pixels from the centre of view. */
+const imageAngle = (k: number, r: number): number => 2 * Math.atan(r / (2 * k));
+
+/** The unit direction (x right, y down, z forward) that lands on `p` for a view centred on `c` with scale `k`. */
+function directionOf(c: Point, k: number, p: Point): Vec3 {
+  const dx = p.x - c.x;
+  const dy = p.y - c.y;
+  const rho = Math.hypot(dx, dy);
+  if (rho < 1e-9) {
+    return [0, 0, 1];
+  }
+  const th = imageAngle(k, rho);
+  return [(Math.sin(th) * dx) / rho, (Math.sin(th) * dy) / rho, Math.cos(th)];
+}
+
+/** Nelder-Mead minimiser: the best point found from `x0`, with steps `step` for the first simplex. */
+function nelderMead(f: (x: number[]) => number, x0: number[], step: number[], iterations: number): {x: number[]; f: number} {
+  const n = x0.length;
+  let pts = [x0, ...x0.map((_, i) => x0.map((v, j) => v + (i === j ? step[i] : 0)))].map(x => ({x, f: f(x)}));
+  for (let it = 0; it < iterations; it++) {
+    pts.sort((p, q) => p.f - q.f);
+    if (pts[n].f - pts[0].f < 1e-22) {
+      break;
+    }
+    const cen = x0.map((_, j) => pts.slice(0, n).reduce((s, p) => s + p.x[j], 0) / n);
+    const worst = pts[n];
+    const along = (t: number) => cen.map((v, j) => v + t * (worst.x[j] - v));
+    const xr = along(-1);
+    const fr = f(xr);
+    if (fr < pts[0].f) {
+      const xe = along(-2);
+      const fe = f(xe);
+      pts[n] = fe < fr ? {x: xe, f: fe} : {x: xr, f: fr};
+    } else if (fr < pts[n - 1].f) {
+      pts[n] = {x: xr, f: fr};
+    } else {
+      const xc = along(0.5);
+      const fc = f(xc);
+      if (fc < worst.f) {
+        pts[n] = {x: xc, f: fc};
+      } else {
+        const best = pts[0].x;
+        pts = pts.map((p, i) => {
+          if (i === 0) {
+            return p;
+          }
+          const x = p.x.map((v, j) => best[j] + 0.5 * (v - best[j]));
+          return {x, f: f(x)};
+        });
+      }
+    }
+  }
+  pts.sort((p, q) => p.f - q.f);
+  return pts[0];
+}
+
+/** Three points: the centre (x, y) and scale k that put their three directions at right angles; null when none does. */
+function fitThree(points: Point[], rect: Rect): {centre: Point; scale: number} | null {
+  const mid = {x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2};
+  const mean = {x: (points[0].x + points[1].x + points[2].x) / 3, y: (points[0].y + points[1].y + points[2].y) / 3};
+  const cost = ([cx, cy, lk]: number[]): number => {
+    const k = Math.exp(lk);
+    const u = points.map(p => directionOf({x: cx, y: cy}, k, p));
+    return dot3(u[0], u[1]) ** 2 + dot3(u[1], u[2]) ** 2 + dot3(u[0], u[2]) ** 2;
+  };
+  const starts = [
+    [mid.x, mid.y, Math.log(500)],
+    [mid.x, mid.y, Math.log(2000)],
+    [mid.x, mid.y, Math.log(150)],
+    [mean.x, mean.y, Math.log(500)],
+    [mean.x, mean.y, Math.log(1500)],
+  ];
+  for (const s of starts) {
+    let best = nelderMead(cost, s, [200, 200, 0.5], 4000);
+    best = nelderMead(cost, best.x, [20, 20, 0.05], 2000);
+    const k = Math.exp(best.x[2]);
+    if (best.f < FIT_MAX_RESIDUAL && Number.isFinite(k) && k > 1 && k < 1e7 && Number.isFinite(best.x[0]) && Number.isFinite(best.x[1])) {
+      return {centre: {x: best.x[0], y: best.x[1]}, scale: k};
+    }
+  }
+  return null;
+}
+
+/** Two points read as two directions at right angles: the centre on their line, the scale where the two angles add to 90 degrees. */
+function fitTwo(points: Point[], rect: Rect): {centre: Point; scale: number} | null {
+  const [a, b] = points;
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  if (len < 1) {
+    return null;
+  }
+  const mid = {x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2};
+  const t = Math.max(0.1, Math.min(0.9, ((mid.x - a.x) * (b.x - a.x) + (mid.y - a.y) * (b.y - a.y)) / (len * len)));
+  const centre = {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t};
+  const d1 = t * len;
+  const d2 = (1 - t) * len;
+  // The sum of the two angles falls as k grows; find where it is 90 degrees.
+  let lo = 1;
+  let hi = 1e7;
+  for (let i = 0; i < 200; i++) {
+    const m = Math.sqrt(lo * hi);
+    if (imageAngle(m, d1) + imageAngle(m, d2) > Math.PI / 2) {
+      lo = m;
+    } else {
+      hi = m;
+    }
+  }
+  return {centre, scale: Math.sqrt(lo * hi)};
+}
+
+const fitCache = new Map<string, BoxView | null>();
+
+/**
+ * Fits the view so that each marked point is where its family of curves meets, as a picture in which the three
+ * directions are at right angles (a square box's edges).
+ * - Three points: finds the centre and scale k with Nelder-Mead from a few starts; null when no fit has the directions at
+ *   right angles within FIT_MAX_RESIDUAL (the points cannot be a square box's corners).
+ * - Two points: the centre lies on the line through them, at the foot of the rectangle's middle, kept between 10% and 90%
+ *   of the way. The third direction is at right angles to both.
+ * `up` is the index of the upright direction: the third direction for two points; for three, the vertical point, else the
+ * steepest one seen from the centre. The result is remembered, since the screen asks for it on every repaint.
+ */
+export function fitView(points: Point[], rect: Rect): BoxView | null {
+  if (points.length !== 2 && points.length !== 3) {
+    return null;
+  }
+  const key = JSON.stringify([points, rect]);
+  if (fitCache.has(key)) {
+    return fitCache.get(key) as BoxView | null;
+  }
+  const fit = points.length === 3 ? fitThree(points, rect) : fitTwo(points, rect);
+  let view: BoxView | null = null;
+  if (fit) {
+    const dirs: Vec3[] = points.map(p => directionOf(fit.centre, fit.scale, p));
+    if (dirs.length === 2) {
+      let third = norm3(cross3(dirs[0], dirs[1]));
+      if (third[1] > 0) {
+        third = [-third[0], -third[1], -third[2]];
+      }
+      dirs.push(third);
+    }
+    let up = points.length === 2 ? 2 : points.findIndex(p => isVerticalPoint(rect, p));
+    if (up < 0) {
+      const steep = dirs.map(dir => Math.abs(dir[1]) / Math.max(1e-9, Math.hypot(dir[0], dir[1])));
+      up = steep.indexOf(Math.max(...steep));
+    }
+    view = {centre: fit.centre, scale: fit.scale, dirs: dirs as [Vec3, Vec3, Vec3], up};
+  }
+  if (fitCache.size >= 8) {
+    fitCache.clear();
+  }
+  fitCache.set(key, view);
+  return view;
+}
+
+/** Thins a polyline: drops points within `tolerance` pixels of the line between the ones kept (Douglas-Peucker). */
+function simplify(pts: Point[], tolerance: number): Point[] {
+  if (pts.length < 3) {
+    return pts;
+  }
+  const a = pts[0];
+  const b = pts[pts.length - 1];
+  let worst = -1;
+  let at = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = distanceToSegment(pts[i], {a, b});
+    if (d > worst) {
+      worst = d;
+      at = i;
+    }
+  }
+  if (worst <= tolerance) {
+    return [a, b];
+  }
+  return [...simplify(pts.slice(0, at + 1), tolerance).slice(0, -1), ...simplify(pts.slice(at), tolerance)];
+}
+
+/**
+ * The great circle through `d` and `-d` that leans toward `w` (a unit direction at right angles to d), drawn in the
+ * stereographic picture, where it is a circle arc (or a straight line when it passes through the view direction).
+ * It is sampled every BOX_STEP_DEG, starting at the point furthest behind the view so a loop is not split there, with
+ * samples exactly at `d` and `-d` so the curve passes through the marked point. It is cut into pieces where it passes
+ * more than BOX_MAX_ANGLE_DEG from the view direction.
+ */
+function greatCircle(d: Vec3, w: Vec3, view: BoxView): Curve[] {
+  const limit = Math.cos((BOX_MAX_ANGLE_DEG * Math.PI) / 180);
+  const start = Math.atan2(-w[2], -d[2]);
+  const steps = Math.round(360 / BOX_STEP_DEG);
+  const turn = 2 * Math.PI;
+  const wrap = (t: number): number => start + ((((t - start) % turn) + turn) % turn);
+  const ts: number[] = [];
+  for (let k = 0; k < steps; k++) {
+    ts.push(start + (turn * k) / steps);
+  }
+  ts.push(wrap(0), wrap(Math.PI));
+  ts.sort((p, q) => p - q);
+  ts.push(start + turn);
+  const pieces: Curve[] = [];
+  let run: Curve | null = null;
+  for (const th of ts) {
+    const cs = Math.cos(th);
+    const sn = Math.sin(th);
+    const u: Vec3 = [cs * d[0] + sn * w[0], cs * d[1] + sn * w[1], cs * d[2] + sn * w[2]];
+    if (u[2] < limit) {
+      run = null;
+      continue;
+    }
+    const side = Math.hypot(u[0], u[1]);
+    const r = imageRadius(view.scale, Math.acos(Math.min(1, u[2])));
+    const p = side < 1e-12 ? {...view.centre} : {x: view.centre.x + (r * u[0]) / side, y: view.centre.y + (r * u[1]) / side};
+    if (!run) {
+      run = [];
+      pieces.push(run);
+    }
+    run.push(p);
+  }
+  return pieces.filter(p => p.length >= 2).map(p => simplify(p, SIMPLIFY_PX));
+}
+
+/**
+ * Curved guides that meet at the marked points: for each of the three directions, the great circles through that
+ * direction, turned evenly around it, plus the horizon (the great circle through the two level directions). The two
+ * level directions each start their turning at the horizon, so it is one of their members and is drawn once, as the
+ * horizon. Each direction has min(count, BOX_CURVES_PER_DIRECTION) circles. Takes three points, or two points read as
+ * two directions at right angles (see `fitView`). Null when the points cannot be a square box's corners.
+ */
+export function boxGuides(points: Point[], rect: Rect, count: number): CurvedLines | null {
+  const view = fitView(points, rect);
+  if (!view) {
+    return null;
+  }
+  if (count < 1) {
+    return {horizons: [], others: []};
+  }
+  const per = Math.min(count, BOX_CURVES_PER_DIRECTION);
+  const horizons: Curve[] = [];
+  const others: Curve[] = [];
+  const levels = [0, 1, 2].filter(i => i !== view.up);
+  const level0 = view.dirs[levels[0]];
+  const level1 = view.dirs[levels[1]];
+  const perp = (d: Vec3, from: Vec3): Vec3 => {
+    const k = dot3(d, from);
+    return norm3([from[0] - k * d[0], from[1] - k * d[1], from[2] - k * d[2]]);
+  };
+  horizons.push(...greatCircle(level0, perp(level0, level1), view));
+  // The level families start at the horizon; the upright family starts at the plane holding the view direction, whose
+  // member is the straight line through the centre of view.
+  const reference = (i: number): Vec3 => {
+    if (i === levels[0]) {
+      return perp(level0, level1);
+    }
+    if (i === levels[1]) {
+      return perp(level1, level0);
+    }
+    const toView = perp(view.dirs[i], [0, 0, 1]);
+    return Number.isFinite(toView[0]) ? toView : perp(view.dirs[i], level0);
+  };
+  for (let i = 0; i < 3; i++) {
+    const d = view.dirs[i];
+    const e1 = reference(i);
+    const e2 = cross3(d, e1);
+    const isLevel = i !== view.up;
+    for (let j = isLevel ? 1 : 0; j < per; j++) {
+      const phi = (Math.PI * j) / per;
+      const w: Vec3 = [
+        Math.cos(phi) * e1[0] + Math.sin(phi) * e2[0],
+        Math.cos(phi) * e1[1] + Math.sin(phi) * e2[1],
+        Math.cos(phi) * e1[2] + Math.sin(phi) * e2[2],
+      ];
+      others.push(...greatCircle(d, w, view));
+    }
+  }
+  return clipAll({horizons, others}, rect);
+}
+
+/** What two points mean with Curved: two directions at right angles, as a box's two points do, or the two ends of a four-point horizon. */
+export type TwoPointsChoice = 'directions' | 'ends';
+
+/**
+ * The curved guides the marks give inside `rect`: fish-eye for one point (the circle defaults to reach the rectangle's
+ * corner farthest from the point, so the guides fill it; `circle` replaces both), curves that meet at the points for any three points (`boxGuides`),
+ * and for two level points either those same two-direction curves (the default, and always for a box) or, with
+ * `twoPoints: 'ends'` from marks that are not a box, the four-point grid. Null for any other marks, or when three points
+ * cannot be a square box's corners.
+ */
+export function curvedGuides(
+  points: Point[],
+  rect: Rect,
+  count: number,
+  options: {spokes?: SpokeStyle; circle?: {centre: Point; radius: number} | null; box?: boolean; twoPoints?: TwoPointsChoice} = {},
+): CurvedLines | null {
+  if (points.length === 3) {
+    return boxGuides(points, rect, count);
+  }
+  if (points.length === 1) {
+    const centre = options.circle?.centre ?? points[0];
+    // Without a drawn circle the sphere's size is unknown, so the guides fill the panel (Edwin, 2026-12-10).
+    const radius =
+      options.circle?.radius ??
+      Math.max(
+        ...[rect.left, rect.right].flatMap(x => [rect.top, rect.bottom].map(y => Math.hypot(x - centre.x, y - centre.y))),
+      );
+    return fishEyeGuides(centre, radius, count, options.spokes ?? 'straight', rect);
+  }
+  if (points.length === 2 && points.every(pt => !isVerticalPoint(rect, pt))) {
+    if (options.box || options.twoPoints !== 'ends') {
+      return boxGuides(points, rect, count);
+    }
+    return fourPointGuides(points[0], points[1], rect, count);
+  }
+  return null;
+}
+
+/** One curve with the pen colour it is drawn in. */
+export type PaintedCurve = {points: Point[]; penColor: number};
+
+/** Gives every horizon the horizon colour and every other curve the chosen shade, horizons first. */
+export function paintCurves(lines: CurvedLines, shade: number, horizonColor: number): PaintedCurve[] {
+  return [
+    ...lines.horizons.map(points => ({points, penColor: horizonColor})),
+    ...lines.others.map(points => ({points, penColor: shade})),
+  ];
+}

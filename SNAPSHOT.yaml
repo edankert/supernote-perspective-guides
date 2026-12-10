@@ -50,20 +50,20 @@ counters:
     last_date: 0
   DES: 0
   FEAT: 3
-  ISS: 0
+  ISS: 1
   PHASE: 0
   REQ: 0
-  RISK: 3
+  RISK: 4
   REL: 0
-  TASK: 13
-  TST: 3
+  TASK: 28
+  TST: 4
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0002"
-  task: "TASK-0006"
+  feature: "FEAT-0003"
+  task: "TASK-0024"
   issue: ""
 
 # Canonical state for tracked items (empty for a fresh template).
@@ -79,26 +79,90 @@ items:
     FEAT-0002:
       file: "docs/features/two-and-three-point/FEAT-0002-Two-And-Three-Point.md"
       title: "Two- and three-point perspective"
-      status: planned
+      status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013"]
+      tasks: ["TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013", "TASK-0014", "TASK-0015", "TASK-0016", "TASK-0017", "TASK-0018", "TASK-0019", "TASK-0020", "TASK-0021"]
       tests: ["TST-0003"]
       risks: ["RISK-0002", "RISK-0003"]
     FEAT-0003:
-      file: "docs/features/fish-eye/FEAT-0003-Fish-Eye-Perspective.md"
-      title: "Fish-eye perspective"
-      status: backlog
-      owner: "unassigned"
-      tasks: []
-      tests: []
+      file: "docs/features/curved-guides/FEAT-0003-Curved-Guides.md"
+      title: "Curved guides for four-point and fish-eye perspective"
+      status: doing
+      owner: "user:edwin"
+      tasks: ["TASK-0022", "TASK-0023", "TASK-0024", "TASK-0025", "TASK-0026", "TASK-0027", "TASK-0028"]
+      tests: ["TST-0001", "TST-0004"]
+      fixes: ["ISS-0001"]
+      risks: ["RISK-0002"]
   tasks:
+    TASK-0028:
+      file: docs/features/curved-guides/plan/tasks/TASK-0028-Fish-Eye-Fills-The-Panel.md
+      status: doing
+      parent: FEAT-0003
+    TASK-0027:
+      file: docs/features/curved-guides/plan/tasks/TASK-0027-Curves-Meet-At-The-Marks.md
+      status: doing
+      parent: FEAT-0003
+    TASK-0026:
+      file: docs/features/curved-guides/plan/tasks/TASK-0026-Curve-Strength-Setting.md
+      status: superseded
+      parent: FEAT-0003
+    TASK-0025:
+      file: docs/features/curved-guides/plan/tasks/TASK-0025-Curved-Guides-From-A-Box.md
+      status: doing
+      parent: FEAT-0003
+    TASK-0022:
+      file: docs/features/curved-guides/plan/tasks/TASK-0022-Curve-Maths-And-Cutting.md
+      status: done
+      parent: FEAT-0003
+    TASK-0023:
+      file: docs/features/curved-guides/plan/tasks/TASK-0023-Draw-Curves-And-Screen-Choices.md
+      status: doing
+      parent: FEAT-0003
+      depends: [TASK-0022]
+    TASK-0024:
+      file: docs/features/curved-guides/plan/tasks/TASK-0024-Run-Curved-Guides-On-Device.md
+      status: doing
+      parent: FEAT-0003
+      depends: [TASK-0023]
+    TASK-0020:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0020-Always-A-Horizon-Line.md
+      status: doing
+      parent: FEAT-0002
+    TASK-0021:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0021-Probe-Curves-From-Straight-Pieces.md
+      status: doing
+      parent: FEAT-0002
+    TASK-0019:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0019-Vanishing-Points-From-A-Box.md
+      status: doing
+      parent: FEAT-0002
+    TASK-0018:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0018-Vertical-Lines-On-Off.md
+      status: doing
+      parent: FEAT-0002
+    TASK-0016:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0016-Probe-Page-Pictures.md
+      status: done
+      parent: FEAT-0002
+    TASK-0017:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0017-Guides-Stop-At-Template-Lines.md
+      status: doing
+      parent: FEAT-0002
+    TASK-0015:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0015-Any-Number-Of-Points.md
+      status: doing
+      parent: FEAT-0002
+    TASK-0014:
+      file: docs/features/two-and-three-point/plan/tasks/TASK-0014-Marks-From-Lines-Only.md
+      status: done
+      parent: FEAT-0002
     TASK-0006:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0006-Vanishing-Points-From-Marks.md
-      status: backlog
+      status: done
       parent: FEAT-0002
     TASK-0007:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0007-Device-Probe-Shapes-And-Layers.md
-      status: backlog
+      status: done
       parent: FEAT-0002
     TASK-0008:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0008-Clip-And-Spread-Lines.md
@@ -106,17 +170,17 @@ items:
       parent: FEAT-0002
     TASK-0009:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0009-Guide-Sets-For-Two-And-Three-Points.md
-      status: backlog
+      status: done
       parent: FEAT-0002
       depends: [TASK-0008]
     TASK-0010:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0010-Draw-Guides-Lasso-Button.md
-      status: backlog
+      status: doing
       parent: FEAT-0002
       depends: [TASK-0006, TASK-0007, TASK-0009]
     TASK-0011:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0011-Guides-On-Own-Layer.md
-      status: backlog
+      status: doing
       parent: FEAT-0002
       depends: [TASK-0007, TASK-0010]
     TASK-0012:
@@ -146,7 +210,14 @@ items:
       status: done
       owner: "user:edwin"
       parent: "FEAT-0001"
-  issues: {}
+  issues:
+    ISS-0001:
+      file: "docs/issues/ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye.md"
+      title: "Curved guide lines for four-point and fish-eye perspective"
+      status: open
+      severity: low
+      component: "guides"
+      features: ["FEAT-0003"]
   requirements: {}
   phases: {}
   risks:
@@ -175,6 +246,10 @@ items:
       file: "docs/tests/acceptance/TST-0003-Guides-From-Marks-On-Device.md"
       title: "Guides drawn from marks on a Supernote"
       status: draft
+    TST-0004:
+      file: "docs/tests/acceptance/TST-0004-Curved-Guides-On-Device.md"
+      title: "Curved guides drawn on a Supernote"
+      status: active
   releases: {}
   workflows: {}
   changes: {}
@@ -198,13 +273,13 @@ metrics:
     features_done: 1
     phases_total: 0
     phases_done: 0
-    tasks_total: 13
-    tasks_done: 7
+    tasks_total: 28
+    tasks_done: 13
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 0
+    issues_open: 1
     issues_triage: 0
-    risks_open: 3
+    risks_open: 4
     releases_total: 0
     decisions_total: 0

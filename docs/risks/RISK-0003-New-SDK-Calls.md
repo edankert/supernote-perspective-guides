@@ -18,9 +18,17 @@ related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[RISK-0002-Line-Insert-Speed]]"
 ## Description
 [[FEAT-0002-Two-And-Three-Point]] plans to use SDK calls the plugin has never run on a device: `insertElements` (many strokes in one call), `getLayers`, `insertLayer`, `modifyLayers` and `clearLayerElements`. It also reads circles and rectangles from the lasso, whose stored form is only known from the SDK's types. The SDK documents these only by signature. If a call is missing on this firmware, writes to a closed file only, or stores shapes differently, the layer for guides or the panel rectangle cannot be built as planned.
 
+## What the device showed (2026-12-09, [[TASK-0007-Device-Probe-Shapes-And-Layers]])
+- `getLayers`, `insertLayer`, `insertElements` and `clearLayerElements` all work on an open note, and their changes show at once.
+- `modifyLayers` fails with error 107 if the list includes the background layer (id -1). Leaving that layer out works.
+- A plugin-made layer survived closing and reopening a new note.
+- Still unexplained: in Edwin's Sketchbook note, two plugin-made layers and their 24 lines vanished without anyone deleting them. That note was open while the probe changed it, and `modifyLayers` had just failed there. This is why the risk stays open.
+- Not yet tried: a document (PDF) page, `deleteLayers`, and what one undo removes after `insertElements`. [[TST-0003-Guides-From-Marks-On-Device]] covers them.
+
 ## Mitigation
 - Probe every call on the Supernote before building on it ([[TASK-0007-Device-Probe-Shapes-And-Layers]]).
 - If layers cannot be created or targeted, keep guides on the current layer and say so in [[FEAT-0002-Two-And-Three-Point]]'s Acceptance ([[TASK-0011-Guides-On-Own-Layer]]).
 
 ## Triggers
+- The guides layer disappears from a note after the plugin drew on it.
 - A probe call fails, returns nothing, or the change does not show on the open page.

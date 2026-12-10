@@ -1,0 +1,284 @@
+/* eslint-disable no-bitwise -- PNG headers and row filters are defined in bytes and bit operations */
+import {
+  CELL,
+  cellOf,
+  cutPolyline,
+  cutSegment,
+  floodFill,
+  inkMapFromPng,
+  inkMapFromRaw,
+  isInkPixel,
+  nearestEmptyCell,
+  parsePng,
+  rasterisePolylines,
+  regionBounds,
+  touchesAllEdges,
+  type CellGrid,
+} from '../src/pixels';
+
+describe('isInkPixel', () => {
+  it('needs opaque and dark', () => {
+    expect(isInkPixel(0, 0, 0, 255)).toBe(true);
+    expect(isInkPixel(255, 255, 255, 255)).toBe(false);
+    expect(isInkPixel(0, 0, 0, 0)).toBe(false);
+    expect(isInkPixel(200, 200, 200, 255)).toBe(false);
+    expect(isInkPixel(100, 100, 100, 255)).toBe(true);
+  });
+});
+
+// ---- hand-made PNG data -------------------------------------------------------------------------------------
+
+type Px = [number, number, number, number];
+const paeth = (a: number, b: number, c: number) => {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+};
+
+/** Filters one row the way a PNG encoder does, so the decoder can be checked against known pixels. */
+function filterRow(filter: number, row: number[], prev: number[]): number[] {
+  const out = [filter];
+  row.forEach((v, i) => {
+    const a = i >= 4 ? row[i - 4] : 0;
+    const b = prev[i];
+    const c = i >= 4 ? prev[i - 4] : 0;
+    const pred = [0, a, b, (a + b) >> 1, paeth(a, b, c)][filter];
+    out.push((v - pred) & 255);
+  });
+  return out;
+}
+
+/** rows of pixels, one filter type per row (cycled) */
+function rawFor(pixels: Px[][], filters: number[]): Uint8Array {
+  const bytes: number[] = [];
+  let prev = new Array(pixels[0].length * 4).fill(0);
+  pixels.forEach((row, y) => {
+    const flat = row.flat();
+    bytes.push(...filterRow(filters[y % filters.length], flat, prev));
+    prev = flat;
+  });
+  return Uint8Array.from(bytes);
+}
+
+const K: Px = [0, 0, 0, 255];
+const W: Px = [255, 255, 255, 255];
+const G: Px = [90, 130, 40, 255];
+const T: Px = [0, 0, 0, 0];
+
+describe('inkMapFromRaw', () => {
+  // 4 columns of pixels x 5 rows with cell 2: cells are 2 x 3.
+  const pixels: Px[][] = [
+    [K, W, W, W],
+    [W, W, W, G],
+    [W, W, T, W],
+    [W, W, W, W],
+    [W, K, W, W],
+  ];
+  for (const f of [0, 1, 2, 3, 4]) {
+    it(`unfilters rows with filter type ${f}`, () => {
+      const map = inkMapFromRaw(rawFor(pixels, [f]), 4, 5, 2);
+      expect(map.cols).toBe(2);
+      expect(map.rows).toBe(3);
+      // cell (0,0) holds the black pixel, (1,0) the dark green one; the transparent pixel is no ink; (0,2) holds the black pixel at (1,4)
+      expect(Array.from(map.cells)).toEqual([1, 1, 0, 0, 1, 0]);
+    });
+  }
+  it('mixes all five filter types in one picture', () => {
+    const map = inkMapFromRaw(rawFor(pixels, [0, 1, 2, 3, 4]), 4, 5, 2);
+    expect(Array.from(map.cells)).toEqual([1, 1, 0, 0, 1, 0]);
+  });
+  it('rejects data that is too short or has an unknown filter', () => {
+    expect(() => inkMapFromRaw(new Uint8Array(3), 4, 5, 2)).toThrow(/shorter/);
+    const bad = rawFor(pixels, [0]);
+    bad[0] = 9;
+    expect(() => inkMapFromRaw(bad, 4, 5, 2)).toThrow(/unknown row filter/);
+  });
+});
+
+function png(width: number, height: number, depth: number, colourType: number, idatPieces: Uint8Array[]): Uint8Array {
+  const out: number[] = [137, 80, 78, 71, 13, 10, 26, 10];
+  const chunk = (type: string, data: number[]) => {
+    out.push((data.length >>> 24) & 255, (data.length >>> 16) & 255, (data.length >>> 8) & 255, data.length & 255);
+    out.push(...[...type].map(c => c.charCodeAt(0)), ...data, 0, 0, 0, 0);
+  };
+  const u32 = (v: number) => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+  chunk('IHDR', [...u32(width), ...u32(height), depth, colourType, 0, 0, 0]);
+  idatPieces.forEach(p => chunk('IDAT', Array.from(p)));
+  chunk('IEND', []);
+  return Uint8Array.from(out);
+}
+
+describe('parsePng and inkMapFromPng', () => {
+  const raw = rawFor([[K, W], [W, K]], [0]);
+  it('joins IDAT chunks and reads the size', () => {
+    const info = parsePng(png(2, 2, 8, 6, [raw.subarray(0, 5), raw.subarray(5)]));
+    expect(info.width).toBe(2);
+    expect(info.height).toBe(2);
+    expect(Array.from(info.idat)).toEqual(Array.from(raw));
+  });
+  it('makes an ink map through the given inflate', () => {
+    const map = inkMapFromPng(png(2, 2, 8, 6, [raw]), d => d, 1);
+    expect(Array.from(map.cells)).toEqual([1, 0, 0, 1]);
+    expect(map.width).toBe(2);
+  });
+  it('fails clearly on other kinds of PNG and on other files', () => {
+    expect(() => parsePng(png(2, 2, 8, 2, [raw]))).toThrow(/8-bit RGBA/);
+    expect(() => parsePng(png(2, 2, 16, 6, [raw]))).toThrow(/8-bit RGBA/);
+    expect(() => parsePng(new Uint8Array(40))).toThrow(/not a PNG/);
+  });
+});
+
+// ---- cell grids -----------------------------------------------------------------------------------------------
+
+/** '#' is ink. One character is one cell, and cell size 10 makes page maths easy. */
+function grid(rows: string[], cell = 10): CellGrid {
+  const cols = rows[0].length;
+  const cells = new Uint8Array(cols * rows.length);
+  rows.forEach((row, r) => [...row].forEach((ch, c) => (cells[r * cols + c] = ch === '#' ? 1 : 0)));
+  return {cols, rows: rows.length, cell, cells};
+}
+const ascii = (g: CellGrid) =>
+  Array.from({length: g.rows}, (_, r) => Array.from(g.cells.slice(r * g.cols, (r + 1) * g.cols)).join('')).join('/');
+
+describe('cellOf', () => {
+  const g = grid(['....', '....']);
+  it('finds the cell and rejects points off the grid', () => {
+    expect(cellOf(g, {x: 25, y: 5})).toEqual({col: 2, row: 0});
+    expect(cellOf(g, {x: -1, y: 5})).toBeNull();
+    expect(cellOf(g, {x: 5, y: 20})).toBeNull();
+  });
+});
+
+describe('nearestEmptyCell and floodFill', () => {
+  const two = grid(['#########', '#...#...#', '#...#...#', '#########']);
+  it('keeps an empty start and moves an ink start to the nearest empty cell', () => {
+    expect(nearestEmptyCell(two, {col: 2, row: 1})).toEqual({col: 2, row: 1});
+    expect(nearestEmptyCell(two, {col: 4, row: 1})).toEqual({col: 3, row: 1});
+    expect(nearestEmptyCell(grid(['###', '###']), {col: 1, row: 0}, 5)).toBeNull();
+  });
+  it('fills one box and stops at its walls', () => {
+    const region = floodFill(two, {col: 1, row: 1});
+    expect(ascii(region)).toBe('000000000/011100000/011100000/000000000');
+    expect(regionBounds(region)).toEqual({left: 10, top: 10, right: 40, bottom: 30});
+    expect(touchesAllEdges(region)).toBe(false);
+  });
+  it('does not leak through a diagonal border', () => {
+    const g = grid(['..#....', '.#.....', '#......', '.......']);
+    const diag = grid(['.#', '#.']);
+    expect(g.cols).toBe(7);
+    expect(ascii(floodFill(diag, {col: 0, row: 0}))).toBe('10/00');
+  });
+  it('a blank grid is one region that touches every edge', () => {
+    const region = floodFill(grid(['....', '....']), {col: 0, row: 0});
+    expect(touchesAllEdges(region)).toBe(true);
+    expect(CELL).toBe(4);
+  });
+  it('an ink start gives an empty region', () => {
+    expect(regionBounds(floodFill(two, {col: 0, row: 0}))).toBeNull();
+  });
+});
+
+describe('rasterisePolylines', () => {
+  it('marks every cell a stroke passes through', () => {
+    const cells = rasterisePolylines([[{x: 5, y: 5}, {x: 35, y: 5}]], 5, 2, 10);
+    expect(Array.from(cells)).toEqual([1, 1, 1, 1, 0, 0, 0, 0, 0, 0]);
+  });
+  it('marks a single-point stroke and ignores points off the grid', () => {
+    const cells = rasterisePolylines([[{x: 12, y: 12}], [{x: -50, y: 5}, {x: -40, y: 5}]], 3, 3, 10);
+    expect(Array.from(cells)).toEqual([0, 0, 0, 0, 1, 0, 0, 0, 0]);
+  });
+});
+
+describe('cutSegment', () => {
+  // one 40 x 20 box (cells 1..4 by 1..2) inside a 6 x 4 page of 10 px cells
+  const g = grid(['######', '#....#', '#....#', '######']);
+  const region = floodFill(g, {col: 1, row: 1});
+  const vp = [{x: -500, y: 25}];
+  it('starts where the line enters the box and stops at the wall', () => {
+    const cut = cutSegment({a: {x: 0, y: 25}, b: {x: 60, y: 25}}, region, null, vp);
+    expect(cut).not.toBeNull();
+    expect(cut!.a.x).toBeGreaterThanOrEqual(10);
+    expect(cut!.a.x).toBeLessThanOrEqual(11);
+    expect(cut!.b.x).toBeLessThanOrEqual(50);
+    expect(cut!.b.x).toBeGreaterThanOrEqual(49);
+  });
+  it('walks from the end nearer the vanishing point whichever way the segment is stored', () => {
+    const cut = cutSegment({a: {x: 60, y: 25}, b: {x: 0, y: 25}}, region, null, vp);
+    expect(cut!.a.x).toBeLessThanOrEqual(11);
+    expect(cut!.b.x).toBeGreaterThanOrEqual(49);
+  });
+  it('stops at the first stroke it meets and keeps nothing beyond it', () => {
+    const blocked = rasterisePolylines([[{x: 30, y: 10}, {x: 30, y: 30}]], 6, 4, 10);
+    const cut = cutSegment({a: {x: 0, y: 25}, b: {x: 60, y: 25}}, region, blocked, vp);
+    expect(cut!.b.x).toBeLessThan(30);
+  });
+  it('returns null for a line that misses the box', () => {
+    expect(cutSegment({a: {x: 0, y: 55}, b: {x: 60, y: 55}}, region, null, vp)).toBeNull();
+  });
+  it('does not cross into the next box', () => {
+    const two = floodFill(grid(['#########', '#...#...#', '#...#...#', '#########']), {col: 1, row: 1});
+    const cut = cutSegment({a: {x: 0, y: 15}, b: {x: 90, y: 15}}, two, null, [{x: -400, y: 15}]);
+    expect(cut!.b.x).toBeLessThan(40);
+  });
+  it('does not slip through the corner between two cells that touch only at a point', () => {
+    const l = floodFill(grid(['..', '.#']), {col: 0, row: 0});
+    const cut = cutSegment({a: {x: 5, y: 15}, b: {x: 15, y: 5}}, l, null, [{x: -100, y: 100}]);
+    expect(cut === null || cut.b.x <= 10).toBe(true);
+  });
+});
+
+describe('cutPolyline', () => {
+  const openGrid = (cols: number, rows: number, blocked: [number, number][] = []): CellGrid => {
+    const cells = new Uint8Array(cols * rows).fill(1);
+    for (const [c, r] of blocked) {
+      cells[r * cols + c] = 0;
+    }
+    return {cols, rows, cell: 4, cells};
+  };
+  // a region 100 x 100 px (25 x 25 cells)
+  const arc = (n: number) => Array.from({length: n}, (_, i) => ({x: 5 + (90 * i) / (n - 1), y: 50 + 20 * Math.sin((Math.PI * i) / (n - 1))}));
+  it('keeps a curve that stays inside whole', () => {
+    const out = cutPolyline(arc(33), openGrid(25, 25), null);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toHaveLength(33);
+  });
+  it('splits a curve crossing a blocked band into two pieces', () => {
+    const band: [number, number][] = [];
+    for (let r = 0; r < 25; r++) {
+      band.push([12, r], [13, r]);
+    }
+    const out = cutPolyline(arc(33), openGrid(25, 25, band), null);
+    expect(out).toHaveLength(2);
+    expect(out[0][0]).toEqual({x: 5, y: 50});
+    expect(Math.max(...out[0].map(p => p.x))).toBeLessThan(48);
+    expect(Math.min(...out[1].map(p => p.x))).toBeGreaterThan(52);
+  });
+  it('splits at a stroke in the blocked layer too', () => {
+    const blocked = new Uint8Array(25 * 25);
+    for (let r = 0; r < 25; r++) {
+      blocked[r * 25 + 12] = 1;
+    }
+    expect(cutPolyline(arc(33), openGrid(25, 25), blocked)).toHaveLength(2);
+  });
+  it('drops a short stub', () => {
+    const band: [number, number][] = [];
+    for (let r = 0; r < 25; r++) {
+      band.push([3, r]);
+    }
+    // the first piece is x 5 to 11 px wide: shorter than 20 px
+    const out = cutPolyline(arc(33), openGrid(25, 25, band), null);
+    expect(out).toHaveLength(1);
+    expect(out[0][0].x).toBeGreaterThan(12);
+  });
+  it('drops the part outside the region and a curve that never enters it', () => {
+    const out = cutPolyline([{x: -50, y: 50}, {x: 50, y: 50}], openGrid(25, 25), null);
+    expect(out).toHaveLength(1);
+    expect(out[0][0].x).toBeGreaterThanOrEqual(0);
+    expect(cutPolyline([{x: -50, y: 50}, {x: -10, y: 50}], openGrid(25, 25), null)).toEqual([]);
+  });
+  it('cuts a straight two-point line the same way', () => {
+    expect(cutPolyline([{x: 0, y: 50}, {x: 99, y: 50}], openGrid(25, 25), null)).toEqual([[{x: 0, y: 50}, {x: 99, y: 50}]]);
+  });
+});

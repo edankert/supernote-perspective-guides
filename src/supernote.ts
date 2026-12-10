@@ -1,8 +1,12 @@
 /**
  * Thin wrappers around sn-plugin-lib. Everything that talks to the device lives here.
  */
-import {PluginCommAPI, PluginFileAPI, PluginManager} from 'sn-plugin-lib';
-import type {Segment, Size} from './perspective';
+import {inflate} from 'pako';
+import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
+import type {MarkShape} from './marks';
+import {CELL, cellOf, floodFill, inkMapFromPng, nearestEmptyCell, rasterisePolylines, regionBounds, touchesAllEdges, type CellGrid} from './pixels';
+import {GUIDES_LAYER_NAME, chooseGuidesLayer, elementsInsideRects, isNoteFile, lineKey, type LayerElement, type StopAt} from './plan';
+import type {Point, Rect, Segment, Size} from './perspective';
 
 /** Pen colours the SDK accepts. */
 export const PEN_COLOR = {black: 0, darkGray: 157, lightGray: 201, white: 254} as const;
@@ -65,64 +69,338 @@ export type DrawReport = {
   failed: number;
   firstError: string | null;
   totalMs: number;
-  slowestMs: number;
+  /** The layer the lines went to, so the user can find it in the layer panel. */
+  layerName: string;
+  layerId: number;
+  /** True when this run created the layer; false when it reused one. */
+  layerCreated: boolean;
+  /** How many old guides were removed from the layer before drawing. */
+  removed: number;
+  /** One plain sentence about the layer: made, cleared, or what could not be removed. */
+  note: string;
+  /** Set by the caller when the guides were cut at a template box: how long each step of reading the template took. */
+  template?: TemplateTimings;
+  /** Sentences about what stopped the guides, or why a fallback was used. */
+  stopNotes?: string[];
 };
 
-/**
- * Inserts each segment as a straight-line geometry on the current layer of the current page, one call per line
- * (the SDK has no batch insert for geometries), and times the calls.
- */
-export async function drawSegments(
-  segments: Segment[],
-  style: {penColor: number; penWidth: number} = {penColor: PEN_COLOR.lightGray, penWidth: PEN_WIDTH_MIN},
-): Promise<DrawReport> {
-  await ensurePermission(FILE_WRITE);
-  const report: DrawReport = {
-    requested: segments.length,
-    inserted: 0,
-    failed: 0,
-    firstError: null,
-    totalMs: 0,
-    slowestMs: 0,
+export type TemplateTimings = {cached: boolean; generateMs: number; readMs: number; decodeMs: number; strokesMs: number | null; strokeCount: number | null};
+
+type Layer = {name: string; layerId: number; isVisible?: boolean; isCurrentLayer?: boolean};
+
+/** A guide to draw: a straight segment, or a curve as a list of points (one element with many points). */
+export type Drawable = Segment | Point[];
+const pointsOf = (s: Drawable): Point[] => (Array.isArray(s) ? s : [s.a, s.b]);
+
+/** The straight-line geometry the SDK takes, for `insertGeometry` and for an element's `geometry`; a curve has many points. */
+function lineGeometry(s: Drawable, style: {penColor: number; penWidth: number}) {
+  return {
+    showLassoAfterInsert: false,
+    penColor: style.penColor,
+    penType: PEN_TYPE_TECHNICAL,
+    penWidth: style.penWidth,
+    type: 'straightLine',
+    points: pointsOf(s),
+    ellipseCenterPoint: null,
+    ellipseMajorAxisRadius: 0,
+    ellipseMinorAxisRadius: 0,
+    ellipseAngle: 0,
   };
-  const started = Date.now();
-  for (const s of segments) {
-    const t = Date.now();
-    const res = (await PluginCommAPI.insertGeometry({
-      showLassoAfterInsert: false,
-      penColor: style.penColor,
-      penType: PEN_TYPE_TECHNICAL,
-      penWidth: style.penWidth,
-      type: 'straightLine',
-      points: [s.a, s.b],
-      ellipseCenterPoint: null,
-      ellipseMajorAxisRadius: 0,
-      ellipseMinorAxisRadius: 0,
-      ellipseAngle: 0,
-    })) as ApiResponse<boolean>;
-    report.slowestMs = Math.max(report.slowestMs, Date.now() - t);
-    if (res?.success && res.result === true) {
-      report.inserted++;
-    } else {
-      report.failed++;
-      report.firstError ??= describeError(res);
-    }
-  }
-  report.totalMs = Date.now() - started;
-  return report;
 }
 
-/** Returns the lasso-selected geometries as raw JSON, to see how the device stores a line drawn with its own tool. */
-export async function readLassoGeometries(): Promise<string> {
+/** Saves the open note, so file calls see what is on the page. Stops with a clear error when the save fails. */
+export async function saveNote(): Promise<void> {
+  const saved = (await PluginNoteAPI.saveCurrentNote()) as ApiResponse<boolean>;
+  if (!saved?.success || saved.result === false) {
+    throw new Error('Could not save the note first, so nothing was drawn. ' + describeError(saved));
+  }
+}
+
+/** Builds one element per segment. `createElement` answers {success, result: Element}; the element is the result. */
+export async function makeElements(
+  segments: Drawable[],
+  pageNum: number,
+  layerId: number | null,
+  style: {penColor: number; penWidth: number},
+  colours?: number[],
+): Promise<Record<string, unknown>[]> {
+  const elements: Record<string, unknown>[] = [];
+  for (const [i, s] of segments.entries()) {
+    const created = (await PluginCommAPI.createElement(700)) as ApiResponse<Record<string, unknown>>;
+    if (!created?.success || !created.result) {
+      throw new Error('createElement failed: ' + describeError(created));
+    }
+    const el = created.result;
+    el.pageNum = pageNum;
+    if (layerId !== null) {
+      el.layerNum = layerId;
+    }
+    el.geometry = lineGeometry(s, colours?.[i] === undefined ? style : {...style, penColor: colours[i]});
+    elements.push(el);
+  }
+  return elements;
+}
+
+/**
+ * Draws every segment on the "Guides" layer of the current page in one `insertElements` batch (measured 2026-12-09:
+ * 48 lines in 4.2 s against 17.1 s one by one). Creates the layer if the page has none. If it has one, old guides are
+ * removed first so they never pile up: the whole layer when `panels` is null (a draw over the page), otherwise only the
+ * guides lying inside those panels, so another panel's guides stay. Leaves the user's own layers alone.
+ *
+ * The open note is saved before any file call and reloaded after the writes, so the app's page and the file agree
+ * (the SDK asks for this; without it the page showed stale strokes on 2026-12-10). A file that is not a .note (a PDF)
+ * has no layers: its lines go on the current layer through `insertPageElements`.
+ * A segment may be a list of points: it is inserted as one `straightLine` element with many points, which the device
+ * draws as a smooth curve (probe, 2026-12-10), still in the guide pen so `isPluginGuide` knows it.
+ * `colours` (optional) gives each segment its own pen colour, in the same order; the style's colour is the fallback.
+ */
+export async function drawSegments(
+  segments: Drawable[],
+  page: {filePath: string; page: number},
+  panels: Rect[] | null,
+  style: {penColor: number; penWidth: number} = {penColor: PEN_COLOR.lightGray, penWidth: PEN_WIDTH_MIN},
+  colours?: number[],
+): Promise<DrawReport> {
+  await ensurePermission(FILE_WRITE);
+  const started = Date.now();
+  const report = (inserted: boolean, error: string | null, layerId: number, created: boolean, removed: number, note: string): DrawReport => ({
+    requested: segments.length,
+    inserted: inserted ? segments.length : 0,
+    failed: inserted ? 0 : segments.length,
+    firstError: error,
+    totalMs: Date.now() - started,
+    layerName: GUIDES_LAYER_NAME,
+    layerId,
+    layerCreated: created,
+    removed,
+    note,
+  });
+
+  if (!isNoteFile(page.filePath)) {
+    const elements = await makeElements(segments, page.page, null, style, colours);
+    const res = (await PluginCommAPI.insertPageElements(elements, page.page, null)) as ApiResponse<boolean>;
+    const ok = !!res?.success && res.result !== false;
+    return report(ok, ok ? null : describeError(res), -1, false, 0, 'PDF: guides go on the current layer; undo removes them.');
+  }
+
+  await saveNote();
+  const layersRes = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
+  if (!layersRes?.success || !Array.isArray(layersRes.result)) {
+    throw new Error('getLayers failed: ' + describeError(layersRes));
+  }
+  const {layerId, exists} = chooseGuidesLayer(layersRes.result);
+  let removed = 0;
+  let note = exists ? 'Cleared the old guides first.' : 'Made the layer.';
+  if (exists && !panels) {
+    const cleared = (await PluginFileAPI.clearLayerElements(page.filePath, page.page, layerId)) as ApiResponse<boolean>;
+    if (!cleared?.success) {
+      throw new Error('clearLayerElements failed: ' + describeError(cleared));
+    }
+  } else if (exists && panels) {
+    // getElements and deleteElements had not run on the device when this was written; a failure must not stop the draw.
+    note = 'Could not remove the old guides in this panel.';
+    try {
+      const listed = (await PluginFileAPI.getElements(page.page, page.filePath)) as ApiResponse<LayerElement[]>;
+      if (listed?.success && Array.isArray(listed.result)) {
+        const nums = elementsInsideRects(listed.result, layerId, panels);
+        if (nums.length === 0) {
+          note = 'No old guides in this panel.';
+        } else {
+          const del = (await PluginFileAPI.deleteElements(page.filePath, page.page, nums)) as ApiResponse<boolean>;
+          if (del?.success && del.result !== false) {
+            removed = nums.length;
+            note = 'Removed the old guides in this panel.';
+          }
+        }
+      }
+    } catch {
+      // keep the sentence above
+    }
+  } else {
+    const made = (await PluginFileAPI.insertLayer(page.filePath, page.page, {
+      layerId,
+      name: GUIDES_LAYER_NAME,
+      isCurrentLayer: false,
+      isVisible: true,
+    })) as ApiResponse<boolean>;
+    if (!made?.success) {
+      throw new Error('insertLayer failed: ' + describeError(made));
+    }
+  }
+  const elements = await makeElements(segments, page.page, layerId, style, colours);
+  const res = (await PluginFileAPI.insertElements(page.filePath, page.page, elements)) as ApiResponse<boolean>;
+  const ok = !!res?.success && res.result !== false;
+  // The file changed under the open note; reload so the app's page matches it. A failed reload is reported, not fatal.
+  let reloaded = false;
+  try {
+    const rel = (await PluginCommAPI.reloadFile()) as ApiResponse<boolean>;
+    reloaded = !!rel?.success && rel.result !== false;
+  } catch {
+    // reported below
+  }
+  if (!reloaded) {
+    note += ' Could not reload the note; close and reopen it to see the lines.';
+  }
+  return report(ok, ok ? null : describeError(res), layerId, !exists, removed, note);
+}
+
+// ---- Template boxes ("Stop at") ----------------------------------------------------------------------------------
+
+type InkMap = CellGrid & {width: number; height: number};
+/** Ink maps by template md5. Module state survives closing and reopening the plugin screen, not a plugin restart. */
+const inkMaps = new Map<string, InkMap>();
+
+/**
+ * The page template as an ink map (one cell per 4 x 4 pixels), from the cache when this template was read before.
+ * First time: the SDK renders the template to a PNG in the plugin's own folder, the plugin reads it with fetch and
+ * decodes it with pako and its own row unfilter (UPNG took 26 s on the device), then the file is deleted.
+ */
+async function readTemplateInkMap(
+  page: PageInfo,
+  onReading?: () => void,
+): Promise<{map: InkMap; timings: TemplateTimings}> {
   await ensurePermission(FILE_READ);
-  const res = (await PluginCommAPI.getLassoGeometries()) as ApiResponse<unknown[]>;
+  const info = (await PluginFileAPI.getNotePageTemplate(page.filePath, page.page)) as ApiResponse<{name?: string; md5?: string}>;
+  if (!info?.success || !info.result) {
+    throw new Error('getNotePageTemplate failed: ' + describeError(info));
+  }
+  const key = info.result.md5 || info.result.name || 'template';
+  const hit = inkMaps.get(key);
+  if (hit) {
+    return {map: hit, timings: {cached: true, generateMs: 0, readMs: 0, decodeMs: 0, strokesMs: null, strokeCount: null}};
+  }
+  onReading?.();
+  const dir = (await PluginManager.getPluginDirPath()) as string | null | undefined;
+  if (!dir) {
+    throw new Error('The plugin has no folder to write the template picture to.');
+  }
+  const path = (dir.endsWith('/') ? dir : dir + '/') + 'template-' + key.replace(/[^A-Za-z0-9_-]/g, '') + '.png';
+  const t0 = Date.now();
+  const gen = (await PluginFileAPI.generateNoteTemplatePng(page.filePath, page.page, path)) as ApiResponse<boolean>;
+  if (!gen?.success || gen.result === false) {
+    throw new Error('generateNoteTemplatePng failed: ' + describeError(gen));
+  }
+  const t1 = Date.now();
+  const bytes = new Uint8Array(await (await fetch('file://' + path)).arrayBuffer());
+  const t2 = Date.now();
+  const map = inkMapFromPng(bytes, inflate, CELL);
+  const t3 = Date.now();
+  try {
+    await FileUtils.deleteFile(path);
+  } catch {
+    // the file is small; leaving it does no harm
+  }
+  inkMaps.set(key, map);
+  return {map, timings: {cached: false, generateMs: t1 - t0, readMs: t2 - t1, decodeMs: t3 - t2, strokesMs: null, strokeCount: null}};
+}
+
+/** The points of every stroke and straight line on the page outside the Guides layer, except the lassoed marks. */
+async function readObstaclePolylines(page: PageInfo, marks: MarkShape[]): Promise<Point[][]> {
+  const layersRes = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
+  const guides = layersRes?.success && Array.isArray(layersRes.result) ? chooseGuidesLayer(layersRes.result) : {layerId: -2, exists: false};
+  const markKeys = new Set(marks.filter(m => (m.points?.length ?? 0) >= 2).map(m => lineKey(m.points as Point[])));
+  const listed = (await PluginFileAPI.getElements(page.page, page.filePath)) as ApiResponse<Record<string, any>[]>;
+  if (!listed?.success || !Array.isArray(listed.result)) {
+    throw new Error('getElements failed: ' + describeError(listed));
+  }
+  const lines: Point[][] = [];
+  for (const el of listed.result) {
+    if (guides.exists && el?.layerNum === guides.layerId) {
+      continue;
+    }
+    const geo = el?.geometry?.points;
+    if (Array.isArray(geo) && geo.length >= 2) {
+      if (!markKeys.has(lineKey(geo))) {
+        lines.push(geo as Point[]);
+      }
+      continue;
+    }
+    const acc = el?.stroke?.points;
+    if (acc && typeof acc.size === 'function') {
+      const n = await acc.size();
+      if (n > 0) {
+        lines.push((await acc.getRange(0, n)) as Point[]);
+      }
+    }
+  }
+  return lines;
+}
+
+export type RegionTarget = {region: CellGrid; bounds: Rect; blocked: Uint8Array | null};
+
+/**
+ * Finds the template box that holds the marks: reads the template (saving the note first), flood-fills the ink map from
+ * the marks' centre, and for "All layers below" also rasterises the page's strokes into obstacle cells. Never throws for
+ * a read failure: it answers with no target and a sentence, and the guides then cover the page.
+ */
+export async function prepareTemplateRegion(
+  page: PageInfo,
+  centre: Point | null,
+  marks: MarkShape[],
+  stopAt: StopAt,
+  onReading?: () => void,
+): Promise<{target: RegionTarget | null; timings: TemplateTimings | null; notes: string[]}> {
+  if (!isNoteFile(page.filePath)) {
+    return {target: null, timings: null, notes: ['PDF: no template, so the guides cover the page.']};
+  }
+  if (!centre) {
+    return {target: null, timings: null, notes: ['No marks to start from, so the guides cover the page.']};
+  }
+  const notes: string[] = [];
+  let timings: TemplateTimings;
+  let map: InkMap;
+  try {
+    await saveNote();
+    ({map, timings} = await readTemplateInkMap(page, onReading));
+  } catch (e) {
+    return {target: null, timings: null, notes: ['Could not read the template, so the guides cover the page. ' + (e as Error).message]};
+  }
+  if (Math.abs(map.width - page.size.width) > 1 || Math.abs(map.height - page.size.height) > 1) {
+    return {target: null, timings, notes: ['The template picture is not the size of the page, so the guides cover the page.']};
+  }
+  const start = cellOf(map, centre);
+  const open = start ? nearestEmptyCell(map, start) : null;
+  if (!open) {
+    return {target: null, timings, notes: ['The marks are not inside a template box, so the guides cover the page.']};
+  }
+  const region = floodFill(map, open);
+  const bounds = regionBounds(region);
+  if (!bounds || touchesAllEdges(region)) {
+    return {target: null, timings, notes: ['No template box around the marks, so the guides cover the page.']};
+  }
+  notes.push(
+    `Panel: the template box from x ${Math.round(bounds.left)} to ${Math.round(bounds.right)}, y ${Math.round(bounds.top)} to ${Math.round(bounds.bottom)} (marks centred at ${Math.round(centre.x)}, ${Math.round(centre.y)}).`,
+  );
+  let blocked: Uint8Array | null = null;
+  if (stopAt === 'all') {
+    const t = Date.now();
+    try {
+      const lines = await readObstaclePolylines(page, marks);
+      blocked = rasterisePolylines(lines, map.cols, map.rows, map.cell);
+      timings = {...timings, strokesMs: Date.now() - t, strokeCount: lines.length};
+    } catch (e) {
+      notes.push('Could not read your strokes, so only template lines stop the guides. ' + (e as Error).message);
+    }
+  }
+  return {target: {region, bounds, blocked}, timings, notes};
+}
+
+/** Reads the lasso-selected geometries as parsed shapes. */
+export async function readLassoShapes(): Promise<MarkShape[]> {
+  await ensurePermission(FILE_READ);
+  const res = (await PluginCommAPI.getLassoGeometries()) as ApiResponse<MarkShape[]>;
   if (!res?.success) {
     throw new Error('getLassoGeometries failed: ' + describeError(res));
   }
-  return JSON.stringify(res.result ?? [], null, 2);
+  return res.result ?? [];
 }
 
-function describeError(res: ApiResponse<unknown> | null | undefined): string {
+/** Returns the lasso-selected geometries as raw JSON, for the Inspect shapes screen. */
+export async function readLassoGeometries(): Promise<string> {
+  return JSON.stringify(await readLassoShapes(), null, 2);
+}
+
+export function describeError(res: ApiResponse<unknown> | null | undefined): string {
   if (!res) {
     return 'no response';
   }

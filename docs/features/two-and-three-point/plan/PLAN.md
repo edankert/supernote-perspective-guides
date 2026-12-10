@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Two- and three-point perspective plan"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-09
 updated: 2026-12-09

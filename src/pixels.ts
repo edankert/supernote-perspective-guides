@@ -1,0 +1,409 @@
+/* eslint-disable no-bitwise -- PNG headers and row filters are defined in bytes and bit operations */
+/**
+ * Reading a picture of the page: PNG to an ink map, regions, and cutting guide lines against them. Pure; nothing here
+ * imports sn-plugin-lib or a PNG library (the caller passes the inflate function, so tests need no zlib).
+ * A cell grid divides the page into square cells of `cell` pixels; each cell holds 0 or 1.
+ */
+import type {Point, Rect, Segment} from './perspective';
+
+export type CellGrid = {cols: number; rows: number; cell: number; cells: Uint8Array};
+
+/** One cell per 4 x 4 pixels: fine enough to keep thin template lines, small enough to flood-fill quickly. */
+export const CELL = 4;
+
+/** Ink is a pixel that is opaque (alpha above 128) and dark (luminance below 128). */
+export function isInkPixel(r: number, g: number, b: number, a: number): boolean {
+  return a > 128 && 299 * r + 587 * g + 114 * b < 128000;
+}
+
+// ---- PNG to ink map -------------------------------------------------------------------------------------------
+
+export type PngInfo = {width: number; height: number; idat: Uint8Array};
+
+/** Reads the header and joins the IDAT chunks. Only 8-bit RGBA (colour type 6) with no interlacing is accepted. */
+export function parsePng(bytes: Uint8Array): PngInfo {
+  const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (bytes.length < 33 || sig.some((v, i) => bytes[i] !== v)) {
+    throw new Error('The template picture is not a PNG file.');
+  }
+  const u32 = (o: number) => ((bytes[o] << 24) | (bytes[o + 1] << 16) | (bytes[o + 2] << 8) | bytes[o + 3]) >>> 0;
+  let width = 0;
+  let height = 0;
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  let o = 8;
+  while (o + 8 <= bytes.length) {
+    const len = u32(o);
+    const type = String.fromCharCode(bytes[o + 4], bytes[o + 5], bytes[o + 6], bytes[o + 7]);
+    const data = o + 8;
+    if (type === 'IHDR') {
+      width = u32(data);
+      height = u32(data + 4);
+      const depth = bytes[data + 8];
+      const colourType = bytes[data + 9];
+      const interlace = bytes[data + 12];
+      if (depth !== 8 || colourType !== 6 || interlace !== 0) {
+        throw new Error(
+          `The template picture is a kind this plugin cannot read (bit depth ${depth}, colour type ${colourType}, interlace ${interlace}); it needs 8-bit RGBA.`,
+        );
+      }
+    } else if (type === 'IDAT') {
+      parts.push(bytes.subarray(data, data + len));
+      total += len;
+    } else if (type === 'IEND') {
+      break;
+    }
+    o = data + len + 4;
+  }
+  if (!width || !height || parts.length === 0) {
+    throw new Error('The template picture has no image data.');
+  }
+  const idat = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) {
+    idat.set(p, at);
+    at += p.length;
+  }
+  return {width, height, idat};
+}
+
+/**
+ * Undoes the PNG row filters one row at a time and pools the pixels into cells, without keeping a copy of the picture.
+ * `raw` is the inflated data: each row is a filter byte, then width x 4 bytes (RGBA).
+ */
+export function inkMapFromRaw(raw: Uint8Array, width: number, height: number, cell: number = CELL): CellGrid {
+  const stride = width * 4;
+  if (raw.length < height * (stride + 1)) {
+    throw new Error('The template picture data is shorter than its size says.');
+  }
+  const cols = Math.ceil(width / cell);
+  const rows = Math.ceil(height / cell);
+  const cells = new Uint8Array(cols * rows);
+  let prev = new Uint8Array(stride);
+  let cur = new Uint8Array(stride);
+  for (let y = 0; y < height; y++) {
+    const base = y * (stride + 1);
+    const filter = raw[base];
+    const src = base + 1;
+    switch (filter) {
+      case 0:
+        for (let i = 0; i < stride; i++) {
+          cur[i] = raw[src + i];
+        }
+        break;
+      case 1:
+        for (let i = 0; i < stride; i++) {
+          cur[i] = raw[src + i] + (i >= 4 ? cur[i - 4] : 0);
+        }
+        break;
+      case 2:
+        for (let i = 0; i < stride; i++) {
+          cur[i] = raw[src + i] + prev[i];
+        }
+        break;
+      case 3:
+        for (let i = 0; i < stride; i++) {
+          cur[i] = raw[src + i] + (((i >= 4 ? cur[i - 4] : 0) + prev[i]) >> 1);
+        }
+        break;
+      case 4:
+        for (let i = 0; i < stride; i++) {
+          const a = i >= 4 ? cur[i - 4] : 0;
+          const b = prev[i];
+          const c = i >= 4 ? prev[i - 4] : 0;
+          const p = a + b - c;
+          const pa = Math.abs(p - a);
+          const pb = Math.abs(p - b);
+          const pc = Math.abs(p - c);
+          cur[i] = raw[src + i] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
+        }
+        break;
+      default:
+        throw new Error('The template picture uses an unknown row filter: ' + filter);
+    }
+    const rowStart = Math.floor(y / cell) * cols;
+    for (let x = 0, i = 0; x < width; x++, i += 4) {
+      if (cur[i + 3] > 128 && 299 * cur[i] + 587 * cur[i + 1] + 114 * cur[i + 2] < 128000) {
+        cells[rowStart + Math.floor(x / cell)] = 1;
+      }
+    }
+    const t = prev;
+    prev = cur;
+    cur = t;
+  }
+  return {cols, rows, cell, cells};
+}
+
+/** PNG bytes to an ink map. `inflate` is a zlib inflate (pako's). Returns the picture's size with the map. */
+export function inkMapFromPng(
+  png: Uint8Array,
+  inflate: (data: Uint8Array) => Uint8Array,
+  cell: number = CELL,
+): CellGrid & {width: number; height: number} {
+  const info = parsePng(png);
+  const raw = inflate(info.idat);
+  return {...inkMapFromRaw(raw, info.width, info.height, cell), width: info.width, height: info.height};
+}
+
+// ---- Regions ---------------------------------------------------------------------------------------------------
+
+/** The cell holding a page point, or null when the point is off the grid. */
+export function cellOf(grid: CellGrid, p: Point): {col: number; row: number} | null {
+  const col = Math.floor(p.x / grid.cell);
+  const row = Math.floor(p.y / grid.cell);
+  return col < 0 || row < 0 || col >= grid.cols || row >= grid.rows ? null : {col, row};
+}
+
+/** The empty cell nearest the start (ring by ring), the start itself when it is empty; null when none lies within `maxRing`. */
+export function nearestEmptyCell(
+  grid: CellGrid,
+  start: {col: number; row: number},
+  maxRing: number = 60,
+): {col: number; row: number} | null {
+  const empty = (c: number, r: number) => c >= 0 && r >= 0 && c < grid.cols && r < grid.rows && grid.cells[r * grid.cols + c] === 0;
+  if (empty(start.col, start.row)) {
+    return start;
+  }
+  for (let ring = 1; ring <= maxRing; ring++) {
+    let best: {col: number; row: number} | null = null;
+    let bestD = Infinity;
+    for (let dr = -ring; dr <= ring; dr++) {
+      for (let dc = -ring; dc <= ring; dc++) {
+        if (Math.max(Math.abs(dc), Math.abs(dr)) !== ring) {
+          continue;
+        }
+        const c = start.col + dc;
+        const r = start.row + dr;
+        const dist = dc * dc + dr * dr;
+        if (dist < bestD && empty(c, r)) {
+          best = {col: c, row: r};
+          bestD = dist;
+        }
+      }
+    }
+    if (best) {
+      return best;
+    }
+  }
+  return null;
+}
+
+/** Every empty cell reachable from the start without crossing ink (4-way). The result holds 1 for cells in the region. */
+export function floodFill(grid: CellGrid, start: {col: number; row: number}): CellGrid {
+  const region = new Uint8Array(grid.cells.length);
+  const begin = start.row * grid.cols + start.col;
+  if (grid.cells[begin] !== 0) {
+    return {...grid, cells: region};
+  }
+  const stack = new Int32Array(grid.cells.length);
+  let top = 0;
+  stack[top++] = begin;
+  region[begin] = 1;
+  while (top > 0) {
+    const at = stack[--top];
+    const c = at % grid.cols;
+    const r = (at - c) / grid.cols;
+    if (c > 0 && grid.cells[at - 1] === 0 && region[at - 1] === 0) {
+      region[at - 1] = 1;
+      stack[top++] = at - 1;
+    }
+    if (c < grid.cols - 1 && grid.cells[at + 1] === 0 && region[at + 1] === 0) {
+      region[at + 1] = 1;
+      stack[top++] = at + 1;
+    }
+    if (r > 0 && grid.cells[at - grid.cols] === 0 && region[at - grid.cols] === 0) {
+      region[at - grid.cols] = 1;
+      stack[top++] = at - grid.cols;
+    }
+    if (r < grid.rows - 1 && grid.cells[at + grid.cols] === 0 && region[at + grid.cols] === 0) {
+      region[at + grid.cols] = 1;
+      stack[top++] = at + grid.cols;
+    }
+  }
+  return {...grid, cells: region};
+}
+
+/** True when the region reaches all four edges of the page, as the whole of a blank template does: there is no box. */
+export function touchesAllEdges(region: CellGrid): boolean {
+  let top = false;
+  let bottom = false;
+  let left = false;
+  let right = false;
+  for (let c = 0; c < region.cols; c++) {
+    top = top || region.cells[c] === 1;
+    bottom = bottom || region.cells[(region.rows - 1) * region.cols + c] === 1;
+  }
+  for (let r = 0; r < region.rows; r++) {
+    left = left || region.cells[r * region.cols] === 1;
+    right = right || region.cells[r * region.cols + region.cols - 1] === 1;
+  }
+  return top && bottom && left && right;
+}
+
+/** The smallest rectangle, in page pixels, that holds every cell of the region; null for an empty region. */
+export function regionBounds(region: CellGrid): Rect | null {
+  let minC = Infinity;
+  let maxC = -1;
+  let minR = Infinity;
+  let maxR = -1;
+  for (let i = 0; i < region.cells.length; i++) {
+    if (region.cells[i] === 1) {
+      const c = i % region.cols;
+      const r = (i - c) / region.cols;
+      minC = Math.min(minC, c);
+      maxC = Math.max(maxC, c);
+      minR = Math.min(minR, r);
+      maxR = Math.max(maxR, r);
+    }
+  }
+  if (maxC < 0) {
+    return null;
+  }
+  return {left: minC * region.cell, top: minR * region.cell, right: (maxC + 1) * region.cell, bottom: (maxR + 1) * region.cell};
+}
+
+// ---- Obstacles and cutting -------------------------------------------------------------------------------------
+
+/** Marks the cells that polylines pass through (stroke points, joined by straight runs). Returns 1 for a touched cell. */
+export function rasterisePolylines(lines: Point[][], cols: number, rows: number, cell: number): Uint8Array {
+  const out = new Uint8Array(cols * rows);
+  const mark = (p: Point) => {
+    const c = Math.floor(p.x / cell);
+    const r = Math.floor(p.y / cell);
+    if (c >= 0 && r >= 0 && c < cols && r < rows) {
+      out[r * cols + c] = 1;
+    }
+  };
+  for (const line of lines) {
+    if (line.length === 1) {
+      mark(line[0]);
+    }
+    for (let i = 1; i < line.length; i++) {
+      const p = line[i - 1];
+      const q = line[i];
+      const steps = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / (cell / 2)));
+      for (let s = 0; s <= steps; s++) {
+        mark({x: p.x + ((q.x - p.x) * s) / steps, y: p.y + ((q.y - p.y) * s) / steps});
+      }
+    }
+  }
+  return out;
+}
+
+/** A cut piece of a curve shorter than this many pixels is dropped. */
+export const MIN_PIECE_PX = 20;
+
+/** The length of a polyline in pixels. */
+export function polylineLength(pts: Point[]): number {
+  let n = 0;
+  for (let i = 1; i < pts.length; i++) {
+    n += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  }
+  return n;
+}
+
+/**
+ * Cuts a many-point line (a curve) to the parts inside the region. The line is walked one pair of points at a time, a
+ * pixel at a time, with the same free-cell test as `cutSegment`. Where it meets a blocked cell or leaves the region it is
+ * split, so a curve can come out as several pieces; each piece keeps the original points that lie inside it. Ends are
+ * rounded to whole pixels, and pieces shorter than MIN_PIECE_PX are dropped.
+ */
+export function cutPolyline(line: Point[], region: CellGrid, blocked: Uint8Array | null): Point[][] {
+  const free = (c: number, r: number) =>
+    c >= 0 && r >= 0 && c < region.cols && r < region.rows && region.cells[r * region.cols + c] === 1 && !(blocked && blocked[r * region.cols + c] === 1);
+  const pieces: Point[][] = [];
+  let run: Point[] | null = null;
+  let tail: Point | null = null;
+  const close = () => {
+    if (run && tail) {
+      const last = run[run.length - 1];
+      if (last.x !== tail.x || last.y !== tail.y) {
+        run.push(tail);
+      }
+      pieces.push(run);
+    }
+    run = null;
+    tail = null;
+  };
+  let pc = -1;
+  let pr = -1;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const s = line[i];
+    const e = line[i + 1];
+    const steps = Math.max(1, Math.ceil(Math.hypot(e.x - s.x, e.y - s.y)));
+    for (let j = i === 0 ? 0 : 1; j <= steps; j++) {
+      const p = {x: s.x + ((e.x - s.x) * j) / steps, y: s.y + ((e.y - s.y) * j) / steps};
+      const c = Math.floor(p.x / region.cell);
+      const r = Math.floor(p.y / region.cell);
+      const ok = free(c, r) && (pc < 0 || c === pc || r === pr || (free(c, pr) && free(pc, r)));
+      if (ok) {
+        if (!run) {
+          run = [p];
+        } else if (j === steps) {
+          run.push(p);
+        }
+        tail = p;
+      } else {
+        close();
+      }
+      pc = c;
+      pr = r;
+    }
+  }
+  close();
+  const out: Point[][] = [];
+  for (const piece of pieces) {
+    const rounded: Point[] = [];
+    for (const p of piece) {
+      const q = {x: Math.round(p.x) + 0, y: Math.round(p.y) + 0};
+      const last = rounded[rounded.length - 1];
+      if (!last || last.x !== q.x || last.y !== q.y) {
+        rounded.push(q);
+      }
+    }
+    if (polylineLength(rounded) >= MIN_PIECE_PX) {
+      out.push(rounded);
+    }
+  }
+  return out;
+}
+
+/**
+ * Cuts one guide line to the part inside the region. The line is walked from the end nearer to `from` (a vanishing
+ * point): it starts where it first enters the region and stops at the first cell that is outside the region, or that
+ * is in `blocked` (a stroke), or at a corner where both cells beside the step are not free. Returns null when it never
+ * enters the region. Ends are rounded to whole pixels.
+ */
+export function cutSegment(seg: Segment, region: CellGrid, blocked: Uint8Array | null, from: Point[]): Segment | null {
+  const dist = (p: Point) => Math.min(...from.map(f => Math.hypot(p.x - f.x, p.y - f.y)));
+  const [s, e] = from.length > 0 && dist(seg.b) < dist(seg.a) ? [seg.b, seg.a] : [seg.a, seg.b];
+  const length = Math.hypot(e.x - s.x, e.y - s.y);
+  const steps = Math.max(1, Math.ceil(length));
+  const free = (c: number, r: number) =>
+    c >= 0 && r >= 0 && c < region.cols && r < region.rows && region.cells[r * region.cols + c] === 1 && !(blocked && blocked[r * region.cols + c] === 1);
+  let first: Point | null = null;
+  let last: Point | null = null;
+  let pc = -1;
+  let pr = -1;
+  for (let i = 0; i <= steps; i++) {
+    const p = {x: s.x + ((e.x - s.x) * i) / steps, y: s.y + ((e.y - s.y) * i) / steps};
+    const c = Math.floor(p.x / region.cell);
+    const r = Math.floor(p.y / region.cell);
+    const ok = free(c, r) && (pc < 0 || c === pc || r === pr || (free(c, pr) && free(pc, r)));
+    if (ok) {
+      first = first ?? p;
+      last = p;
+    } else if (first) {
+      break;
+    }
+    pc = c;
+    pr = r;
+  }
+  if (!first || !last) {
+    return null;
+  }
+  const round = (p: Point): Point => ({x: Math.round(p.x) + 0, y: Math.round(p.y) + 0});
+  const a = round(first);
+  const b = round(last);
+  return a.x === b.x && a.y === b.y ? null : {a, b};
+}
