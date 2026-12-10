@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 7
   REL: 1
-  TASK: 37
+  TASK: 38
   TST: 6
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -100,7 +100,7 @@ items:
       title: "Redesigned guides screen: a form, more colours and a choice of layer"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032"]
+      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038"]
       tests: ["TST-0005"]
       risks: ["RISK-0003", "RISK-0005"]
     FEAT-0005:
@@ -113,6 +113,10 @@ items:
       risks: ["RISK-0006", "RISK-0007"]
       release: "REL-0001"
   tasks:
+    TASK-0038:
+      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0038-Recognition-Notes-And-PDF-Rows.md
+      status: doing
+      parent: FEAT-0004
     TASK-0037:
       file: docs/features/first-public-release/plan/tasks/TASK-0037-Redraw-The-Plugin-Icon.md
       status: doing
@@ -347,7 +351,7 @@ metrics:
     features_done: 1
     phases_total: 0
     phases_done: 0
-    tasks_total: 37
+    tasks_total: 38
     tasks_done: 14
     tests_total: 1
     tests_passing: 0

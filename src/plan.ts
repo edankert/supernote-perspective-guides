@@ -74,13 +74,18 @@ export function resolveLayerChoice(layers: Layer[], choice: LayerChoice): {layer
   return {layerId: highest + 1, name, exists: false};
 }
 
-export const NO_LAYERS_MESSAGE = "This note has no layers, so Perspective Guides can't draw on it";
+export const NO_LAYERS_MESSAGE =
+  "This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them. Use a standard note instead.";
+
+/** The error code the device gives when a plugin asks for the layers of a real-time recognition note (seen 2026-12-10). */
+export const RECOGNITION_NOTE_ERROR_CODE = 804;
 export const PDF_LAYER_MESSAGE = 'Guides go on the current layer of this document.';
 
 /**
  * Whether the page can be drawn on, and the sentence to show. `layers` is null for a PDF (no layers; it draws on its
  * current layer) and also while a note's layers are still being read. A note whose layer list holds only the background
- * layer, or nothing, cannot be drawn on. This is a guess until TASK-0031 sees what the device answers for such a note.
+ * layer, or nothing, cannot be drawn on. A real-time recognition note answers getLayers with error code 804, which
+ * readLayers turns into an empty list (TASK-0038).
  */
 export function layersVerdict(layers: Layer[] | null, isNote: boolean): {canDraw: boolean; message: string | null} {
   if (!isNote) {
@@ -343,7 +348,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   verticals:
     'Adds straight upright lines, evenly spaced, for walls and posts. With three vanishing points the third point has its own lines, so none are added.',
   stopAt:
-    "Template lines: guides stop at the template box around your marks, as a panel. All layers below: they also stop at the strokes and lines you drew on the page. Don't stop: they cross the whole page. Not shown when you drew a frame.",
+    "Template lines: guides stop at the template box around your marks, as a panel. All layers below: they also stop at the strokes and lines you drew on the page. Don't stop: they cross the whole page. Not shown when you drew a frame, or in a PDF.",
   layer:
     "The layer the guides go on. Drawing again replaces the plugin's old guides in the same area on that layer; your own lines stay. Hide the layer in the Layers panel to see your drawing alone.",
 };
@@ -356,9 +361,13 @@ export function rowDescription(key: RowKey, penColor?: number): string {
 
 /**
  * Which described rows the guides screen shows, top to bottom. `hasPanels` is true when the lasso held a drawn frame (then
- * "Stop at" is hidden); `isNote` is false for a PDF, which has no layer row.
+ * "Stop at" is hidden); `isNote` is false for a PDF, which has no layer row and no template lines, so no "Stop at"
+ * either. `noLayers` is true for a note the plugin cannot draw in: no settings rows show at all.
  */
-export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean; isNote: boolean}): RowKey[] {
+export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean; isNote: boolean; noLayers?: boolean}): RowKey[] {
+  if (opts.noLayers) {
+    return [];
+  }
   const rows: RowKey[] = ['count', 'colour', 'horizon', 'lines'];
   if (screen.showSpokes) {
     rows.push('spokes');
@@ -369,7 +378,7 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
   if (screen.showVerticals) {
     rows.push('verticals');
   }
-  if (!opts.hasPanels) {
+  if (!opts.hasPanels && opts.isNote) {
     rows.push('stopAt');
   }
   if (opts.isNote) {

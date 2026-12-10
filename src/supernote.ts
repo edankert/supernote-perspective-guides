@@ -5,7 +5,7 @@ import {inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, cellOf, floodFill, inkMapFromPng, nearestEmptyCell, rasterisePolylines, regionBounds, touchesAllEdges, type CellGrid} from './pixels';
-import {GUIDES_LAYER_NAME, chooseGuidesLayer, guideElementsToRemove, isNoteFile, lineKey, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
+import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, RECOGNITION_NOTE_ERROR_CODE, chooseGuidesLayer, guideElementsToRemove, isNoteFile, lineKey, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
 import {isPluginGuide} from './marks';
 import type {Point, Rect, Segment, Size} from './perspective';
 
@@ -131,6 +131,9 @@ export async function readLayers(page: PageInfo): Promise<Layer[] | null> {
     // read what the file holds
   }
   const res = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
+  if (isRecognitionNote(res)) {
+    return [];
+  }
   if (!res?.success || !Array.isArray(res.result)) {
     throw new Error('getLayers failed: ' + describeError(res));
   }
@@ -215,6 +218,9 @@ export async function drawSegments(
 
   await saveNote();
   const layersRes = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
+  if (isRecognitionNote(layersRes)) {
+    throw new Error(NO_LAYERS_MESSAGE);
+  }
   if (!layersRes?.success || !Array.isArray(layersRes.result)) {
     throw new Error('getLayers failed: ' + describeError(layersRes));
   }
@@ -436,6 +442,11 @@ export async function readLassoShapes(): Promise<MarkShape[]> {
     throw new Error('getLassoGeometries failed: ' + describeError(res));
   }
   return res.result ?? [];
+}
+
+/** A real-time recognition note has no layers; the device refuses getLayers on it with code 804. */
+function isRecognitionNote(res: ApiResponse<unknown> | null | undefined): boolean {
+  return !!res && !res.success && Number(res.error?.code) === RECOGNITION_NOTE_ERROR_CODE;
 }
 
 export function describeError(res: ApiResponse<unknown> | null | undefined): string {

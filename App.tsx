@@ -466,7 +466,8 @@ function App(): React.JSX.Element {
     </View>,
   );
 
-  const rows = screen ? guidesRows(screen, {hasPanels: (input?.panels.length ?? 0) > 0, isNote}) : [];
+  const noLayers = isNote && layers !== null && !layerVerdict.canDraw;
+  const rows = screen ? guidesRows(screen, {hasPanels: (input?.panels.length ?? 0) > 0, isNote, noLayers}) : [];
   const showRow = (key: RowKey) => rows.includes(key);
   const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : (layerTarget?.name ?? '');
   const onLayerPage = mode === 'guides' && subPage === 'layer';

@@ -371,7 +371,7 @@ describe('layersVerdict', () => {
   it('refuses a note whose page has no layer but the background', () => {
     expect(layersVerdict([], true)).toEqual({canDraw: false, message: NO_LAYERS_MESSAGE});
     expect(layersVerdict([{name: 'Background', layerId: -1}], true)).toEqual({canDraw: false, message: NO_LAYERS_MESSAGE});
-    expect(NO_LAYERS_MESSAGE).toBe("This note has no layers, so Perspective Guides can't draw on it");
+    expect(NO_LAYERS_MESSAGE).toBe("This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them. Use a standard note instead.");
   });
   it('allows a note with a layer, waits while the layers are being read, and lets a PDF draw on its current layer', () => {
     expect(layersVerdict([{name: 'Main Layer', layerId: 0}], true)).toEqual({canDraw: true, message: null});
@@ -446,6 +446,10 @@ describe('row descriptions', () => {
     expect(guidesRows(s, {hasPanels: true, isNote: true})).not.toContain('stopAt');
     expect(guidesRows(s, {hasPanels: false, isNote: true})).toContain('stopAt');
     expect(guidesRows(s, {hasPanels: false, isNote: false})).not.toContain('layer');
+    // A PDF has no template lines, so "Stop at" is hidden there too.
+    expect(guidesRows(s, {hasPanels: false, isNote: false})).not.toContain('stopAt');
+    // A note without layers (a real-time recognition note) shows no settings at all.
+    expect(guidesRows(s, {hasPanels: false, isNote: true, noLayers: true})).toEqual([]);
   });
   it('adds the black-guide warning to Line colour only while black is chosen', () => {
     expect(rowDescription('colour', 0)).toContain(BLACK_COLOUR_NOTE);
