@@ -73,3 +73,6 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# project-os inbox: staging for undecided external material, never committed
+inbox/
