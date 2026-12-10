@@ -69,4 +69,4 @@ The plugin `PerspectiveGuides.snplg` with [[TASK-0029-Form-Layout-And-Controls]]
 - The draw time: once the screen closes after drawing, the on-screen report is gone. See the open question on [[FEAT-0004-Guides-Screen-Redesign]].
 
 ## Evidence (fill after running)
-- Not run yet.
+- 2026-12-10, version 0.0.31, PDF document (not one of the numbered steps; FEAT-0004 open question 3). Edwin drew two Xs with the shape tool on a blank test PDF, lassoed them and opened the guides screen. The screen said "Found 2 vanishing points.", had no Layer row, and said "Guides go on the current layer of this document." in its place. Draw (tapped over USB) closed the screen and drew both fans, the upright lines and a black horizon through both Xs onto the PDF page. Drawing on a PDF works.
