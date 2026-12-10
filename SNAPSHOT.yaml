@@ -115,7 +115,7 @@ items:
   tasks:
     TASK-0039:
       file: docs/features/first-public-release/plan/tasks/TASK-0039-Run-The-Tests-On-GitHub.md
-      status: doing
+      status: done
       parent: FEAT-0005
     TASK-0038:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0038-Recognition-Notes-And-PDF-Rows.md
@@ -356,7 +356,7 @@ metrics:
     phases_total: 0
     phases_done: 0
     tasks_total: 39
-    tasks_done: 15
+    tasks_done: 16
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

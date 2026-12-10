@@ -26,19 +26,19 @@ This task puts Perspective Guides where other Supernote owners can get it: a pub
 - [x] The release build is made with `PLUGIN_VERSION=1.0.0 npm run build:plugin`. `PluginConfig.json` and `package.json` say 1.0.0 and the commit that sets them is on `curved-guides`. Built 2026-12-10: versionName 1.0.0, versionCode 35, md5 f8cfefec29560fd2af727d12c57bc2e0. The package was searched for local paths and Edwin's email address; none found.
 - [ ] [[REL-0001-v1.0.0]] is filled in by `tools/skills/release-prep/SKILL.md`: features included, known issues, verification, build, the user-facing text.
 - [x] Edwin has given an explicit go to create the repository and push, and answered whether `docs/` is published ([[FEAT-0005-First-Public-Release]], open question 1). The go is quoted in this note: Edwin, 2026-12-10, "publish now, we can do the rest in 1.0.1". `docs/` is published: "project should be public".
-- [ ] `curved-guides` is merged into `main`.
-- [ ] `gh repo create edankert/supernote-perspective-guides --public --source . --remote origin` has run, with a one-line description of the plugin, and `main` is pushed. Only `main` is pushed, unless Edwin asks for the branch too.
-- [ ] The tag `v1.0.0` is on `main` and pushed, and `gh release create v1.0.0 build/outputs/PerspectiveGuides.snplg` has published the release, titled "Perspective Guides 1.0.0", with the user-facing notes and the install steps (copy to `MyStyle`, Settings → Apps → Plugins → Select Plugin Package) in its text.
-- [ ] `python3 tools/scripts/ci-status.py --wait` reports green, or reports that the repository has no CI.
+- [x] `curved-guides` is merged into `main` (a fast-forward to 0a1c4db, 2026-12-10).
+- [x] `gh repo create edankert/supernote-perspective-guides --public --source . --remote origin` has run, with a one-line description of the plugin, and `main` is pushed. Only `main` is pushed, unless Edwin asks for the branch too. Done 2026-12-10: https://github.com/edankert/supernote-perspective-guides is public.
+- [x] The tag `v1.0.0` is on `main` and pushed, and `gh release create v1.0.0 build/outputs/PerspectiveGuides.snplg` has published the release, titled "Perspective Guides 1.0.0", with the user-facing notes and the install steps (copy to `MyStyle`, Settings → Apps → Plugins → Select Plugin Package) in its text. Done 2026-12-10: https://github.com/edankert/supernote-perspective-guides/releases/tag/v1.0.0. The tag is on 0a1c4db. The file downloaded back from the release has md5 f8cfefec29560fd2af727d12c57bc2e0, the same as the build.
+- [x] `python3 tools/scripts/ci-status.py --wait` reports green, or reports that the repository has no CI. The first run on 0a1c4db failed because the runner had no Node; fixed in [[TASK-0039-Run-The-Tests-On-GitHub]], and run 48615107073 on a5af289 is green.
 - [ ] [[TST-0006-Install-Published-Release-On-Device]] has been run from the release page, and [[REL-0001-v1.0.0]] moves to `released` by `tools/skills/release-verification/SKILL.md`.
 - [ ] Where Supernote owners find plugins is covered. Settings → Apps → Plugins on the device has "Go to InkHub" (seen 2026-12-10); third-party notes say plugins are submitted through InkHub and listed after Ratta's review. Edwin submits the plugin to InkHub with their Supernote account, or the note records why not. A post on r/Supernote_dev (which Supernote's blog points developers to) and a pull request to the fharper/awesome-supernote list are offered to Edwin; each is outward-facing, so each waits for Edwin's go.
 
 ## Steps
 - [ ] Run `tools/skills/release-prep/SKILL.md` for 1.0.0, platform Supernote: audit the open issues, run `bash tools/scripts/validate-docs.sh` and the docs audit, fill in [[REL-0001-v1.0.0]]. This repository has no release ledger yet; the device checks settle on their notes as [[TST-0002-Fan-Draws-On-Device]] did.
 - [ ] Build 1.0.0, install it with `npm run install:device` and have Edwin open the guides screen once, so the build that ships has been seen on the device.
-- [ ] Ask Edwin for the go. Do not create the repository or push before it.
-- [ ] Merge, create the repository, push `main` and the tag, create the release.
-- [ ] Before pushing, run `bash tools/scripts/validate-docs.sh --as-committed`.
+- [x] Ask Edwin for the go. Do not create the repository or push before it.
+- [x] Merge, create the repository, push `main` and the tag, create the release.
+- [x] Before pushing, run `bash tools/scripts/validate-docs.sh --as-committed`.
 - [ ] Run [[TST-0006-Install-Published-Release-On-Device]] with Edwin, then close out [[FEAT-0005-First-Public-Release]] with a change note and its independent review.
 
 ## Notes
