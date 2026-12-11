@@ -186,7 +186,7 @@ function App(): React.JSX.Element {
   /** The draw step running now, from the device code, and when it started; it sets how full the one bar of the draw is. */
   const [step, setStep] = useState<{stage: DrawStage; label: string; fraction?: number; expected?: number; since: number} | null>(null);
   /** Whether this draw reads the template, so the bar counts its share; and the fullest the bar has been, so it never goes back. */
-  const drawRun = useRef({withTemplate: false, peak: 0});
+  const drawRun = useRef({withTemplate: false, peak: 0, full: false});
   const [, setTick] = useState(0);
   useEffect(() => {
     setProgressListener((stage, label, fraction, expected) =>
@@ -195,7 +195,7 @@ function App(): React.JSX.Element {
     return () => setProgressListener(null);
   }, []);
   useEffect(() => {
-    drawRun.current = {withTemplate: false, peak: 0};
+    drawRun.current = {withTemplate: false, peak: 0, full: false};
     if (!busy) {
       setStep(null);
       return;
@@ -326,8 +326,12 @@ function App(): React.JSX.Element {
   const stopAt = useMemo(() => resolveStopAt(stopChoices, stopAtPick), [stopChoices, stopAtPick]);
 
   /** A clean draw closes the screen; a failure or a note to read keeps it open with one plain sentence. */
-  const finishDraw = (drawn: DrawReport) => {
+  const finishDraw = async (drawn: DrawReport) => {
     if (closesAfterDraw(drawn)) {
+      // Show the bar full for a moment, so the draw visibly ends before the screen closes (Edwin: "the last block never filled").
+      drawRun.current.full = true;
+      setTick(t => t + 1);
+      await new Promise<void>(resolve => setTimeout(resolve, 700));
       closeScreen();
       return;
     }
@@ -382,7 +386,7 @@ function App(): React.JSX.Element {
       painted.map(c => c.penColor),
       {widths: painted.map(c => c.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed},
     );
-    finishDraw(drawn);
+    await finishDraw(drawn);
   }, [count, spokes, twoPoints, shade, horizon, lasso, stopAt, layerChoice]);
 
   const drawGuides = useCallback(async () => {
@@ -438,7 +442,7 @@ function App(): React.JSX.Element {
         painted.map(p => p.penColor),
         {widths: painted.map(p => p.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed},
       );
-      finishDraw(drawn);
+      await finishDraw(drawn);
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -523,6 +527,9 @@ function App(): React.JSX.Element {
 
   /** How full the draw's one bar is: never less than it has been during this draw. */
   const drawBar = () => {
+    if (drawRun.current.full) {
+      return progressBar(1);
+    }
     if (step?.stage === 'template') {
       drawRun.current.withTemplate = true;
     }
@@ -533,15 +540,15 @@ function App(): React.JSX.Element {
     return progressBar(drawRun.current.peak);
   };
 
-  /** The pinned bottom of the screen: while drawing, one bar for the whole draw at the left and the step's name at the right; otherwise a message from the last draw. Then the full-width black button. */
+  /** The pinned bottom of the screen: while drawing, the step's name at the left and one bar for the whole draw at the right; otherwise a message from the last draw. Then the full-width black button. */
   const footer = (label: string, enabled: boolean, onPress: () => void) => (
     <View style={styles.footer}>
       {busy ? (
         <View style={styles.progressRow}>
-          <Text style={styles.progressBar}>{drawBar()}</Text>
           <Text style={styles.progressLabel} numberOfLines={1}>
             {step ? step.label : message}
           </Text>
+          <Text style={styles.progressBar}>{drawBar()}</Text>
         </View>
       ) : (
         message !== '' && <Text style={styles.footerMessage}>{message}</Text>
@@ -756,8 +763,8 @@ const styles = StyleSheet.create({
   footer: {paddingHorizontal: 28, paddingTop: 12, paddingBottom: 28, backgroundColor: '#ffffff'},
   footerMessage: {fontSize: 20, color: '#000000', marginBottom: 12},
   progressRow: {flexDirection: 'row', alignItems: 'center', marginBottom: 12},
-  progressBar: {fontSize: 22, color: '#000000', marginRight: 16},
-  progressLabel: {flex: 1, fontSize: 20, color: '#000000', textAlign: 'right'},
+  progressBar: {fontSize: 22, color: '#000000', marginLeft: 16},
+  progressLabel: {flex: 1, fontSize: 20, color: '#000000'},
   drawButton: {backgroundColor: '#000000', paddingVertical: 24, alignItems: 'center'},
   drawButtonText: {fontSize: 26, color: '#ffffff'},
   disabled: {opacity: 0.4},
