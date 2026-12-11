@@ -344,7 +344,7 @@ function App(): React.JSX.Element {
       removeIn,
       {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
       painted.map(c => c.penColor),
-      {widths: painted.map(c => c.penWidth), layer: layerChoice},
+      {widths: painted.map(c => c.penWidth), layer: layerChoice, region: found?.target?.region ?? null},
     );
     finishDraw(drawn);
   }, [count, spokes, twoPoints, shade, horizon, lasso, stopAt, layerChoice]);
@@ -399,7 +399,7 @@ function App(): React.JSX.Element {
         removeIn,
         {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
         painted.map(p => p.penColor),
-        {widths: painted.map(p => p.penWidth), layer: layerChoice},
+        {widths: painted.map(p => p.penWidth), layer: layerChoice, region: found?.target?.region ?? null},
       );
       finishDraw(drawn);
     } catch (e) {

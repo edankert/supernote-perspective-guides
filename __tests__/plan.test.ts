@@ -1,5 +1,5 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, STOP_AT_CHOICES, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
+import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, STOP_AT_CHOICES, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
 import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 
 describe('chooseGuidesLayer', () => {
@@ -480,5 +480,33 @@ describe('drawFailure', () => {
   });
   it('works without an error text', () => {
     expect(drawFailure({requested: 5, failed: 5, firstError: null})).toBe('5 of 5 lines were not drawn.');
+  });
+});
+
+describe('panelSentence', () => {
+  const bounds = {left: 168, top: 700, right: 1824, bottom: 980};
+  it('names the template and the lines when dark strokes were read', () => {
+    expect(panelSentence(bounds, 2, 0)).toBe('Panel: the box around your marks, from the template and your lines, x 168 to 1824, y 700 to 980.');
+  });
+  it('names white covers, both, or the template alone', () => {
+    expect(panelSentence(bounds, 0, 1)).toContain('from the template and your white covers');
+    expect(panelSentence(bounds, 1, 1)).toContain('from the template, your lines and your white covers');
+    expect(panelSentence(bounds, 0, 0)).toContain('from the template, x 168');
+  });
+});
+
+describe('guideElementsToRemove with the cells of a panel', () => {
+  it('removes only the guides inside the cells, not everything in the bounding box', () => {
+    const region = {cols: 20, rows: 10, cell: 4, cells: new Uint8Array(200)};
+    for (let r = 0; r < 10; r++) {
+      for (let c = 2; c < 10; c++) {
+        region.cells[r * 20 + c] = 1;
+      }
+    }
+    const rects = [{left: 0, top: 0, right: 80, bottom: 40}];
+    const inside = {layerNum: 2, numInPage: 1, geometry: {type: 'straightLine', penWidth: 100, penColor: 201, points: [{x: 12, y: 20}, {x: 36, y: 20}]}};
+    const beside = {layerNum: 2, numInPage: 2, geometry: {type: 'straightLine', penWidth: 100, penColor: 201, points: [{x: 52, y: 20}, {x: 70, y: 20}]}};
+    expect(guideElementsToRemove([inside, beside], 2, rects)).toEqual([1, 2]);
+    expect(guideElementsToRemove([inside, beside], 2, rects, undefined, region)).toEqual([1]);
   });
 });

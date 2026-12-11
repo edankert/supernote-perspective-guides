@@ -1,6 +1,10 @@
 /* eslint-disable no-bitwise -- PNG headers and row filters are defined in bytes and bit operations */
 import {
   CELL,
+  applyPageStrokes,
+  growCells,
+  pointInRegion,
+  type PageStroke,
   cellOf,
   cutPolyline,
   cutSegment,
@@ -280,5 +284,131 @@ describe('cutPolyline', () => {
   });
   it('cuts a straight two-point line the same way', () => {
     expect(cutPolyline([{x: 0, y: 50}, {x: 99, y: 50}], openGrid(25, 25), null)).toEqual([[{x: 0, y: 50}, {x: 99, y: 50}]]);
+  });
+});
+
+// ---- the page as it looks: template ink, plus dark strokes, minus white (FEAT-0006) -------------------------------
+
+/** A 60 x 40 cell page (240 x 160 px). A box outline in ink: columns 5 to 54, rows 5 to 34. A divider may join it at column 30. */
+function boxPage(divider: boolean = false): CellGrid {
+  const g: CellGrid = {cols: 60, rows: 40, cell: CELL, cells: new Uint8Array(60 * 40)};
+  for (let c = 5; c <= 54; c++) {
+    g.cells[5 * 60 + c] = 1;
+    g.cells[34 * 60 + c] = 1;
+  }
+  for (let r = 5; r <= 34; r++) {
+    g.cells[r * 60 + 5] = 1;
+    g.cells[r * 60 + 54] = 1;
+    if (divider) {
+      g.cells[r * 60 + 30] = 1;
+    }
+  }
+  return g;
+}
+const vline = (col: number, fromRow: number, toRow: number, white: boolean, order: number): PageStroke => ({
+  points: [
+    {x: col * CELL + 2, y: fromRow * CELL + 2},
+    {x: col * CELL + 2, y: toRow * CELL + 2},
+  ],
+  white,
+  order,
+});
+const panelFrom = (walls: CellGrid, col: number, row: number) => regionBounds(floodFill(walls, {col, row}));
+
+describe('applyPageStrokes', () => {
+  it('leaves the template alone when there are no strokes', () => {
+    const g = boxPage();
+    const {walls, dark} = applyPageStrokes(g, []);
+    expect(Array.from(walls.cells)).toEqual(Array.from(g.cells));
+    expect(dark.some(v => v === 1)).toBe(false);
+    expect(panelFrom(walls, 20, 20)).toEqual({left: 6 * CELL, top: 6 * CELL, right: 54 * CELL, bottom: 34 * CELL});
+  });
+
+  it('a white stroke clears the template line under it, so two boxes merge into one panel', () => {
+    const g = boxPage(true);
+    expect(panelFrom(g, 20, 20)!.right).toBe(30 * CELL);
+    const {walls} = applyPageStrokes(g, [vline(30, 7, 32, true, 1)]);
+    expect(panelFrom(walls, 20, 20)).toEqual({left: 6 * CELL, top: 6 * CELL, right: 54 * CELL, bottom: 34 * CELL});
+    expect(panelFrom(walls, 40, 20)).toEqual(panelFrom(walls, 20, 20));
+  });
+
+  it('a white stroke over part of a template line opens only that part, and the outer wall stays', () => {
+    const g = boxPage(true);
+    const {walls} = applyPageStrokes(g, [vline(30, 10, 20, true, 1)]);
+    expect(panelFrom(walls, 20, 30)!.left).toBe(6 * CELL);
+    expect(panelFrom(walls, 20, 30)!.right).toBe(54 * CELL);
+    expect(walls.cells[34 * 60 + 30]).toBe(1);
+  });
+
+  it('a dark stroke adds a wall: a split box gives the half that holds the marks', () => {
+    const g = boxPage();
+    const strokes = [vline(30, 4, 35, false, 1)];
+    const {walls} = applyPageStrokes(g, strokes);
+    const left = panelFrom(walls, 20, 20)!;
+    const right = panelFrom(walls, 45, 20)!;
+    expect(left.left).toBe(6 * CELL);
+    expect(left.right).toBeLessThanOrEqual(30 * CELL);
+    expect(right.left).toBeGreaterThanOrEqual(31 * CELL);
+    expect(right.right).toBe(54 * CELL);
+  });
+
+  it('a dark stroke one cell short of the template line still closes the panel; with no widening it leaks', () => {
+    const g = boxPage();
+    const stroke = [vline(30, 7, 35, false, 1)];
+    expect(panelFrom(applyPageStrokes(g, stroke).walls, 20, 20)!.right).toBeLessThanOrEqual(30 * CELL);
+    expect(panelFrom(applyPageStrokes(g, stroke, {dark: 0, white: 0}).walls, 20, 20)!.right).toBe(54 * CELL);
+  });
+
+  it('applies strokes in page order: white over an earlier dark stroke clears it', () => {
+    const g = boxPage();
+    const dark = vline(30, 4, 35, false, 3);
+    const white = vline(30, 7, 32, true, 4);
+    const {walls, dark: darkCells} = applyPageStrokes(g, [white, dark]);
+    expect(panelFrom(walls, 20, 20)!.right).toBe(54 * CELL);
+    expect(darkCells[20 * 60 + 30]).toBe(0);
+  });
+
+  it('a dark stroke drawn after a white one stays a wall, whatever order they are listed in', () => {
+    const g = boxPage();
+    const white = vline(30, 4, 35, true, 3);
+    const dark = vline(30, 4, 35, false, 4);
+    const {walls, dark: darkCells} = applyPageStrokes(g, [dark, white]);
+    expect(panelFrom(walls, 20, 20)!.right).toBeLessThanOrEqual(30 * CELL);
+    expect(darkCells[20 * 60 + 30]).toBe(1);
+  });
+
+  it('white trims the overshoot of a divider: only the trimmed part opens', () => {
+    const g = boxPage();
+    // Divider from row 10 down past the bottom wall to row 38; white covers rows 33 to 38 (outside the box).
+    const divider = vline(30, 10, 38, false, 1);
+    const trim = vline(30, 36, 39, true, 2);
+    const {walls} = applyPageStrokes(g, [divider, trim]);
+    expect(walls.cells[20 * 60 + 30]).toBe(1);
+    expect(walls.cells[38 * 60 + 30]).toBe(0);
+  });
+
+  it('does not change the template grid it is given', () => {
+    const g = boxPage();
+    const before = Array.from(g.cells);
+    applyPageStrokes(g, [vline(30, 4, 35, false, 1)]);
+    expect(Array.from(g.cells)).toEqual(before);
+  });
+});
+
+describe('growCells and pointInRegion', () => {
+  it('growCells widens a set cell by n cells each side and stays on the grid', () => {
+    const cells = new Uint8Array(25);
+    cells[0] = 1;
+    const out = growCells(cells, 5, 5, 1);
+    expect(Array.from(out).filter(v => v === 1)).toHaveLength(4);
+    expect(growCells(cells, 5, 5, 0)).toBe(cells);
+  });
+
+  it('pointInRegion accepts a point in or one cell beside the region', () => {
+    const region = floodFill(boxPage(), {col: 20, row: 20});
+    expect(pointInRegion(region, {x: 100, y: 100})).toBe(true);
+    expect(pointInRegion(region, {x: 5 * CELL + 1, y: 100})).toBe(true);
+    expect(pointInRegion(region, {x: 2 * CELL, y: 100})).toBe(false);
+    expect(pointInRegion(region, {x: -5, y: 100})).toBe(false);
   });
 });

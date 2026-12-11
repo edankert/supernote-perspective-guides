@@ -2,7 +2,7 @@
  * Small pure decisions the plugin screen and the device layer share. Nothing here imports sn-plugin-lib.
  */
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide, type MarkShape, type MarksResult} from './marks';
-import {cutPolyline, cutSegment, type CellGrid} from './pixels';
+import {cutPolyline, cutSegment, pointInRegion, type CellGrid} from './pixels';
 import {fitView, isVerticalPoint, type TwoPointsChoice} from './guides';
 import {pageRect, type Point, type Rect, type Segment, type Size} from './perspective';
 
@@ -226,6 +226,7 @@ export function elementsInsideRects(
   layerId: number,
   rects: Rect[],
   tolerance: number = PANEL_TOLERANCE_PX,
+  region?: CellGrid | null,
 ): number[] {
   const found: number[] = [];
   for (const el of elements) {
@@ -242,7 +243,8 @@ export function elementsInsideRects(
           p.y <= r.bottom + tolerance,
       ),
     );
-    if (inside) {
+    // With a panel's cells, every point must also lie in them: an L-shaped panel's bounding box covers its neighbours.
+    if (inside && (!region || pts.every(p => pointInRegion(region, p)))) {
       found.push(el.numInPage);
     }
   }
@@ -253,17 +255,41 @@ export function elementsInsideRects(
  * What to delete before drawing again: the `numInPage` of each of the plugin's own guides (`isPluginGuide`) on the layer
  * lying inside the rects. A stroke or line of the user's on the same layer, outside the guide pen or outside the rects, stays.
  */
-export function guideElementsToRemove(elements: LayerElement[], layerId: number, rects: Rect[], tolerance: number = PANEL_TOLERANCE_PX): number[] {
+export function guideElementsToRemove(
+  elements: LayerElement[],
+  layerId: number,
+  rects: Rect[],
+  tolerance: number = PANEL_TOLERANCE_PX,
+  region?: CellGrid | null,
+): number[] {
   const guides = elements.filter(el => {
     const g = el?.geometry;
     return !!g && isPluginGuide({type: g.type ?? '', penWidth: g.penWidth, penColor: g.penColor});
   });
-  return elementsInsideRects(guides, layerId, rects, tolerance);
+  return elementsInsideRects(guides, layerId, rects, tolerance, region);
 }
 
 /** True for a Supernote note (layers, save and reload apply); false for a PDF or other document. */
 export function isNoteFile(filePath: string): boolean {
   return filePath.toLowerCase().endsWith('.note');
+}
+
+/**
+ * The report sentence naming the panel's extent and where it came from (FEAT-0006), for example
+ * "Panel: the box around your marks, from the template and your lines, x 168 to 1824, y 700 to 980."
+ * `darkCount` and `whiteCount` are the dark and white strokes read from the page.
+ */
+export function panelSentence(bounds: Rect, darkCount: number, whiteCount: number): string {
+  const source =
+    darkCount > 0 && whiteCount > 0
+      ? 'the template, your lines and your white covers'
+      : darkCount > 0
+        ? 'the template and your lines'
+        : whiteCount > 0
+          ? 'the template and your white covers'
+          : 'the template';
+  const r = (n: number) => Math.round(n);
+  return `Panel: the box around your marks, from ${source}, x ${r(bounds.left)} to ${r(bounds.right)}, y ${r(bounds.top)} to ${r(bounds.bottom)}.`;
 }
 
 /** What the "Stop at" setting means. */
@@ -348,7 +374,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   verticals:
     'Adds straight upright lines, evenly spaced, for walls and posts. With three vanishing points the third point has its own lines, so none are added.',
   stopAt:
-    "Template lines: guides stop at the template box around your marks, as a panel. All layers below: they also stop at the strokes and lines you drew on the page. Don't stop: they cross the whole page. Not shown when you drew a frame, or in a PDF.",
+    "Template lines: guides fill the panel around your marks as the page shows it, and stop at its edges. The edges are the template's lines and the dark lines you drew, minus anything you covered with the white pen. All layers below: they also stop at dark strokes inside the panel. Don't stop: they cross the whole page. Not shown when you drew a frame, or in a PDF.",
   layer:
     "The layer the guides go on. Drawing again replaces the plugin's old guides in the same area on that layer; your own lines stay. Hide the layer in the Layers panel to see your drawing alone.",
 };

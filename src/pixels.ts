@@ -290,6 +290,86 @@ export function rasterisePolylines(lines: Point[][], cols: number, rows: number,
   return out;
 }
 
+// ---- Strokes on the page: walls added, walls cleared ------------------------------------------------------------
+
+/** One stroke or straight line from the page: its points, whether it is white (colour 254), and its drawing order. */
+export type PageStroke = {points: Point[]; white: boolean; order: number};
+
+/** A white cover-up stroke is widened by this many cells each side: the pen width is not measured (FEAT-0006), so it must not leave a thin template line half showing. */
+export const WHITE_GROW_CELLS = 1;
+/** A dark stroke is widened by this many cells each side, so a divider that stops a cell short of a template line still closes the panel (FEAT-0006, open question 2, option a). */
+export const DARK_GROW_CELLS = 1;
+
+/** The cells within `n` cells (a square) of any set cell. */
+export function growCells(cells: Uint8Array, cols: number, rows: number, n: number): Uint8Array {
+  if (n <= 0) {
+    return cells;
+  }
+  const out = new Uint8Array(cells.length);
+  for (let i = 0; i < cells.length; i++) {
+    if (cells[i] !== 1) {
+      continue;
+    }
+    const c = i % cols;
+    const r = (i - c) / cols;
+    for (let dr = -n; dr <= n; dr++) {
+      for (let dc = -n; dc <= n; dc++) {
+        const cc = c + dc;
+        const rr = r + dr;
+        if (cc >= 0 && rr >= 0 && cc < cols && rr < rows) {
+          out[rr * cols + cc] = 1;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The page as it looks, as walls. Starts from the template's ink, then applies the strokes in the order they were drawn
+ * (`order`, the element's numInPage; ties keep the given order): a dark stroke adds its cells, a white stroke clears
+ * every cell it covers, whether template ink or an earlier dark stroke. `walls` is the result; `dark` holds only the cells of
+ * dark strokes that no later white stroke cleared (the obstacles inside a panel for "All layers below"). The template grid is not changed.
+ */
+export function applyPageStrokes(
+  template: CellGrid,
+  strokes: PageStroke[],
+  grow: {dark: number; white: number} = {dark: DARK_GROW_CELLS, white: WHITE_GROW_CELLS},
+): {walls: CellGrid; dark: Uint8Array} {
+  const walls = new Uint8Array(template.cells);
+  const dark = new Uint8Array(template.cells.length);
+  const ordered = strokes.map((s, i) => ({s, i})).sort((a, b) => a.s.order - b.s.order || a.i - b.i);
+  for (const {s} of ordered) {
+    const raw = rasterisePolylines([s.points], template.cols, template.rows, template.cell);
+    const cells = growCells(raw, template.cols, template.rows, s.white ? grow.white : grow.dark);
+    for (let i = 0; i < cells.length; i++) {
+      if (cells[i] === 1) {
+        walls[i] = s.white ? 0 : 1;
+        dark[i] = s.white ? 0 : 1;
+      }
+    }
+  }
+  return {walls: {...template, cells: walls}, dark};
+}
+
+/** True when the page point, or a cell next to it, lies in the region. Used to decide which old guides belong to the panel. */
+export function pointInRegion(region: CellGrid, p: Point): boolean {
+  const at = cellOf(region, p);
+  if (!at) {
+    return false;
+  }
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      const c = at.col + dc;
+      const r = at.row + dr;
+      if (c >= 0 && r >= 0 && c < region.cols && r < region.rows && region.cells[r * region.cols + c] === 1) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /** A cut piece of a curve shorter than this many pixels is dropped. */
 export const MIN_PIECE_PX = 20;
 
