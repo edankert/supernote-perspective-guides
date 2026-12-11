@@ -33,3 +33,5 @@ Both reviewers of [[FEAT-0006-Panels-Drawn-On-The-Page]] asked for changes. The 
 - [x] Code and tests.
 - [x] Notes.
 - [ ] Round-two review packet; one reviewer.
+
+Handoff (2026-12-11): fixes committed in 2fc62cc; 279 tests pass. The round-two packet is `/var/folders/_k/k8wpty_92gxcfp4ggy0ggv9h0000gp/T/review-packet-FEAT-0006-r2.md` (since 5c9ce4e), and one independent reviewer is running on it. Next: transcribe its verdict into FEAT-0006's Review section, then close this task and FEAT-0006, then release 1.1.0 (Edwin: "That is it, let's release this as 1.1.0"). Waiting on Edwin: waivers for TASK-0047, TASK-0049 and ISS-0002, and a screen open for the README screenshot.
