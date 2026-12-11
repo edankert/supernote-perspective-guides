@@ -23,7 +23,7 @@ A draw takes about 19 s, and the first one after the plugin starts takes about 2
 
 ## Definition of Done
 - [ ] While a draw runs, the line above the Draw button shows one bar of twenty blocks at its left edge for the whole draw, and the current step's name anchored to the right edge. All the blocks show, empty, from the moment the draw starts, and they fill through the whole draw, never going back. Each step takes a share of the bar by how long it usually takes; within a step whose progress the plugin cannot see, the blocks fill with time and stop short of the next step's share until the step ends. The steps are: reading the template, reading the strokes on the chosen layer, finding the panel, removing the old guides, and drawing the guides.
-- [ ] Reading the template shows a bar of ten blocks (■ filled, □ empty) that fills up as the picture is decoded. The decoding pauses between blocks of rows so the screen can update; before, it held the plugin for about 22 s with no screen update.
+- [ ] While the template is read, the bar (■ filled, □ empty) fills its share as the picture is decoded. The decoding pauses between blocks of rows so the screen can update; before, it held the plugin for about 22 s with no screen update.
 - [x] The decoded template is identical to before (unit test), and `npm test`, `tsc` and eslint pass. `__tests__/progress.test.ts`: the row generator gives the same ink map as before, and unpacking in 64 KB parts gives the same bytes as one go. 270 tests pass.
 - [ ] Edwin sees the steps and the counting on the device.
 
