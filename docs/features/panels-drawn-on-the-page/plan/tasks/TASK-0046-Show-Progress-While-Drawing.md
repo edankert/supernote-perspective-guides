@@ -36,8 +36,10 @@ A draw takes about 19 s, and the first one after the plugin starts takes about 2
 ## Notes
 The draw timings are in [[TASK-0044-One-Page-Read-Per-Draw]]. The template decode is plugin code; every other long step is a device call, during which the screen can update. How the 24 s divides between unpacking the picture (pako) and the row unfilter is not yet measured, so the percentage weights the two parts 10 % and 90 % and logs both times (PGTIME) to correct the split.
 
-Built as 1.0.11 and installed in MyStyle. The steps shown: "Reading template" with the block bar; "Reading the strokes on <layer>"; "Finding the panel"; "Saving the note"; "Removing N old guides"; "Drawing N guides", each followed by dots. Handoff: Edwin installs it and draws on a page whose template is not yet read. Then read `adb logcat -d -v time | rg PGTIME` for the unpack/unfilter split, and set `UNPACK_SHARE` to match.
+Built as 1.0.11 and installed in MyStyle. The steps shown: "Reading the template" with the block bar; "Reading the strokes on <layer>"; "Finding the panel"; "Saving the note"; "Removing N old guides"; "Drawing N guides", each followed by dots. Handoff: Edwin installs it and draws on a page whose template is not yet read. Then read `adb logcat -d -v time | rg PGTIME` for the unpack/unfilter split, and set `UNPACK_SHARE` to match.
 
 Edwin, 2026-12-11, on 1.0.11: "Can you remove ther first draw only information?" The label is now "Reading your template" (build 1.0.12). Handoff: Edwin installs 1.0.12 and draws; then read the PGTIME unpack/unfilter split and tune `UNPACK_SHARE`.
 
 Edwin, 2026-12-11: "Can you also remove the 'your' text?" The label is now "Reading template", and the old one-line message is "Reading template…" (build 1.0.13). The 1.0.12 log had no draw yet. Handoff: same as above; Edwin installs 1.0.13 and draws, then read the PGTIME unpack/unfilter split.
+
+Edwin, 2026-12-11: "Or reading the template whichever one is better". Chose "Reading the template", because it matches the other steps ("Finding the panel"). Build 1.0.14. Handoff: Edwin installs 1.0.14 and draws, then read the PGTIME unpack/unfilter split.

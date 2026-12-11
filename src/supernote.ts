@@ -180,7 +180,7 @@ async function decodeTemplate(png: Uint8Array, label: string): Promise<CellGrid 
 }
 
 /** The template step's label on the screen. */
-export const TEMPLATE_STEP = 'Reading template';
+export const TEMPLATE_STEP = 'Reading the template';
 
 export type TemplateTimings = {cached: boolean; generateMs: number; readMs: number; decodeMs: number; strokesMs: number | null; strokeCount: number | null};
 

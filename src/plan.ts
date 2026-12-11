@@ -334,7 +334,7 @@ export function resolveStopAt(choices: {value: StopAt}[], remembered: StopAt | n
 }
 
 /** What the screen says while the template is read for the first time. */
-export const READING_TEMPLATE_MESSAGE = 'Reading template…';
+export const READING_TEMPLATE_MESSAGE = 'Reading the template…';
 
 /** The "Lines" choice on the guides screen. */
 export type LinesChoice = 'straight' | 'curved';

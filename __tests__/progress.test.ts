@@ -4,9 +4,9 @@ import {Inflate, deflate, inflate} from 'pako';
 
 describe('progressText (TASK-0046)', () => {
   it('shows a bar of blocks when the share done is known', () => {
-    expect(progressText('Reading template', 0, 3)).toBe('Reading template  □□□□□□□□□□');
-    expect(progressText('Reading template', 0.42, 3)).toBe('Reading template  ■■■■□□□□□□');
-    expect(progressText('Reading template', 1, 3)).toBe('Reading template  ' + '■'.repeat(PROGRESS_BLOCKS));
+    expect(progressText('Reading the template', 0, 3)).toBe('Reading the template  □□□□□□□□□□');
+    expect(progressText('Reading the template', 0.42, 3)).toBe('Reading the template  ■■■■□□□□□□');
+    expect(progressText('Reading the template', 1, 3)).toBe('Reading the template  ' + '■'.repeat(PROGRESS_BLOCKS));
     expect(progressText('x', 1.5, 0)).toBe('x  ' + '■'.repeat(PROGRESS_BLOCKS));
   });
   it('adds one dot a second otherwise, starting again after 12', () => {
