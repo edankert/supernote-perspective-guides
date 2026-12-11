@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 8
   REL: 1
-  TASK: 46
+  TASK: 47
   TST: 7
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0006"
-  task: "TASK-0046"
+  task: "TASK-0047"
   issue: ""
   release: "REL-0001"
 
@@ -117,10 +117,14 @@ items:
       title: "Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0040", "TASK-0041", "TASK-0042", "TASK-0043", "TASK-0044", "TASK-0045", "TASK-0046"]
+      tasks: ["TASK-0040", "TASK-0041", "TASK-0042", "TASK-0043", "TASK-0044", "TASK-0045", "TASK-0046", "TASK-0047"]
       tests: ["TST-0007", "TST-0001"]
       risks: ["RISK-0008", "RISK-0003"]
   tasks:
+    TASK-0047:
+      file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0047-Draw-Guides-With-Stray-Strokes-In-The-Lasso.md
+      status: doing
+      parent: FEAT-0006
     TASK-0046:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0046-Show-Progress-While-Drawing.md
       status: doing
@@ -396,7 +400,7 @@ metrics:
     features_done: 1
     phases_total: 0
     phases_done: 0
-    tasks_total: 46
+    tasks_total: 47
     tasks_done: 23
     tests_total: 1
     tests_passing: 0

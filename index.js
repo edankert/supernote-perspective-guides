@@ -23,12 +23,13 @@ PluginManager.registerButton(1, ['NOTE', 'DOC'], {
   showType: 1,
 });
 
-// Lasso toolbar button, shown only when the selection contains geometric shapes (type 5):
-// reads them as marks and draws perspective guides.
+// Lasso toolbar button, enabled when the selection holds geometric shapes (type 5), with or without handwriting
+// (type 0): it reads only the shapes as marks and draws perspective guides. Handwriting is allowed because a lasso
+// around the marks on a busy page often catches a stray sketch stroke (ISS-0002, TASK-0047).
 PluginManager.registerButton(2, ['NOTE', 'DOC'], {
   id: BUTTON_GUIDES,
   name: 'Draw guides',
   icon,
-  editDataTypes: [5],
+  editDataTypes: [0, 5],
   showType: 1,
 });

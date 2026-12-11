@@ -1,6 +1,6 @@
 {
   "name": "PerspectiveGuides",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "description": "Supernote plugin that draws straight and curved perspective guide lines from vanishing points you mark",
   "license": "MIT",
   "author": "Edwin Dankert",

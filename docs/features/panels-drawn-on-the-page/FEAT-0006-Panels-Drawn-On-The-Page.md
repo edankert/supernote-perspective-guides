@@ -10,7 +10,7 @@ updated: 2026-12-11
 source: ["Edwin, 2026-12-11: how comic pages are made today (quoted under Goal)", "Edwin, 2026-12-11, asked whether the added lines are straight lines: \"I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.\"", "Edwin, 2026-12-11, correcting the earlier answer: \"Sorry, the panel lines are always using straight lines, I am not sure about the white pen covering the template lines though.\"", "Agreed with Edwin, 2026-12-11: fix it inside Perspective Guides first; the panel is found from the page as it looks"]
 goal: "When a comic page splits a template box with a drawn line, or merges two boxes by covering the line between them in white, the guides fill the panel as the page shows it, and drawing again replaces guides only in that panel."
 requirements: []
-tasks: ["[[TASK-0043-Stop-At-Chooses-A-Layer]]", "[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]", "[[TASK-0042-Probe-Saving-The-Page-As-A-Template]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[TASK-0045-Draw-Guides-Button-Stays-Enabled]]", "[[TASK-0046-Show-Progress-While-Drawing]]"]
+tasks: ["[[TASK-0043-Stop-At-Chooses-A-Layer]]", "[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]", "[[TASK-0042-Probe-Saving-The-Page-As-A-Template]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[TASK-0045-Draw-Guides-Button-Stays-Enabled]]", "[[TASK-0046-Show-Progress-While-Drawing]]", "[[TASK-0047-Draw-Guides-With-Stray-Strokes-In-The-Lasso]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""

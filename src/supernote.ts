@@ -99,23 +99,12 @@ export async function timed<T>(label: string, run: () => Promise<T>): Promise<T>
 }
 
 /**
- * Closes the plugin's screen. After a draw it first calls `setLassoBoxState(2)`, which the device docs give as the end
- * of a lasso action. On builds up to 1.0.9, Edwin found the lasso menu's "Draw guides" greyed out on the next lasso
- * until the Plugins menu was opened (ISS-0002). With this call (1.0.10) the button works. The call itself answers
- * code 904, "No lasso action has been performed", because the device has already removed the lasso. So either the call
- * resets the device's lasso state anyway, or the second it takes lets the device finish with the note before the
- * screen closes. Keep it until that is known. `setButtonState` did not help: the button's state read true throughout
- * (1.0.9). The result goes to the device log (prefix PGBUTTON). A failure here never stops the screen closing.
+ * Closes the plugin's screen. Builds 1.0.10 to 1.0.16 first called `setLassoBoxState(2)` here, for a greyed-out
+ * Draw guides button (ISS-0002). That call always failed with code 904, because the device removes the lasso itself
+ * when the screen closes, and it delayed the close by about 2 s. The real cause was a stray stroke in the lasso
+ * (TASK-0047), so the call is gone.
  */
-export async function closeScreen(afterDraw = false): Promise<void> {
-  if (afterDraw) {
-    try {
-      const res = (await PluginCommAPI.setLassoBoxState(2)) as ApiResponse<boolean>;
-      console.log('PGBUTTON lasso removed ' + JSON.stringify(res));
-    } catch (e) {
-      console.log('PGBUTTON lasso remove failed ' + (e as Error).message);
-    }
-  }
+export async function closeScreen(): Promise<void> {
   await PluginManager.closePluginView();
 }
 
@@ -189,29 +178,6 @@ async function decodeTemplate(png: Uint8Array, label: string): Promise<CellGrid 
 
 /** The template step's label on the screen. */
 export const TEMPLATE_STEP = 'Reading the template';
-
-/**
- * Writes to the device log (prefix PGLASSO) what the lasso holds and which layer is current, for ISS-0002 (Draw guides
- * greyed out). Read-only; any failure is logged and ignored.
- */
-export async function logLassoState(tag: string): Promise<void> {
-  try {
-    const counts = (await PluginCommAPI.getLassoElementTypeCounts()) as unknown as ApiResponse<Record<string, number>>;
-    const nonZero = counts?.success && counts.result ? Object.fromEntries(Object.entries(counts.result).filter(([, n]) => n)) : counts;
-    let current = '?';
-    try {
-      const page = await readCurrentPage();
-      const layers = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
-      const cur = layers?.success && Array.isArray(layers.result) ? layers.result.find(l => (l as {isCurrentLayer?: boolean}).isCurrentLayer) : null;
-      current = cur ? cur.name + ' (' + cur.layerId + ')' : 'none';
-    } catch (e) {
-      current = 'failed: ' + (e as Error).message;
-    }
-    console.log('PGLASSO ' + tag + ' counts ' + JSON.stringify(nonZero) + ' current layer ' + current);
-  } catch (e) {
-    console.log('PGLASSO ' + tag + ' failed ' + (e as Error).message);
-  }
-}
 
 export type TemplateTimings = {cached: boolean; generateMs: number; readMs: number; decodeMs: number; strokesMs: number | null; strokeCount: number | null};
 
