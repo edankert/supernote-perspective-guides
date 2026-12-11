@@ -54,7 +54,7 @@ counters:
   PHASE: 0
   REQ: 0
   RISK: 8
-  REL: 1
+  REL: 2
   TASK: 50
   TST: 7
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
@@ -65,7 +65,7 @@ focus:
   feature: "FEAT-0006"
   task: ""
   issue: ""
-  release: "REL-0001"
+  release: "REL-0002"
 
 # Canonical state for tracked items (empty for a fresh template).
 items:
@@ -392,6 +392,13 @@ items:
       version: "1.0.0"
       tag: "v1.0.0"
       features: ["FEAT-0002", "FEAT-0003", "FEAT-0004", "FEAT-0005"]
+    REL-0002:
+      file: "docs/releases/REL-0002-v1.1.0.md"
+      title: "Perspective Guides 1.1.0"
+      status: draft
+      version: "1.1.0"
+      tag: "v1.1.0"
+      features: ["FEAT-0006", "FEAT-0004"]
   workflows: {}
   changes: {}
   decisions: {}
@@ -422,5 +429,5 @@ metrics:
     issues_open: 2
     issues_triage: 0
     risks_open: 8
-    releases_total: 1
+    releases_total: 2
     decisions_total: 0
