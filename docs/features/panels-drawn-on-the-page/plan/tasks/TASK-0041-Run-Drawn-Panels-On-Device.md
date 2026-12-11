@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0041
 title: "Run drawn panels on Edwin's comic page on the device"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-11

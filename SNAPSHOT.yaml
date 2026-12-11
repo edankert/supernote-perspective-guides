@@ -127,7 +127,7 @@ items:
       parent: FEAT-0006
     TASK-0041:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0041-Run-Drawn-Panels-On-Device.md
-      status: backlog
+      status: doing
       parent: FEAT-0006
       depends: [TASK-0040]
     TASK-0042:
