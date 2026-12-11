@@ -327,7 +327,7 @@ describe('colours and the horizon', () => {
 describe('the new choice labels', () => {
   it('renames Two directions and Both ends, and adds Don\'t stop', () => {
     expect(TWO_POINTS_CHOICES.map(c => c.label)).toEqual(['2-point', '4-point']);
-    expect(READING_TEMPLATE_MESSAGE).toBe('Reading your template…');
+    expect(READING_TEMPLATE_MESSAGE).toBe('Reading template…');
   });
 });
 
