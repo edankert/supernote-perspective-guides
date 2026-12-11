@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Panels drawn on the page plan"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-11
 updated: 2026-12-11
