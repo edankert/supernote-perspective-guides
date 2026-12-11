@@ -3,9 +3,9 @@ import {CELL, inkMapFromRaw, inkMapRows} from '../src/pixels';
 import {Inflate, deflate, inflate} from 'pako';
 
 describe('progressBar and drawShare (TASK-0046)', () => {
-  it('draws the share done as ten blocks', () => {
-    expect(progressBar(0)).toBe('□□□□□□□□□□');
-    expect(progressBar(0.42)).toBe('■■■■□□□□□□');
+  it('draws the share done as a row of blocks', () => {
+    expect(progressBar(0)).toBe('□'.repeat(PROGRESS_BLOCKS));
+    expect(progressBar(0.42)).toBe('■'.repeat(Math.floor(0.42 * PROGRESS_BLOCKS)) + '□'.repeat(PROGRESS_BLOCKS - Math.floor(0.42 * PROGRESS_BLOCKS)));
     expect(progressBar(1)).toBe('■'.repeat(PROGRESS_BLOCKS));
     expect(progressBar(1.5)).toBe('■'.repeat(PROGRESS_BLOCKS));
   });
@@ -21,7 +21,7 @@ describe('progressBar and drawShare (TASK-0046)', () => {
   it('stops a step at 90 % of its share until the next starts, and never fills the bar', () => {
     expect(drawShare('strokes', undefined, 60, 6.5, false)).toBeCloseTo((0.9 * 6.5) / 19);
     expect(drawShare('draw', undefined, 600, 8, false)).toBeLessThan(1);
-    expect(progressBar(drawShare('draw', undefined, 600, 8, false))).toBe('■■■■■■■■■□');
+    expect(progressBar(drawShare('draw', undefined, 600, 8, false))).toBe('■'.repeat(PROGRESS_BLOCKS - 1) + '□');
   });
   it('rises step by step through a whole draw', () => {
     const steps: [DrawStage, number][] = [['strokes', 6.5], ['panel', 1], ['save', 0.5], ['remove', 3], ['draw', 8]];

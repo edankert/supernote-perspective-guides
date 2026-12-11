@@ -536,8 +536,8 @@ export function cutGuides(segments: Segment[], points: Point[], region: CellGrid
   return out;
 }
 
-/** How many blocks the template's progress bar has. */
-export const PROGRESS_BLOCKS = 10;
+/** How many blocks the draw's progress bar has; Edwin found 10 too few (2026-12-11). */
+export const PROGRESS_BLOCKS = 20;
 
 /** The steps of a draw, in order, and how long each usually takes on the device, in seconds (TASK-0044 timings). */
 export type DrawStage = 'template' | 'strokes' | 'panel' | 'save' | 'remove' | 'draw';
@@ -567,7 +567,7 @@ export function drawShare(stage: DrawStage, fraction: number | undefined, elapse
   const total = counted.reduce((sum, s, i) => sum + (i === index ? own : s.seconds), 0);
   const before = counted.slice(0, Math.max(0, index)).reduce((sum, s) => sum + s.seconds, 0);
   const inStep = fraction !== undefined ? Math.max(0, Math.min(1, fraction)) : Math.min(0.9, Math.max(0, elapsed) / own);
-  return Math.min((PROGRESS_BLOCKS - 1) / PROGRESS_BLOCKS + 0.05, (before + inStep * own) / total);
+  return Math.min((PROGRESS_BLOCKS - 0.5) / PROGRESS_BLOCKS, (before + inStep * own) / total);
 }
 
 /** The progress bar for a share done (0 to 1): `PROGRESS_BLOCKS` blocks, ■ filled and □ empty. */
