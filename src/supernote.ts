@@ -99,11 +99,13 @@ export async function timed<T>(label: string, run: () => Promise<T>): Promise<T>
 }
 
 /**
- * Closes the plugin's screen. After a draw it first removes the lasso (`setLassoBoxState(2)`), which the device docs
- * give as the end of a lasso action: "typically used at the end of an operation; after removal, the lasso toolbar will
- * close". Without it, Edwin found the lasso menu's "Draw guides" greyed out on the next lasso until the Plugins menu was
- * opened (ISS-0002). Switching the button on with `setButtonState` did not help: its state read true throughout (1.0.9).
- * The result goes to the device log (prefix PGBUTTON). A failure here never stops the screen closing.
+ * Closes the plugin's screen. After a draw it first calls `setLassoBoxState(2)`, which the device docs give as the end
+ * of a lasso action. On builds up to 1.0.9, Edwin found the lasso menu's "Draw guides" greyed out on the next lasso
+ * until the Plugins menu was opened (ISS-0002). With this call (1.0.10) the button works. The call itself answers
+ * code 904, "No lasso action has been performed", because the device has already removed the lasso. So either the call
+ * resets the device's lasso state anyway, or the second it takes lets the device finish with the note before the
+ * screen closes. Keep it until that is known. `setButtonState` did not help: the button's state read true throughout
+ * (1.0.9). The result goes to the device log (prefix PGBUTTON). A failure here never stops the screen closing.
  */
 export async function closeScreen(afterDraw = false): Promise<void> {
   if (afterDraw) {

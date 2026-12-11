@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0044
 title: "A draw reads the page's strokes once, and logs where its time goes"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-11

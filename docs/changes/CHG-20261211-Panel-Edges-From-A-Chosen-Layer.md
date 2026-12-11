@@ -34,6 +34,10 @@ What each choice does:
 
 Lassoed marks are never edges, so a mark within 4 px of a page line is skipped. Freehand dark strokes are never edges, because Edwin draws panel lines as straight lines. Drawing again removes old guides only inside the found panel, so the other half of a split box keeps its guides. The report names where the panel came from, for example "from the template and Main Layer".
 
+- A draw reads the page's strokes once, and the panel-shape step is faster. A draw after the template read took about 27 s on 1.0.6 and about 19 s on 1.0.8. What is left is the device's insert (8 s), fetch (6 s) and delete (3 s). The first draw after the plugin starts still reads the template, about 24 s.
+- "Draw guides" is no longer greyed out after a draw (1.0.10, [[ISS-0002-Draw-Guides-Greyed-Out-On-Second-Use]]). The plugin calls `setLassoBoxState(2)` before closing the screen. The cause is not certain, because the call answers code 904: the lasso is already gone.
+- The device log now carries PGTIME lines (time per step of a draw) and PGBUTTON lines (the button's state).
+
 The README describes the new row. On the device (Edwin, 2026-12-11, 1.0.5) the guides filled a split half and a joined panel as expected and ignored a straight line on the Sketch layer. Only part of [[TST-0007-Drawn-Panels-On-Device]] has been run; its Evidence lists the steps not run, among them drawing again in one half.
 
 ## Documentation Coverage (All Types Considered)

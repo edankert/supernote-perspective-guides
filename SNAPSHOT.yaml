@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0006"
-  task: "TASK-0045"
+  task: "TASK-0041"
   issue: ""
   release: "REL-0001"
 
@@ -123,11 +123,11 @@ items:
   tasks:
     TASK-0045:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0045-Draw-Guides-Button-Stays-Enabled.md
-      status: doing
+      status: done
       parent: FEAT-0006
     TASK-0044:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0044-One-Page-Read-Per-Draw.md
-      status: doing
+      status: done
       parent: FEAT-0006
     TASK-0043:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0043-Stop-At-Chooses-A-Layer.md
@@ -393,11 +393,11 @@ metrics:
     phases_total: 0
     phases_done: 0
     tasks_total: 45
-    tasks_done: 21
+    tasks_done: 23
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 2
+    issues_open: 1
     issues_triage: 0
     risks_open: 8
     releases_total: 1
