@@ -1,10 +1,10 @@
 /**
  * Thin wrappers around sn-plugin-lib. Everything that talks to the device lives here.
  */
-import {inflate} from 'pako';
+import {Inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
-import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapFromPng, nearestEmptyCell, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
+import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
 import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, RECOGNITION_NOTE_ERROR_CODE, chooseGuidesLayer, guideElementsToRemove, isMarkLine, elementOnLayer, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
 import {isPluginGuide} from './marks';
 import type {Point, Rect, Segment, Size} from './perspective';
@@ -118,6 +118,69 @@ export async function closeScreen(afterDraw = false): Promise<void> {
   }
   await PluginManager.closePluginView();
 }
+
+/** Who hears about each step of a draw: the screen, to show what is happening (TASK-0046). */
+type ProgressListener = (label: string, fraction?: number) => void;
+let progressListener: ProgressListener | null = null;
+
+/** Sets the one listener for draw progress; null removes it. */
+export function setProgressListener(listener: ProgressListener | null): void {
+  progressListener = listener;
+}
+
+/** Tells the screen the step that starts now, with the share done (0 to 1) when it is known. */
+function say(label: string, fraction?: number): void {
+  progressListener?.(label, fraction);
+}
+
+/** Lets the screen redraw during long plugin work. */
+const letScreenUpdate = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+
+/** The share of the template's decode time spent unpacking the picture; the row unfilter takes the rest. A guess until the PGTIME lines measure it. */
+const UNPACK_SHARE = 0.1;
+
+/**
+ * PNG bytes to an ink map, like `inkMapFromPng`, but in parts: it unpacks 64 KB at a time and unfilters 64 rows at a
+ * time, telling the screen the share done after each part and letting it redraw. Before, the decode held the plugin
+ * for about 22 s with the screen frozen.
+ */
+async function decodeTemplate(png: Uint8Array, label: string): Promise<CellGrid & {width: number; height: number}> {
+  const info = parsePng(png);
+  const t0 = Date.now();
+  const unpack = new Inflate();
+  const part = 64 * 1024;
+  const total = info.idat.length;
+  for (let at = 0; at < total || at === 0; at += part) {
+    const end = Math.min(at + part, total);
+    unpack.push(info.idat.subarray(at, end), end >= total);
+    if (unpack.err) {
+      throw new Error('Could not unpack the template picture: ' + unpack.msg);
+    }
+    say(label, total > 0 ? (UNPACK_SHARE * end) / total : UNPACK_SHARE);
+    await letScreenUpdate();
+    if (total === 0) {
+      break;
+    }
+  }
+  const t1 = Date.now();
+  const rows = inkMapRows(unpack.result, info.width, info.height, CELL);
+  let shown = -1;
+  let step = rows.next();
+  while (!step.done) {
+    const pct = Math.floor((UNPACK_SHARE + (1 - UNPACK_SHARE) * step.value) * 100);
+    if (pct !== shown) {
+      shown = pct;
+      say(label, pct / 100);
+      await letScreenUpdate();
+    }
+    step = rows.next();
+  }
+  console.log('PGTIME panel: template unpack ' + (t1 - t0) + ' ms, unfilter ' + (Date.now() - t1) + ' ms');
+  return {...step.value, width: info.width, height: info.height};
+}
+
+/** The template step's label on the screen. */
+export const TEMPLATE_STEP = 'Reading your template (first draw only)';
 
 export type TemplateTimings = {cached: boolean; generateMs: number; readMs: number; decodeMs: number; strokesMs: number | null; strokeCount: number | null};
 
@@ -250,6 +313,7 @@ export async function drawSegments(
     return report(ok, ok ? null : describeError(res), -1, false, 0, 'PDF: guides go on the current layer; undo removes them.');
   }
 
+  say('Saving the note');
   await timed('draw: save note', () => saveNote());
   const layersRes = (await timed('draw: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
   if (isRecognitionNote(layersRes)) {
@@ -267,6 +331,7 @@ export async function drawSegments(
   let removed = 0;
   let note = exists ? 'Cleared the old guides first.' : 'Made the layer.';
   if (exists && !panels) {
+    say('Removing the old guides');
     const cleared = (await PluginFileAPI.clearLayerElements(page.filePath, page.page, layerId)) as ApiResponse<boolean>;
     if (!cleared?.success) {
       throw new Error('clearLayerElements failed: ' + describeError(cleared));
@@ -284,6 +349,7 @@ export async function drawSegments(
         if (nums.length === 0) {
           note = 'No old guides in this panel.';
         } else {
+          say(nums.length === 1 ? 'Removing 1 old guide' : 'Removing ' + nums.length + ' old guides');
           const del = (await timed('draw: deleteElements ' + nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, nums))) as ApiResponse<boolean>;
           if (del?.success && del.result !== false) {
             removed = nums.length;
@@ -306,6 +372,7 @@ export async function drawSegments(
     }
   }
   const elements = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths));
+  say(elements.length === 1 ? 'Drawing 1 guide' : 'Drawing ' + elements.length + ' guides');
   const res = (await timed('draw: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
   const ok = !!res?.success && res.result !== false;
   // The file changed under the open note; reload so the app's page matches it. A failed reload is reported, not fatal.
@@ -348,6 +415,7 @@ async function readTemplateInkMap(
     return {map: hit, timings: {cached: true, generateMs: 0, readMs: 0, decodeMs: 0, strokesMs: null, strokeCount: null}};
   }
   onReading?.();
+  say(TEMPLATE_STEP, 0);
   const dir = (await PluginManager.getPluginDirPath()) as string | null | undefined;
   if (!dir) {
     throw new Error('The plugin has no folder to write the template picture to.');
@@ -361,7 +429,7 @@ async function readTemplateInkMap(
   const t1 = Date.now();
   const bytes = new Uint8Array(await (await fetch('file://' + path)).arrayBuffer());
   const t2 = Date.now();
-  const map = inkMapFromPng(bytes, inflate, CELL);
+  const map = await decodeTemplate(bytes, TEMPLATE_STEP);
   const t3 = Date.now();
   try {
     await FileUtils.deleteFile(path);
@@ -466,11 +534,13 @@ export async function prepareTemplateRegion(
   const t = Date.now();
   try {
     if (stopAt.kind === 'layer') {
+      say('Reading the strokes on ' + stopAt.name);
       const read = await timed('panel: read strokes', () => readPageStrokes(page, marks, stopAt.layerId));
       const strokes = read.lines;
       listed = read.listed;
       darkCount = strokes.filter(s => !s.white && s.straight).length;
       whiteCount = strokes.filter(s => s.white).length;
+      say('Finding the panel');
       ({walls} = await timed('panel: apply strokes', async () => applyPageStrokes(map, strokes)));
       timings = {...timings, strokesMs: Date.now() - t, strokeCount: strokes.length};
     }

@@ -52,6 +52,7 @@ import {
   resolveStopAt,
   sameStopAt,
   stopAtChoices,
+  progressText,
 } from './src/plan';
 import {
   PEN_COLOR,
@@ -62,6 +63,7 @@ import {
   prepareTemplateRegion,
   timed,
   closeScreen,
+  setProgressListener,
   readLassoShapes,
   type DrawReport,
   type PageInfo,
@@ -179,6 +181,24 @@ function App(): React.JSX.Element {
   };
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string>('');
+  /** The draw step running now, from the device code, and when it started; shown with blocks or dots while busy. */
+  const [step, setStep] = useState<{label: string; fraction?: number; since: number} | null>(null);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    setProgressListener((label, fraction) =>
+      setStep(prev => ({label, fraction, since: prev && prev.label === label ? prev.since : Date.now()})),
+    );
+    return () => setProgressListener(null);
+  }, []);
+  useEffect(() => {
+    if (!busy) {
+      setStep(null);
+      return;
+    }
+    // One more dot each second, so a slow device call never looks stuck.
+    const id = setInterval(() => setTick(t => t + 1), 1000);
+    return () => clearInterval(id);
+  }, [busy]);
   const [marks, setMarks] = useState<MarksResult | null>(null);
   const [lasso, setLasso] = useState<MarkShape[]>([]);
   /** What was picked on the "Panel edges" sub-page (or remembered from last time); the row shows it only if this page offers it. */
@@ -499,7 +519,11 @@ function App(): React.JSX.Element {
   /** The pinned bottom of the screen: a message from the last draw, then the full-width black button. */
   const footer = (label: string, enabled: boolean, onPress: () => void) => (
     <View style={styles.footer}>
-      {message !== '' && <Text style={styles.footerMessage}>{message}</Text>}
+      {busy && step ? (
+        <Text style={styles.footerMessage}>{progressText(step.label, step.fraction, (Date.now() - step.since) / 1000)}</Text>
+      ) : (
+        message !== '' && <Text style={styles.footerMessage}>{message}</Text>
+      )}
       <Pressable style={[styles.drawButton, !enabled && styles.disabled]} disabled={!enabled} onPress={onPress}>
         <Text style={styles.drawButtonText}>{label}</Text>
       </Pressable>

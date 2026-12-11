@@ -535,3 +535,20 @@ export function cutGuides(segments: Segment[], points: Point[], region: CellGrid
   }
   return out;
 }
+
+/** How many blocks the template's progress bar has. */
+export const PROGRESS_BLOCKS = 10;
+
+/**
+ * The line above the Draw button while a draw runs (TASK-0046): the step's name, then a bar of blocks that fills up
+ * when the share done is known (reading the template), else one more dot each second (the device calls, whose
+ * progress the plugin cannot see). The dots start again after 12, so the line stays short. Edwin, 2026-12-11: "you
+ * can just use blocks or dots to indicate progress".
+ */
+export function progressText(label: string, fraction: number | undefined, seconds: number): string {
+  if (fraction !== undefined) {
+    const filled = Math.max(0, Math.min(PROGRESS_BLOCKS, Math.floor(fraction * PROGRESS_BLOCKS)));
+    return label + '  ' + '■'.repeat(filled) + '□'.repeat(PROGRESS_BLOCKS - filled);
+  }
+  return label + ' ' + '.'.repeat(1 + (Math.max(0, Math.floor(seconds)) % 12));
+}

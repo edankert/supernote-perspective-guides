@@ -72,6 +72,19 @@ export function parsePng(bytes: Uint8Array): PngInfo {
  * `raw` is the inflated data: each row is a filter byte, then width x 4 bytes (RGBA).
  */
 export function inkMapFromRaw(raw: Uint8Array, width: number, height: number, cell: number = CELL): CellGrid {
+  const rowsDone = inkMapRows(raw, width, height, cell);
+  let step = rowsDone.next();
+  while (!step.done) {
+    step = rowsDone.next();
+  }
+  return step.value;
+}
+
+/**
+ * The same work as `inkMapFromRaw`, in blocks of `every` rows: after each block it yields the share of rows done (0 to
+ * 1), so a caller can let the screen update between blocks. The returned value is the ink map.
+ */
+export function* inkMapRows(raw: Uint8Array, width: number, height: number, cell: number = CELL, every: number = 64): Generator<number, CellGrid, void> {
   const stride = width * 4;
   if (raw.length < height * (stride + 1)) {
     throw new Error('The template picture data is shorter than its size says.');
@@ -130,6 +143,9 @@ export function inkMapFromRaw(raw: Uint8Array, width: number, height: number, ce
     const t = prev;
     prev = cur;
     cur = t;
+    if ((y + 1) % every === 0 && y + 1 < height) {
+      yield (y + 1) / height;
+    }
   }
   return {cols, rows, cell, cells};
 }
