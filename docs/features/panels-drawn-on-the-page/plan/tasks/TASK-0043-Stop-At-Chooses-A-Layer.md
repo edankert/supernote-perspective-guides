@@ -35,7 +35,7 @@ tests: ["[[TST-0001-Geometry-Unit-Tests]]", "[[TST-0007-Drawn-Panels-On-Device]]
 - [x] Wire the row in App.tsx and the layer filter in supernote.ts.
 - [x] Remove "All lines", the row description, and the dead obstacle code.
 - [x] README, TST-0007, FEAT-0006 notes.
-- [ ] Build 1.0.4 and install.
+- [x] Build 1.0.4 and install. Evidence: built as 1.0.4 (commit 315fbc3); /sdcard/MyStyle/PerspectiveGuides.snplg md5 7db517c8b8965994d89da82fa107b8b8 matches the local build (checked 2026-12-11).
 
 ## Notes
 Edwin adds panel lines (straight lines) and white-pen cover-ups on the Main Layer over a comic template, and draws marks on other layers. So "Stop at" is now the choice of which layer the panel lines are read from. On the device the Main Layer's elements had layerNum 0; `getLayers` gives {name, layerId}; the order of that list is not certain.
