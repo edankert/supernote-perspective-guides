@@ -1,0 +1,110 @@
+---
+type: "[[feature]]"
+id: FEAT-0006
+title: "Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it"
+status: planned
+phase:
+owner: user:edwin
+created: 2026-12-11
+updated: 2026-12-11
+source: ["Edwin, 2026-12-11: how comic pages are made today (quoted under Goal)", "Edwin, 2026-12-11, asked whether the added lines are straight lines: \"I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.\"", "Agreed with Edwin, 2026-12-11: fix it inside Perspective Guides first; the panel is found from the page as it looks"]
+goal: "When a comic page splits a template box with a drawn line, or merges two boxes by covering the line between them in white, the guides fill the panel as the page shows it, and drawing again replaces guides only in that panel."
+requirements: []
+tasks: ["[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]", "[[TASK-0042-Probe-Saving-The-Page-As-A-Template]]"]
+release: ""
+acceptance_exception: ""
+acceptance: ""
+design: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0016-Probe-Page-Pictures]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[RISK-0003-New-SDK-Calls]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]"]
+---
+
+# Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it
+
+## Goal
+Comic pages often change the template's panels by hand: a drawn line splits a box into two smaller panels, and white pen over a template line merges two boxes into one bigger panel. Today the plugin ignores both and uses the template box, so guides spill across a split and stop at a line that has been painted out. After this feature, the guides fill the panel as the page shows it, and drawing again replaces guides only in that panel.
+
+> [!quote] As reported (Edwin, 2026-12-11)
+> I select a template (usually the 4 horizontal panels on a page template). On the Main Layer (the one above the template) to make smaller panels I start by adding lines (same/similar thickness as the template panel lines) and I cover over any sections of lines inbetween the panels with the background colour. To make bigger panels I cover over the lines of the template with background colour and I connect the lines of the merged panels. This works but is not ideal and does not work nicely with the perspective guides plugin.
+
+> [!quote] Asked whether the added lines are straight lines (Edwin, 2026-12-11)
+> I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.
+
+## What happens today
+- **The panel comes from the template alone.** `prepareTemplateRegion` in `src/supernote.ts` reads the template picture into a grid of 4 × 4 pixel cells (`readTemplateInkMap`) and fills outward from the marks' centre until it meets template ink (`floodFill` in `src/pixels.ts`). Lines on the Main Layer never bound the panel.
+- **"Stop at: All layers below" ignores colour and width.** It turns every stroke from `getElements` into blocked cells that cut guides (`readObstaclePolylines`). A white cover-up stroke counts as a line that stops guides, and it never clears the template line under it.
+- **What Edwin sees.** In a box split by a drawn line, "Template lines" draws guides across the whole template box, and drawing again removes guides in both halves. In two boxes merged by white pen, the guides stop at the covered line.
+
+## Scope
+In scope:
+1. **The panel is found from the page as it looks.** Its walls are the template's ink, plus every dark stroke or line on the page, minus the cells that white strokes (pen colour 254) cover. Freehand strokes and straight lines both count: Edwin does not have to draw dividers with straight lines.
+2. **What is never a wall:** the lassoed marks and the plugin's own guides (`isPluginGuide` in `src/marks.ts`), as today. White strokes never stop guides.
+3. **"Stop at" keeps its meaning for cutting guides inside the panel.** "Template lines" stops guides only at the panel's walls. "All layers below" also stops them at dark strokes inside the panel. "Don't stop" works as today. The labels and the row description in `src/plan.ts` (`STOP_AT_CHOICES`, the `stopAt` text in the row descriptions) are reworded if "Template lines" would mislead. The implementer picks the words, in plain language.
+4. **Drawing again replaces guides only in the found panel.** In a split box, the other half keeps its guides.
+5. **The report says where the panel came from.** For example "Panel: the box around your marks, from the template and your lines, x 168 to 1824, y 700 to 980."
+6. **A device probe of stroke width.** How a stroke's pen width maps to page pixels is not known. The first step of [[TASK-0040-Panel-Edges-From-The-Page]] measures it, so a white stroke clears the whole template line under it and a dark line is a closed wall at the 4 × 4 pixel cell size. If it cannot be measured, white strokes are widened by one cell.
+7. **A separate, cheap probe** ([[TASK-0042-Probe-Saving-The-Page-As-A-Template]]): can `PluginFileAPI.generateNotePng` write the page picture into the Supernote's custom template folder (`MyStyle`)? Its outcome decides whether a "Save page as template" follow-up exists. No follow-up is planned here.
+
+Out of scope:
+- A separate "panel creation" plugin that draws or edits panel layouts. It is a later idea. No notes are made for it.
+- "Save page as template" itself. Only the probe is in scope.
+- Changing which guides are drawn for a given set of marks ([[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]]).
+- A hand-drawn four-line frame in the lasso. It still sets the panel and skips the template, as today.
+
+## Assumptions
+These are the readings the agreed approach most directly supports. The implementer builds them unless Edwin says otherwise.
+- **Which strokes are dark.** Every pen colour except white (254) is dark: black (0), dark grey (157) and light grey (201). A light grey sketch line is therefore a wall.
+- **Which layers count.** Every layer of the page counts, including the Main Layer where Edwin draws his dividers. The layer called "Guides" is skipped as today, and the plugin's own guides are skipped by their pen on every layer. Edwin's wording was "the layers below the guides layer"; reading every layer matches "the page as it looks" and keeps the Main Layer's dividers even when the guides go on the Main Layer.
+- **Order of white and dark.** The plugin cannot know which stroke was drawn last, so a white stroke clears template ink only. A dark stroke on any layer stays a wall even where white crosses it. Edwin's way of working (cover the template line, then draw the new line) fits this.
+- **Removing old guides.** Old guides are removed only where they lie in the found panel's cells, not its bounding rectangle, so an L-shaped merged panel does not delete guides in a neighbouring panel.
+- **"Don't stop".** The page is not read and the guides fill the page, as built in [[FEAT-0004-Guides-Screen-Redesign]].
+
+## Open questions
+These need Edwin. The work that does not depend on them can start.
+1. **A drawing inside the panel can trap the marks.** Every dark stroke is now a wall. If the marks' centre sits inside a closed shape already drawn in the panel (a building outline, a window), the panel becomes the inside of that shape. Options: (a) accept it, and rely on the report sentence giving the panel's size; (b) count a dark stroke as a wall only when it touches a template line, the page edge or another such stroke; (c) use the template-and-lines panel only when it is larger than some share of the template box. Recommendation: (a) for the first build, and look at it on the device in [[TST-0007-Drawn-Panels-On-Device]] step 6. Until Edwin answers, [[TASK-0040-Panel-Edges-From-The-Page]] builds (a).
+2. **A gap in a freehand divider.** A drawn line that stops just short of the template line leaves a gap, and the panel leaks into its neighbour. Options: (a) widen dark strokes by one cell (4 pixels), which closes gaps up to about 8 pixels; (b) also tell the user in the report when the panel looks like two boxes; (c) leave it to the user to close the gap. Recommendation: (a), checked on the device. The plan builds (a).
+3. **Which release carries this.** 1.0.1 is planned to close out FEAT-0002, FEAT-0003 and FEAT-0004 and fix a message. This feature changes behaviour, which may justify 1.1.0. Edwin decides the version; `release:` stays empty until then.
+
+## Acceptance
+- On a page whose template box is split by a line drawn on the Main Layer (freehand or straight), guides drawn from marks in one half fill that half and stop at the drawn line, with "Stop at: Template lines".
+- Drawing again in that half removes only the guides in that half; the guides in the other half stay.
+- On a page where the template line between two boxes is covered with white pen, guides drawn from marks in the merged panel cross the covered line and fill the merged panel.
+- White strokes never stop guides, with "Template lines" or "All layers below".
+- With "All layers below", guides also stop at dark strokes inside the panel.
+- The lassoed marks and the plugin's own guides never act as panel walls.
+- The report names where the panel came from and its extent.
+- On a template page with no drawn lines and no white strokes, the panel and the guides are the same as in 1.0.0.
+
+## Verification
+Not built yet. [[TST-0007-Drawn-Panels-On-Device]] is the acceptance check. [[TST-0001-Geometry-Unit-Tests]] (`npm test`) covers the panel search on hand-made grids.
+
+## Spec-ambiguity check (2026-12-11)
+- Terms: "dark" and "the layers below the guides layer" each had two readings; both are settled under Assumptions.
+- Observable: the acceptance lines name what the page shows after a draw.
+- Bounded: the panel-creation plugin and "Save page as template" are out of scope.
+- Verifiable: [[TST-0007-Drawn-Panels-On-Device]] is written.
+- Conflicts: no `REQ-*` or `ADR-*` exists in this project. Tensions with existing work are under Impact.
+- No requirement note is made, as in the other features of this project: the acceptance lines above are the criteria.
+- Sibling search: no earlier issue about drawn panels or white cover-ups (searched `docs/issues/` for "white", "panel", "cover").
+
+## Impact
+Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`, its [[TASK-0017-Guides-Stop-At-Template-Lines]]), [[FEAT-0003-Curved-Guides]] (`doing`), [[FEAT-0004-Guides-Screen-Redesign]] (`doing`), [[FEAT-0005-First-Public-Release]] and its [[TASK-0036-Publish-On-GitHub]], and the acceptance checks [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]]. No `REQ-*` or `ADR-*` exists. Tensions:
+- **What "Template lines" means changes.** [[TASK-0017-Guides-Stop-At-Template-Lines]] defines the panel as "the template box that holds the marks". After this feature it is the panel the page shows. On a page with no drawn lines and no white, nothing changes, so TASK-0017's ticked boxes stay true.
+- **Black lines drawn with the thinnest technical pen are not walls.** `isPluginGuide` treats such a line as one of the plugin's guides ([[FEAT-0004-Guides-Screen-Redesign]], open question 1). A divider Edwin draws in black with that pen would be skipped. Edwin's dividers match the template's thicker lines, so this is unlikely; the device check uses his usual pen.
+- **The 1.0.1 device checks look at the same behaviour.** TST-0004 step 6 (curves in a template box) and TST-0005 steps 5 and 6 use a template page. They stay valid on a page without drawn lines. If this feature ships in 1.0.1, those steps are run on the new build (open question 3).
+- **Every "Template lines" draw now reads the page's strokes.** Until now `getElements` ran only for "All layers below". A busy page may make each draw slower ([[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]).
+- **Phases.** The project uses no phases; nothing here depends on future work.
+
+## Risks
+- [[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]] (new): white strokes may not fully clear a template line, gaps in freehand dividers may leak, a drawing may trap the marks, and reading every stroke may slow each draw.
+- [[RISK-0003-New-SDK-Calls]]: the template-folder probe writes with `generateNotePng` into `MyStyle`, a folder the plugin has never written to.
+- Risk scan: a runtime increase (strokes read on every draw) and a new file location (the probe) apply, and are covered above. No new dependency, setting, environment variable or licence exposure.
+
+## Links
+- Plan: `docs/features/panels-drawn-on-the-page/plan/PLAN.md`
+- Tasks: [[TASK-0040-Panel-Edges-From-The-Page]], [[TASK-0041-Run-Drawn-Panels-On-Device]], [[TASK-0042-Probe-Saving-The-Page-As-A-Template]]
+- Tests: [[TST-0007-Drawn-Panels-On-Device]], [[TST-0001-Geometry-Unit-Tests]]
+- Code: `src/supernote.ts` (`prepareTemplateRegion`, `readObstaclePolylines`), `src/pixels.ts`, `src/plan.ts`, `src/marks.ts`, `__tests__/pixels.test.ts`

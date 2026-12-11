@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-12-09T22:20Z"
+updated: "2026-12-11T11:30Z"
 
 template:
   replace_me: false
@@ -49,21 +49,21 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 5
+  FEAT: 6
   ISS: 1
   PHASE: 0
   REQ: 0
-  RISK: 7
+  RISK: 8
   REL: 1
-  TASK: 39
-  TST: 6
+  TASK: 42
+  TST: 7
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0005"
-  task: "TASK-0036"
+  feature: "FEAT-0006"
+  task: "TASK-0040"
   issue: ""
   release: "REL-0001"
 
@@ -112,7 +112,28 @@ items:
       tests: ["TST-0006", "TST-0001"]
       risks: ["RISK-0006", "RISK-0007"]
       release: "REL-0001"
+    FEAT-0006:
+      file: "docs/features/panels-drawn-on-the-page/FEAT-0006-Panels-Drawn-On-The-Page.md"
+      title: "Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it"
+      status: planned
+      owner: "user:edwin"
+      tasks: ["TASK-0040", "TASK-0041", "TASK-0042"]
+      tests: ["TST-0007", "TST-0001"]
+      risks: ["RISK-0008", "RISK-0003"]
   tasks:
+    TASK-0040:
+      file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0040-Panel-Edges-From-The-Page.md
+      status: backlog
+      parent: FEAT-0006
+    TASK-0041:
+      file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0041-Run-Drawn-Panels-On-Device.md
+      status: backlog
+      parent: FEAT-0006
+      depends: [TASK-0040]
+    TASK-0042:
+      file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0042-Probe-Saving-The-Page-As-A-Template.md
+      status: backlog
+      parent: FEAT-0006
     TASK-0039:
       file: docs/features/first-public-release/plan/tasks/TASK-0039-Run-The-Tests-On-GitHub.md
       status: done
@@ -205,10 +226,6 @@ items:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0018-Vertical-Lines-On-Off.md
       status: doing
       parent: FEAT-0002
-    TASK-0016:
-      file: docs/features/two-and-three-point/plan/tasks/TASK-0016-Probe-Page-Pictures.md
-      status: done
-      parent: FEAT-0002
     TASK-0017:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0017-Guides-Stop-At-Template-Lines.md
       status: doing
@@ -300,6 +317,10 @@ items:
       file: "docs/risks/RISK-0007-Rewriting-The-Git-History.md"
       title: "Rewriting the git history may lose work or leave notes citing commits that no longer exist"
       status: open
+    RISK-0008:
+      file: "docs/risks/RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow.md"
+      title: "The panel found from the page may be wrong or slow"
+      status: open
   tests:
     TST-0001:
       file: "docs/features/one-point-prototype/plan/tests/TST-0001-Geometry-Unit-Tests.md"
@@ -325,6 +346,10 @@ items:
       file: "docs/tests/acceptance/TST-0006-Install-Published-Release-On-Device.md"
       title: "Published release installs and draws on a Supernote"
       status: active
+    TST-0007:
+      file: "docs/tests/acceptance/TST-0007-Drawn-Panels-On-Device.md"
+      title: "Guides fill panels drawn on the page, on a Supernote"
+      status: draft
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
@@ -351,17 +376,17 @@ items:
 
 metrics:
   counts:
-    features_total: 5
+    features_total: 6
     features_done: 1
     phases_total: 0
     phases_done: 0
-    tasks_total: 39
+    tasks_total: 42
     tasks_done: 19
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
     issues_open: 1
     issues_triage: 0
-    risks_open: 7
+    risks_open: 8
     releases_total: 1
     decisions_total: 0
