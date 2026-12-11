@@ -9,11 +9,11 @@ describe('progressText (TASK-0046)', () => {
     expect(progressText('Reading the template', 1, 3)).toBe('Reading the template  ' + '■'.repeat(PROGRESS_BLOCKS));
     expect(progressText('x', 1.5, 0)).toBe('x  ' + '■'.repeat(PROGRESS_BLOCKS));
   });
-  it('adds one dot a second otherwise, starting again after 12', () => {
-    expect(progressText('Drawing 47 guides', undefined, 0)).toBe('Drawing 47 guides .');
-    expect(progressText('Drawing 47 guides', undefined, 4.7)).toBe('Drawing 47 guides .....');
-    expect(progressText('Drawing 47 guides', undefined, 11)).toBe('Drawing 47 guides ' + '.'.repeat(12));
-    expect(progressText('Drawing 47 guides', undefined, 12)).toBe('Drawing 47 guides .');
+  it('fills by time against the usual length of a step when the share is unknown, stopping one block short', () => {
+    expect(progressText('Drawing 47 guides', undefined, 0, 8)).toBe('Drawing 47 guides  □□□□□□□□□□');
+    expect(progressText('Drawing 47 guides', undefined, 4, 8)).toBe('Drawing 47 guides  ■■■■■□□□□□');
+    expect(progressText('Drawing 47 guides', undefined, 30, 8)).toBe('Drawing 47 guides  ■■■■■■■■■□');
+    expect(progressText('Saving the note', undefined, 2.5)).toBe('Saving the note  ■■■■■□□□□□');
   });
 });
 
