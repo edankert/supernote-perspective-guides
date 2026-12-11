@@ -190,6 +190,29 @@ async function decodeTemplate(png: Uint8Array, label: string): Promise<CellGrid 
 /** The template step's label on the screen. */
 export const TEMPLATE_STEP = 'Reading the template';
 
+/**
+ * Writes to the device log (prefix PGLASSO) what the lasso holds and which layer is current, for ISS-0002 (Draw guides
+ * greyed out). Read-only; any failure is logged and ignored.
+ */
+export async function logLassoState(tag: string): Promise<void> {
+  try {
+    const counts = (await PluginCommAPI.getLassoElementTypeCounts()) as unknown as ApiResponse<Record<string, number>>;
+    const nonZero = counts?.success && counts.result ? Object.fromEntries(Object.entries(counts.result).filter(([, n]) => n)) : counts;
+    let current = '?';
+    try {
+      const page = await readCurrentPage();
+      const layers = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
+      const cur = layers?.success && Array.isArray(layers.result) ? layers.result.find(l => (l as {isCurrentLayer?: boolean}).isCurrentLayer) : null;
+      current = cur ? cur.name + ' (' + cur.layerId + ')' : 'none';
+    } catch (e) {
+      current = 'failed: ' + (e as Error).message;
+    }
+    console.log('PGLASSO ' + tag + ' counts ' + JSON.stringify(nonZero) + ' current layer ' + current);
+  } catch (e) {
+    console.log('PGLASSO ' + tag + ' failed ' + (e as Error).message);
+  }
+}
+
 export type TemplateTimings = {cached: boolean; generateMs: number; readMs: number; decodeMs: number; strokesMs: number | null; strokeCount: number | null};
 
 type Layer = {name: string; layerId: number; isVisible?: boolean; isCurrentLayer?: boolean};

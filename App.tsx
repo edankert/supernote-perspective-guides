@@ -64,6 +64,7 @@ import {
   timed,
   closeScreen,
   setProgressListener,
+  logLassoState,
   readLassoShapes,
   type DrawReport,
   type PageInfo,
@@ -231,6 +232,7 @@ function App(): React.JSX.Element {
   useEffect(() => {
     const sub = PluginManager.registerButtonListener({
       onButtonPress: (event: {id: number}) => {
+        logLassoState('button ' + event.id);
         setSubPage('main');
         setMessage('');
         setMarks(null);
