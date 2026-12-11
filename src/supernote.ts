@@ -85,6 +85,19 @@ export type DrawReport = {
   stopNotes?: string[];
 };
 
+/**
+ * Runs one step of a draw and writes how long it took to the device log (logcat, tag ReactNativeJS, prefix PGTIME), so a
+ * slow draw can be traced over USB (TASK-0041, 2026-12-11: a draw took 35 s).
+ */
+async function timed<T>(label: string, run: () => Promise<T>): Promise<T> {
+  const t = Date.now();
+  try {
+    return await run();
+  } finally {
+    console.log('PGTIME ' + label + ' ' + (Date.now() - t) + ' ms');
+  }
+}
+
 export type TemplateTimings = {cached: boolean; generateMs: number; readMs: number; decodeMs: number; strokesMs: number | null; strokeCount: number | null};
 
 type Layer = {name: string; layerId: number; isVisible?: boolean; isCurrentLayer?: boolean};
@@ -216,8 +229,8 @@ export async function drawSegments(
     return report(ok, ok ? null : describeError(res), -1, false, 0, 'PDF: guides go on the current layer; undo removes them.');
   }
 
-  await saveNote();
-  const layersRes = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
+  await timed('draw: save note', () => saveNote());
+  const layersRes = (await timed('draw: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
   if (isRecognitionNote(layersRes)) {
     throw new Error(NO_LAYERS_MESSAGE);
   }
@@ -241,13 +254,13 @@ export async function drawSegments(
     // getElements and deleteElements had not run on the device when this was written; a failure must not stop the draw.
     note = 'Could not remove the old guides in this panel.';
     try {
-      const listed = (await PluginFileAPI.getElements(page.page, page.filePath)) as ApiResponse<LayerElement[]>;
+      const listed = (await timed('draw: getElements (old guides)', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<LayerElement[]>;
       if (listed?.success && Array.isArray(listed.result)) {
         const nums = guideElementsToRemove(listed.result, layerId, panels, undefined, extra.region);
         if (nums.length === 0) {
           note = 'No old guides in this panel.';
         } else {
-          const del = (await PluginFileAPI.deleteElements(page.filePath, page.page, nums)) as ApiResponse<boolean>;
+          const del = (await timed('draw: deleteElements ' + nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, nums))) as ApiResponse<boolean>;
           if (del?.success && del.result !== false) {
             removed = nums.length;
             note = 'Removed the old guides in this panel.';
@@ -268,8 +281,8 @@ export async function drawSegments(
       throw new Error('insertLayer failed: ' + describeError(made));
     }
   }
-  const elements = await makeElements(segments, page.page, layerId, style, colours, extra.widths);
-  const res = (await PluginFileAPI.insertElements(page.filePath, page.page, elements)) as ApiResponse<boolean>;
+  const elements = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths));
+  const res = (await timed('draw: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
   const ok = !!res?.success && res.result !== false;
   // The file changed under the open note; reload so the app's page matches it. A failed reload is reported, not fatal.
   let reloaded = false;
@@ -347,9 +360,9 @@ function strokeWidthPx(el: Record<string, any>): number | undefined {
  * nothing: Edwin keeps his panel lines and white covers on the Main Layer and draws his marks elsewhere.
  */
 async function readPageStrokes(page: PageInfo, marks: MarkShape[], layerId: number): Promise<PageStroke[]> {
-  const layersRes = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
+  const layersRes = (await timed('panel: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
   const guides = layersRes?.success && Array.isArray(layersRes.result) ? chooseGuidesLayer(layersRes.result) : {layerId: -2, exists: false};
-  const listed = (await PluginFileAPI.getElements(page.page, page.filePath)) as ApiResponse<Record<string, any>[]>;
+  const listed = (await timed('panel: getElements', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<Record<string, any>[]>;
   if (!listed?.success || !Array.isArray(listed.result)) {
     throw new Error('getElements failed: ' + describeError(listed));
   }
@@ -368,6 +381,10 @@ async function readPageStrokes(page: PageInfo, marks: MarkShape[], layerId: numb
       if (!isMarkLine(geo as Point[], marks as {points?: Point[] | null}[])) {
         lines.push({points: geo as Point[], white: el.geometry.penColor === PEN_COLOR.white, order, straight: true, widthPx: strokeWidthPx(el)});
       }
+      continue;
+    }
+    // A dark freehand stroke never makes a panel edge, so its points are not read (each read is a slow call to the device).
+    if (el?.stroke?.penColor !== PEN_COLOR.white) {
       continue;
     }
     const acc = el?.stroke?.points;
@@ -409,8 +426,8 @@ export async function prepareTemplateRegion(
   let timings: TemplateTimings;
   let map: InkMap;
   try {
-    await saveNote();
-    ({map, timings} = await readTemplateInkMap(page, onReading));
+    await timed('panel: save note', () => saveNote());
+    ({map, timings} = await timed('panel: template', () => readTemplateInkMap(page, onReading)));
   } catch (e) {
     return {target: null, timings: null, notes: ['Could not read the template, so the guides cover the page. ' + (e as Error).message]};
   }
@@ -424,7 +441,7 @@ export async function prepareTemplateRegion(
   const t = Date.now();
   try {
     if (stopAt.kind === 'layer') {
-      const strokes = await readPageStrokes(page, marks, stopAt.layerId);
+      const strokes = await timed('panel: read strokes', () => readPageStrokes(page, marks, stopAt.layerId));
       darkCount = strokes.filter(s => !s.white && s.straight).length;
       whiteCount = strokes.filter(s => s.white).length;
       ({walls} = applyPageStrokes(map, strokes));
