@@ -3,7 +3,6 @@
  */
 import {inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
-import {BUTTON_GUIDES} from './buttons';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapFromPng, nearestEmptyCell, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
 import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, RECOGNITION_NOTE_ERROR_CODE, chooseGuidesLayer, guideElementsToRemove, isMarkLine, elementOnLayer, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
@@ -100,18 +99,20 @@ export async function timed<T>(label: string, run: () => Promise<T>): Promise<T>
 }
 
 /**
- * Closes the plugin's screen. Edwin found the lasso menu's "Draw guides" greyed out after a draw, until another menu was
- * opened (ISS-0002). Before closing, this writes the button's enabled state to the device log (prefix PGBUTTON) and
- * switches the button back on. A failure here never stops the screen closing.
+ * Closes the plugin's screen. After a draw it first removes the lasso (`setLassoBoxState(2)`), which the device docs
+ * give as the end of a lasso action: "typically used at the end of an operation; after removal, the lasso toolbar will
+ * close". Without it, Edwin found the lasso menu's "Draw guides" greyed out on the next lasso until the Plugins menu was
+ * opened (ISS-0002). Switching the button on with `setButtonState` did not help: its state read true throughout (1.0.9).
+ * The result goes to the device log (prefix PGBUTTON). A failure here never stops the screen closing.
  */
-export async function closeScreen(): Promise<void> {
-  try {
-    const before = await PluginManager.getButtonState(BUTTON_GUIDES);
-    const set = await PluginManager.setButtonState(BUTTON_GUIDES, true);
-    const after = await PluginManager.getButtonState(BUTTON_GUIDES);
-    console.log('PGBUTTON before ' + String(before) + ' set ' + String(set) + ' after ' + String(after));
-  } catch (e) {
-    console.log('PGBUTTON failed ' + (e as Error).message);
+export async function closeScreen(afterDraw = false): Promise<void> {
+  if (afterDraw) {
+    try {
+      const res = (await PluginCommAPI.setLassoBoxState(2)) as ApiResponse<boolean>;
+      console.log('PGBUTTON lasso removed ' + JSON.stringify(res));
+    } catch (e) {
+      console.log('PGBUTTON lasso remove failed ' + (e as Error).message);
+    }
   }
   await PluginManager.closePluginView();
 }

@@ -211,7 +211,6 @@ function App(): React.JSX.Element {
   useEffect(() => {
     const sub = PluginManager.registerButtonListener({
       onButtonPress: (event: {id: number}) => {
-        PluginManager.getButtonState(BUTTON_GUIDES).then(s => console.log('PGBUTTON on press ' + event.id + ' state ' + String(s)), () => {});
         setSubPage('main');
         setMessage('');
         setMarks(null);
@@ -304,7 +303,7 @@ function App(): React.JSX.Element {
   /** A clean draw closes the screen; a failure or a note to read keeps it open with one plain sentence. */
   const finishDraw = (drawn: DrawReport) => {
     if (closesAfterDraw(drawn)) {
-      closeScreen();
+      closeScreen(true);
       return;
     }
     setMessage(drawFailure(drawn) ?? drawn.note);
