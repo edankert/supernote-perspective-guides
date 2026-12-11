@@ -55,8 +55,8 @@ The plugin `PerspectiveGuides.snplg` with [[TASK-0040-Panel-Edges-From-The-Page]
 - Step 3: the left half's old guides are replaced; the right half's guides are unchanged.
 - Step 4: the guides cross the covered line and fill boxes 2 and 3 as one panel. They do not cross into box 1 or box 4.
 - Step 5: the guides stop at the short dark line. They do not stop at the white cover-up.
-- Step 6: what the panel is is recorded under Evidence for Edwin's decision ([[FEAT-0006-Panels-Drawn-On-The-Page]], open question 1); no pass or fail.
-- Step 7: the guides fill box 4 as in 1.0.0, and stop at the small rectangle only if "All layers below" is chosen.
+- Step 6: the guides fill the whole of box 4; the loop does not become the panel, because only straight lines make panel edges (Edwin, 2026-12-11: "the panel lines are always using straight lines").
+- Step 7: the guides fill box 4 as in 1.0.0, and stop at the loop only if "All layers below" is chosen.
 
 ## Not this check
 - Which guides are drawn for a given set of marks: [[TST-0003-Guides-From-Marks-On-Device]] (straight) and [[TST-0004-Curved-Guides-On-Device]] (curved).
