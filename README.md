@@ -9,13 +9,14 @@ Perspective Guides is a plugin for Supernote tablets that draws perspective guid
 ## Draw guides from your marks
 
 1. Draw the vanishing points as marks on the page, made of straight lines (see "Marks the plugin understands" below).
-2. Select the marks with the lasso. When the selection holds straight lines, the lasso menu's "⋯" list has a "Draw guides" item.
+2. Select the marks with the lasso. When the selection holds straight lines, the lasso menu has a "Draw guides" item (in the "⋯" list when the menu is full). The lasso may also catch some of your sketch lines: the plugin reads only the straight lines and ignores the rest.
 
    ![A box selected with the lasso, and the lasso menu's list open with the Draw guides item](docs/images/lasso-draw-guides.png)
 
 3. Tap "Draw guides". The guides screen opens and tells you what it found, for example "Found 2 vanishing points".
 4. Change a setting if you like (see "The guides screen" below), then tap "Draw".
-5. The screen closes and the guides appear on the page. If some lines could not be drawn, the screen stays open and says so.
+5. While it draws, the line above the Draw button says what the plugin is doing ("Reading the strokes on Main Layer", "Drawing 47 guides") with a bar of blocks that fills up. A draw takes about 20 seconds. The first draw on a page with a template takes about 45 seconds, because the plugin reads the template first; later draws reuse it until the Supernote restarts the plugin.
+6. The screen closes and the guides appear on the page. If some lines could not be drawn, the screen stays open and says so.
 
 Drawing again with the same marks replaces the plugin's old guides in that area. Your own lines stay where they are.
 
