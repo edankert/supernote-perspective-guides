@@ -308,9 +308,8 @@ export function rasterisePolylines(lines: Point[][], cols: number, rows: number,
 
 // ---- Strokes on the page: walls added, walls cleared ------------------------------------------------------------
 
-/** One stroke or straight line from the page: its points, whether it is white (colour 254), and its drawing order. */
 /**
- * One stroke on the page. `straight` is true for a straight line (a geometry element), false for a freehand stroke.
+ * One stroke or straight line on the page: its points, whether it is white (colour 254), and its drawing order. `straight` is true for a straight line (a geometry element), false for a freehand stroke.
  * `widthPx` is the stroke's drawn width in page pixels, when known (from the element's `thickness`, see PEN_UNITS_PER_PX).
  */
 export type PageStroke = {points: Point[]; white: boolean; order: number; straight: boolean; widthPx?: number};

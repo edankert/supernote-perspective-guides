@@ -512,6 +512,35 @@ export function isMarkLine(points: Point[], marks: {points?: Point[] | null}[], 
   });
 }
 
+/** White pen colour on the device (`PEN_COLOR.white` in supernote.ts). */
+const WHITE_PEN = 254;
+
+/**
+ * What one page element does to the panel walls (FEAT-0006): `'line'` for a straight line that adds a wall (dark) or
+ * clears one (white), `'white-stroke'` for a white freehand stroke that clears walls, `'skip'` for everything else.
+ * Skipped: elements on another layer than the chosen one, anything on the plugin's guides layer, the plugin's own
+ * guides wherever they are, the lassoed marks, and dark freehand strokes (whose points are then never read, as each read
+ * is a slow device call).
+ */
+export function pageStrokeKind(
+  el: {layerNum?: number; geometry?: {type?: string; points?: unknown; penWidth?: number; penColor?: number} | null; stroke?: {penColor?: number} | null} | null | undefined,
+  layerId: number,
+  guidesLayerId: number | null,
+  marks: {points?: Point[] | null}[],
+): 'line' | 'white-stroke' | 'skip' {
+  if (!el || !elementOnLayer(el, layerId) || (guidesLayerId !== null && el.layerNum === guidesLayerId)) {
+    return 'skip';
+  }
+  const geo = el.geometry;
+  if (geo && isPluginGuide({type: geo.type ?? '', penWidth: geo.penWidth, penColor: geo.penColor} as MarkShape)) {
+    return 'skip';
+  }
+  if (geo && Array.isArray(geo.points) && geo.points.length >= 2) {
+    return isMarkLine(geo.points as Point[], marks) ? 'skip' : 'line';
+  }
+  return el.stroke?.penColor === WHITE_PEN ? 'white-stroke' : 'skip';
+}
+
 export function lineKey(points: Point[]): string {
   return points
     .map(p => Math.round(p.x) + ',' + Math.round(p.y))

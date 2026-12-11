@@ -5,8 +5,7 @@ import {Inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
-import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, type DrawStage, chooseGuidesLayer, guideElementsToRemove, isMarkLine, elementOnLayer, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
-import {isPluginGuide} from './marks';
+import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, type DrawStage, chooseGuidesLayer, guideElementsToRemove, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 
 /** Pen colours the SDK accepts. */
@@ -82,7 +81,6 @@ export type DrawReport = {
   /** Set by the caller when the guides were cut at a template box: how long each step of reading the template took. */
   template?: TemplateTimings;
   /** Sentences about what stopped the guides, or why a fallback was used. */
-  stopNotes?: string[];
 };
 
 /**
@@ -459,22 +457,12 @@ async function readPageStrokes(page: PageInfo, marks: MarkShape[], layerId: numb
   const lines: PageStroke[] = [];
   for (const [index, el] of listed.result.entries()) {
     const order = typeof el?.numInPage === 'number' ? el.numInPage : index;
-    if (!elementOnLayer(el, layerId) || (guides.exists && el?.layerNum === guides.layerId)) {
+    const kind = pageStrokeKind(el, layerId, guides.exists ? guides.layerId : null, marks as {points?: Point[] | null}[]);
+    if (kind === 'skip') {
       continue;
     }
-    // The plugin's own guides, on whatever layer they went, never stop new guides.
-    if (el?.geometry && isPluginGuide({type: el.geometry.type ?? '', penWidth: el.geometry.penWidth, penColor: el.geometry.penColor})) {
-      continue;
-    }
-    const geo = el?.geometry?.points;
-    if (Array.isArray(geo) && geo.length >= 2) {
-      if (!isMarkLine(geo as Point[], marks as {points?: Point[] | null}[])) {
-        lines.push({points: geo as Point[], white: el.geometry.penColor === PEN_COLOR.white, order, straight: true, widthPx: strokeWidthPx(el)});
-      }
-      continue;
-    }
-    // A dark freehand stroke never makes a panel edge, so its points are not read (each read is a slow call to the device).
-    if (el?.stroke?.penColor !== PEN_COLOR.white) {
+    if (kind === 'line') {
+      lines.push({points: el.geometry.points as Point[], white: el.geometry.penColor === PEN_COLOR.white, order, straight: true, widthPx: strokeWidthPx(el)});
       continue;
     }
     const acc = el?.stroke?.points;

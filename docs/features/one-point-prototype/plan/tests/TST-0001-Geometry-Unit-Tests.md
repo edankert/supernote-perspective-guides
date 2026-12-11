@@ -12,7 +12,7 @@ level: unit
 entrypoint: "__tests__/perspective.test.ts"
 command: "npm test"
 last_verified: ""
-covers: ["[[FEAT-0001-One-Point-Prototype]]"]
+covers: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0006-Panels-Drawn-On-The-Page]]"]
 issues: []
 tasks: ["[[TASK-0001-Scaffold-And-Fan]]"]
 artifacts: []
@@ -36,7 +36,8 @@ Checks the line maths in `src/perspective.ts` without a device: lines are cut of
 - Run `npm test`.
 
 ## Expected results
-- All tests in `__tests__/perspective.test.ts` pass.
+- All tests under `__tests__/` pass. For [[FEAT-0006-Panels-Drawn-On-The-Page]] these include the panel search (`__tests__/pixels.test.ts`, and `__tests__/comic-page.test.ts` on Edwin's page), which page elements count as panel edges (`pageStrokeKind` in `__tests__/plan.test.ts`), and the progress bar (`__tests__/progress.test.ts`).
 
 ## Adequacy (who verifies this test?)
 - The off-page test failed before `roundPoint` turned -0 into 0, so the suite does catch output that is wrong in a small way.
+- FEAT-0006 review, 2026-12-11: a reviewer broke three guards in the panel code (dark freehand strokes as walls, white strokes as walls, the in-panel check when removing old guides); each made `npm test` fail (3, 11 and 1 failures).

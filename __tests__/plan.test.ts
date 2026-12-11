@@ -1,6 +1,6 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
-import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
+import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
+import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 
 describe('chooseGuidesLayer', () => {
   it('reuses the layer named Guides', () => {
@@ -562,5 +562,39 @@ describe('isMarkLine', () => {
     expect(isMarkLine([{x: 610, y: 860}, {x: 700, y: 861}], [mark])).toBe(false);
     expect(isMarkLine([{x: 600, y: 860}, {x: 650, y: 860}, {x: 700, y: 861}], [mark])).toBe(false);
     expect(isMarkLine([{x: 600, y: 860}, {x: 700, y: 861}], [{points: null}, {}])).toBe(false);
+  });
+});
+
+describe('pageStrokeKind: which page elements shape the panel (FEAT-0006, TASK-0050)', () => {
+  const MAIN = 1;
+  const GUIDES = 3;
+  const mark = {points: [{x: 600, y: 860}, {x: 700, y: 861}]};
+  const line = (layerNum: number, penColor: number, points = [{x: 0, y: 500}, {x: 1000, y: 500}], penWidth = 400) => ({layerNum, geometry: {type: 'straightLine', points, penColor, penWidth}});
+  const stroke = (layerNum: number, penColor: number) => ({layerNum, stroke: {penColor}});
+  it('counts dark and white straight lines on the chosen layer', () => {
+    expect(pageStrokeKind(line(MAIN, 0), MAIN, GUIDES, [mark])).toBe('line');
+    expect(pageStrokeKind(line(MAIN, 254), MAIN, GUIDES, [mark])).toBe('line');
+  });
+  it('counts white freehand strokes, and skips dark ones', () => {
+    expect(pageStrokeKind(stroke(MAIN, 254), MAIN, GUIDES, [])).toBe('white-stroke');
+    expect(pageStrokeKind(stroke(MAIN, 0), MAIN, GUIDES, [])).toBe('skip');
+  });
+  it('skips everything on another layer', () => {
+    expect(pageStrokeKind(line(2, 0), MAIN, GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(stroke(2, 254), MAIN, GUIDES, [])).toBe('skip');
+  });
+  it('skips the guides layer, even when it is the chosen layer', () => {
+    expect(pageStrokeKind(line(GUIDES, 0), GUIDES, GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(line(GUIDES, 0), GUIDES, null, [])).toBe('line');
+  });
+  it("skips the plugin's own guides on any layer", () => {
+    expect(pageStrokeKind(line(MAIN, LINE_COLOURS[0].penColor, undefined, GUIDE_WIDTH), MAIN, GUIDES, [])).toBe('skip');
+  });
+  it('skips the lassoed marks', () => {
+    expect(pageStrokeKind(line(MAIN, 0, mark.points), MAIN, GUIDES, [mark])).toBe('skip');
+    expect(pageStrokeKind(line(MAIN, 0, mark.points), MAIN, GUIDES, [])).toBe('line');
+  });
+  it('skips a missing element', () => {
+    expect(pageStrokeKind(null, MAIN, GUIDES, [])).toBe('skip');
   });
 });
