@@ -285,7 +285,7 @@ export async function drawSegments(
   return report(ok, ok ? null : describeError(res), layerId, !exists, removed, note);
 }
 
-// ---- Template boxes ("Stop at") ----------------------------------------------------------------------------------
+// ---- Template boxes ("Panel edges") ----------------------------------------------------------------------------------
 
 type InkMap = CellGrid & {width: number; height: number};
 /** Ink maps by template md5. Module state survives closing and reopening the plugin screen, not a plugin restart. */
@@ -396,7 +396,7 @@ export async function prepareTemplateRegion(
   onReading?: () => void,
 ): Promise<{target: RegionTarget | null; timings: TemplateTimings | null; notes: string[]}> {
   if (stopAt.kind === 'none') {
-    // "Don't stop": the template is not read, and the guides fill the page.
+    // "None": the template is not read, and the guides fill the page.
     return {target: null, timings: null, notes: []};
   }
   if (!isNoteFile(page.filePath)) {

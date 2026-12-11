@@ -424,7 +424,7 @@ describe('row descriptions', () => {
       for (const hasPanels of [true, false]) {
         for (const isNote of [true, false]) {
           for (const key of guidesRows(s, {hasPanels, isNote})) {
-            expect(rowDescription(key).length).toBeGreaterThan(key === 'stopAt' ? -1 : 20);
+            expect(rowDescription(key).length).toBeGreaterThan(20);
           }
         }
       }
@@ -436,18 +436,18 @@ describe('row descriptions', () => {
   });
   it('has a text for every row key and no empty one', () => {
     const keys = Object.keys(ROW_DESCRIPTIONS) as RowKey[];
-    expect(keys.length).toBe(8);
-    keys.filter(k => k !== 'stopAt').forEach(k => expect(ROW_DESCRIPTIONS[k as Exclude<RowKey, 'stopAt'>].trim()).not.toBe(''));
-    // The "Stop at" row shows only its name and choices.
-    expect(keys).not.toContain('stopAt');
-    expect(rowDescription('stopAt')).toBe('');
+    expect(keys.length).toBe(9);
+    keys.forEach(k => expect(ROW_DESCRIPTIONS[k].trim()).not.toBe(''));
+    expect(rowDescription('stopAt')).toBe(
+      "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
+    );
   });
-  it('shows Stop at only without a drawn frame, and the layer row only for a note', () => {
+  it('shows Panel edges only without a drawn frame, and the layer row only for a note', () => {
     const s = states[0];
     expect(guidesRows(s, {hasPanels: true, isNote: true})).not.toContain('stopAt');
     expect(guidesRows(s, {hasPanels: false, isNote: true})).toContain('stopAt');
     expect(guidesRows(s, {hasPanels: false, isNote: false})).not.toContain('layer');
-    // A PDF has no template lines, so "Stop at" is hidden there too.
+    // A PDF has no template lines, so "Panel edges" is hidden there too.
     expect(guidesRows(s, {hasPanels: false, isNote: false})).not.toContain('stopAt');
     // A note without layers (a real-time recognition note) shows no settings at all.
     expect(guidesRows(s, {hasPanels: false, isNote: true, noLayers: true})).toEqual([]);
@@ -497,7 +497,7 @@ describe('panelSentence', () => {
   });
 });
 
-describe('Stop at choices', () => {
+describe('Panel edges choices', () => {
   const layers = [
     {name: 'Layer 2', layerId: 2},
     {name: 'Guides', layerId: 3},
@@ -505,10 +505,11 @@ describe('Stop at choices', () => {
     {name: 'Background', layerId: BACKGROUND_LAYER_ID},
   ];
   const labels = (cs: {label: string}[]) => cs.map(c => c.label);
-  it('lists Template, each layer by name, and Don\'t stop; the guides layer and the background are left out', () => {
-    expect(labels(stopAtChoices(layers, null))).toEqual(['Template', 'Layer 2', 'Main Layer', "Don't stop"]);
-    expect(labels(stopAtChoices(layers, 2))).toEqual(['Template', 'Main Layer', "Don't stop"]);
-    expect(labels(stopAtChoices([], null))).toEqual(['Template', "Don't stop"]);
+  it('lists each layer top first, then Template only, then None; the guides layer and the background are left out', () => {
+    expect(labels(stopAtChoices(layers, null))).toEqual(['Layer 2', 'Main Layer', 'Template only', 'None']);
+    expect(labels(stopAtChoices(layers, 2))).toEqual(['Main Layer', 'Template only', 'None']);
+    expect(labels(stopAtChoices([], null))).toEqual(['Template only', 'None']);
+    expect(stopAtChoices(layers, null).map(c => c.value.kind)).toEqual(['layer', 'layer', 'template', 'none']);
   });
   it('defaults to the layer named Main Layer, else layer id 0, else Template', () => {
     expect(defaultStopAt(stopAtChoices(layers, null))).toEqual({kind: 'layer', name: 'Main Layer', layerId: 0});

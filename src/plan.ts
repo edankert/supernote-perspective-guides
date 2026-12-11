@@ -277,7 +277,7 @@ export function isNoteFile(filePath: string): boolean {
 /**
  * The report sentence naming the panel's extent and where it came from (FEAT-0006), for example
  * "Panel: the box around your marks, from the template and Main Layer, x 168 to 1824, y 700 to 980."
- * `layerName` is the layer chosen in "Stop at" (null for "Template"); `lineCount` is the dark straight lines and
+ * `layerName` is the layer chosen in "Panel edges" (null for "Template only"); `lineCount` is the dark straight lines and
  * `whiteCount` the white strokes read from that layer. The layer is named only when it gave lines or white covers.
  */
 export function panelSentence(bounds: Rect, lineCount: number, whiteCount: number, layerName: string | null = null): string {
@@ -292,28 +292,28 @@ export function elementOnLayer(el: {layerNum?: number} | null | undefined, layer
 }
 
 /**
- * What the "Stop at" setting means: where the panel's lines come from. "template": the template's box alone. "layer": the
+ * What the "Panel edges" setting means: where the panel's lines come from. "template": the template's box alone. "layer": the
  * template plus the dark straight lines on one layer, minus that layer's white strokes. "none": the guides cross the page.
  * A layer is remembered by its name, because layer ids can differ from page to page.
  */
 export type StopAt = {kind: 'template'} | {kind: 'none'} | {kind: 'layer'; name: string; layerId: number};
 
-/** The name of the layer Edwin keeps his panel lines on; "Stop at" starts there when the page has it. */
+/** The name of the layer Edwin keeps his panel lines on; "Panel edges" starts there when the page has it. */
 export const MAIN_LAYER_NAME = 'Main Layer';
 
 /** The id the Main Layer had on the device (2026-12-11), used when no layer is called "Main Layer". */
 export const MAIN_LAYER_ID = 0;
 
 /**
- * The choices on the "Stop at" row, left to right: "Template", one per layer the page has (in the Layers panel's order),
- * and "Don't stop". The layer the guides go on (`guidesLayerId`) and any layer named "Guides" are left out: the guides
+ * The choices on the "Panel edges" sub-page, top to bottom like the Layers panel: one per layer the page has (top layer
+ * first), then "Template only" (the template is the background layer), then "None". The layer the guides go on (`guidesLayerId`) and any layer named "Guides" are left out: the guides
  * are never panel lines.
  */
 export function stopAtChoices(layers: Layer[], guidesLayerId: number | null): {value: StopAt; label: string}[] {
   const layerChoices = layersTopFirst(layers)
     .filter(l => l.layerId !== guidesLayerId && l.name !== GUIDES_LAYER_NAME)
     .map(l => ({value: {kind: 'layer', name: l.name, layerId: l.layerId} as StopAt, label: l.name}));
-  return [{value: {kind: 'template'}, label: 'Template'}, ...layerChoices, {value: {kind: 'none'}, label: "Don't stop"}];
+  return [...layerChoices, {value: {kind: 'template'}, label: 'Template only'}, {value: {kind: 'none'}, label: 'None'}];
 }
 
 /** True when two choices are the same: the same kind, and for a layer the same name. */
@@ -385,7 +385,7 @@ export function guidesScreenState(points: Point[], rect: Rect, lines: LinesChoic
 }
 
 
-/** The rows of the guides and fan screens. "stopAt" has no description: the row shows only its name and choices. */
+/** The rows of the guides and fan screens. The "stopAt" key is the "Panel edges" row. */
 export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'type' | 'verticals' | 'stopAt' | 'layer';
 
 /** The extra sentence under "Line colour" while black is chosen (a black guide is told from a user's line only by its pen width). */
@@ -393,7 +393,7 @@ export const BLACK_COLOUR_NOTE =
   'Draw your own marks with another pen: a black line in the thinnest pen width is taken for a guide.';
 
 /** The text under each row's name, checked against the code (TASK-0032). */
-export const ROW_DESCRIPTIONS: Record<Exclude<RowKey, 'stopAt'>, string> = {
+export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   count: 'How many guide lines fan out from each vanishing point. More lines make a denser grid. The upright lines use the same number.',
   colour: 'The colour of the guide lines. Light grey is easiest to draw over.',
   horizon:
@@ -406,22 +406,21 @@ export const ROW_DESCRIPTIONS: Record<Exclude<RowKey, 'stopAt'>, string> = {
     '2-point: the curves meet at your two vanishing points, as the two sides of a box do. 4-point: the two points are read as the far left and right of the view, and two more are added above and below the middle, so arcs run through all four.',
   verticals:
     'Adds straight upright lines, evenly spaced, for walls and posts. With three vanishing points the third point has its own lines, so none are added.',
+  stopAt:
+    "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
   layer:
     "The layer the guides go on. Drawing again replaces the plugin's old guides in the same area on that layer; your own lines stay. Hide the layer in the Layers panel to see your drawing alone.",
 };
 
 /** The description under a row; "Line colour" adds a sentence while black is chosen. */
 export function rowDescription(key: RowKey, penColor?: number): string {
-  if (key === 'stopAt') {
-    return '';
-  }
   const text = ROW_DESCRIPTIONS[key];
   return key === 'colour' && penColor === 0 ? text + ' ' + BLACK_COLOUR_NOTE : text;
 }
 
 /**
  * Which described rows the guides screen shows, top to bottom. `hasPanels` is true when the lasso held a drawn frame (then
- * "Stop at" is hidden); `isNote` is false for a PDF, which has no layer row and no template lines, so no "Stop at"
+ * "Panel edges" is hidden); `isNote` is false for a PDF, which has no layer row and no template lines, so no "Panel edges"
  * either. `noLayers` is true for a note the plugin cannot draw in: no settings rows show at all.
  */
 export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean; isNote: boolean; noLayers?: boolean}): RowKey[] {

@@ -76,7 +76,7 @@ const LINES_PICTURES = {
 };
 /** Where the vanishing point sits, as a fraction of the page: centred, a little above the middle. */
 const VP_FRACTION = {x: 0.5, y: 0.4};
-/** The last "Stop at" choice (a layer by name), kept for as long as the plugin runs (the screen is rebuilt on each button press). */
+/** The last "Panel edges" choice (a layer by name), kept for as long as the plugin runs (the screen is rebuilt on each button press). */
 let stopAtMemory: StopAt | null = null;
 /** The last "Vertical lines" choice, kept the same way. */
 let verticalsMemory = true;
@@ -161,7 +161,7 @@ function Toggle({on, onPress}: {on: boolean; onPress: () => void}): React.JSX.El
 }
 
 function App(): React.JSX.Element {
-  const [subPage, setSubPage] = useState<'main' | 'layer'>('main');
+  const [subPage, setSubPage] = useState<'main' | 'layer' | 'edges'>('main');
   const [mode, setMode] = useState<'draw' | 'guides'>('draw');
   const [page, setPage] = useState<PageInfo | null>(null);
   const [count, setCount] = useState(LINE_COUNT_DEFAULT);
@@ -179,7 +179,7 @@ function App(): React.JSX.Element {
   const [message, setMessage] = useState<string>('');
   const [marks, setMarks] = useState<MarksResult | null>(null);
   const [lasso, setLasso] = useState<MarkShape[]>([]);
-  /** What was picked on the "Stop at" row (or remembered from last time); the row shows it only if this page offers it. */
+  /** What was picked on the "Panel edges" sub-page (or remembered from last time); the row shows it only if this page offers it. */
   const [stopAtPick, setStopAtPick] = useState<StopAt | null>(stopAtMemory);
   const setStopAt = (v: StopAt) => {
     stopAtMemory = v;
@@ -291,7 +291,7 @@ function App(): React.JSX.Element {
   const isNote = page ? isNoteFile(page.filePath) : true;
   const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
   const layerVerdict = layersVerdict(layers, isNote);
-  /** "Stop at": the template, each layer except the one the guides go on, and "Don't stop". */
+  /** "Panel edges": each layer except the one the guides go on (top first), "Template only" and "None". */
   const stopChoices = useMemo(
     () => stopAtChoices(layers ?? [], layerTarget?.exists ? layerTarget.layerId : null),
     [layers, layerTarget?.exists, layerTarget?.layerId],
@@ -490,6 +490,8 @@ function App(): React.JSX.Element {
   const settingsShown = !!input && !noLayers;
   const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : (layerTarget?.name ?? '');
   const onLayerPage = mode === 'guides' && subPage === 'layer';
+  const onEdgesPage = mode === 'guides' && subPage === 'edges';
+  const edgesValue = stopChoices.find(c => sameStopAt(c.value, stopAt))?.label ?? '';
 
   /** The pinned bottom of the screen: a message from the last draw, then the full-width black button. */
   const footer = (label: string, enabled: boolean, onPress: () => void) => (
@@ -502,13 +504,28 @@ function App(): React.JSX.Element {
   );
 
   const title =
-    mode === 'guides' ? (onLayerPage ? 'Layer' : 'Perspective guides') : 'One-point perspective';
+    mode === 'guides' ? (onLayerPage ? 'Layer' : onEdgesPage ? 'Panel edges' : 'Perspective guides') : 'One-point perspective';
 
   return (
     <View style={styles.container}>
-      <TitleBar title={title} onBack={onLayerPage ? () => setSubPage('main') : undefined} />
+      <TitleBar title={title} onBack={onLayerPage || onEdgesPage ? () => setSubPage('main') : undefined} />
 
-      {mode === 'guides' && onLayerPage ? (
+      {mode === 'guides' && onEdgesPage ? (
+        <ScrollView style={styles.scroll}>
+          {stopChoices.map((c, i) => (
+            <SettingRow
+              key={i}
+              name={c.label}
+              bold
+              onPress={() => {
+                setStopAt(c.value);
+                setSubPage('main');
+              }}>
+              {sameStopAt(c.value, stopAt) && <Tick />}
+            </SettingRow>
+          ))}
+        </ScrollView>
+      ) : mode === 'guides' && onLayerPage ? (
         <ScrollView style={styles.scroll}>
           {layersTopFirst(layers ?? []).map(l => (
             <SettingRow
@@ -603,10 +620,12 @@ function App(): React.JSX.Element {
               showRow('stopAt') &&
               described(
                 'stopAt',
-                'Stop at',
+                'Panel edges',
                 <View style={styles.controls}>
-                  {stopChoices.map((c, i) => choiceButton(String(i), c.label, sameStopAt(c.value, stopAt), () => setStopAt(c.value)))}
+                  <Text style={styles.value}>{edgesValue}</Text>
+                  <Text style={styles.chevron}>›</Text>
                 </View>,
+                () => setSubPage('edges'),
               )}
 
             {input &&
