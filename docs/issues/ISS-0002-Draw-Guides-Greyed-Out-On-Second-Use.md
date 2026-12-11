@@ -2,7 +2,7 @@
 type: "[[issue]]"
 id: ISS-0002
 title: "The plugin's button is greyed out the second time, until another menu is opened"
-status: fixed
+status: open
 phase:
 owner: user:edwin
 created: 2026-12-11
@@ -42,6 +42,7 @@ The button stays greyed out until another menu is opened.
 - Edwin, 2026-12-11: the device already removes the lasso when the plugin's screen closes.
 
 ## Next Actions
+- [ ] Reopened 2026-12-11. Edwin, on 1.0.15: "the perspective guides button is disabled again." The log shows the same `setLassoBoxState(2)` answer as 1.0.10 (code 904), 1.9 s after the insert ended. So neither that call nor the pause before closing fixed it; 1.0.10 working was chance. Next: a screenshot over USB with the lasso menu open while the button is grey. Also find out whether the new lasso caught strokes other than the marks, such as sketch lines or guides: the button is registered for selections of straight lines and shapes only (`editDataTypes: [5]`).
 - [x] Find out which menu shows it. Edwin, 2026-12-11, on 1.0.8: "draw guides in the lasso menu (i was not able to enable it this time by going to the layers button, I had to open the plugins section instead)". Whether 1.0.0 did the same is not known.
 - [x] Fix under [[TASK-0045-Draw-Guides-Button-Stays-Enabled]]. After a draw the plugin calls `PluginCommAPI.setLassoBoxState(2)` before `closePluginView` (build 1.0.10).
 - [x] Try re-enabling the button (1.0.9, did not help), then clearing the lasso before closing (1.0.10, fixed it).
