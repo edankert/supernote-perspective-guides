@@ -7,6 +7,7 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
 import {BUTTON_GUIDES} from './src/buttons';
+import {probePageStrokes} from './src/probe'; // TEMPORARY probe (TASK-0040)
 import {curvedGuides, fanWithHorizon, guideLines, paintCurves, paintGuides, type CurvedLines, type GuideLines, type TwoPointsChoice} from './src/guides';
 import {readMarks, type MarksResult} from './src/marks';
 import {onePointFan, pageRect, type Rect} from './src/perspective';
@@ -234,6 +235,8 @@ function App(): React.JSX.Element {
             (e: Error) => setMessage(e.message),
           );
         } else {
+          // TEMPORARY probe (TASK-0040): remove afterwards.
+          probePageStrokes().then(m => setMessage(m), (e: Error) => setMessage('Probe failed: ' + e.message));
           setMode('draw');
           setLayers(null);
           // Read the layers at once, so a note without layers (a real-time recognition note) greys out "Draw fan".
