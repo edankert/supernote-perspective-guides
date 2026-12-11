@@ -24,12 +24,13 @@ A draw of guides inside a panel took 35 s on Edwin's page with build 1.0.5, agai
 ## Definition of Done
 - [x] A draw that finds the panel from a layer asks the device for the page's strokes once, not twice. The list it read to find the panel is the list it uses to remove the old guides in that panel.
 - [x] The device log shows the time of every step of a draw, including working out the panel's shape and cutting the guides, under the prefix PGTIME.
-- [ ] `npm test`, `tsc` and eslint pass; build 1.0.7 is installed and Edwin's next draw is timed from the log.
+- [x] `npm test`, `tsc` and eslint pass; build 1.0.7 is installed and Edwin's next draw is timed from the log. Done: 264 tests passed, and the 1.0.7 log is in the Notes (21.3 s after the template, no second getElements).
+- [ ] Build 1.0.8, where each stroke paints only near its path: Edwin's next draw shows "panel: apply strokes" well under the 2.4 s of 1.0.7.
 
 ## Steps
 - [x] `prepareTemplateRegion` hands back the stroke list it read; `drawSegments` takes it and skips its own `getElements` call when it has one.
 - [x] Time the panel shape (strokes applied, flood fill) and the guide cutting in the log.
-- [ ] Build, install, read the log after Edwin draws.
+- [x] Build, install, read the log after Edwin draws (1.0.7, 2026-12-11).
 
 ## Notes
 The log from 1.0.6 (Edwin's test page, second draw, template already read), in order:
