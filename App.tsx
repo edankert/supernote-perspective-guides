@@ -52,7 +52,7 @@ import {
   resolveStopAt,
   sameStopAt,
   stopAtChoices,
-  progressText,
+  progressBar,
 } from './src/plan';
 import {
   PEN_COLOR,
@@ -516,11 +516,16 @@ function App(): React.JSX.Element {
   const onEdgesPage = mode === 'guides' && subPage === 'edges';
   const edgesValue = stopChoices.find(c => sameStopAt(c.value, stopAt))?.label ?? '';
 
-  /** The pinned bottom of the screen: a message from the last draw, then the full-width black button. */
+  /** The pinned bottom of the screen: while drawing, the progress bar with the step's name to its right; otherwise a message from the last draw. Then the full-width black button. */
   const footer = (label: string, enabled: boolean, onPress: () => void) => (
     <View style={styles.footer}>
-      {busy && step ? (
-        <Text style={styles.footerMessage}>{progressText(step.label, step.fraction, (Date.now() - step.since) / 1000, step.expected)}</Text>
+      {busy ? (
+        <View style={styles.progressRow}>
+          <Text style={styles.progressBar}>{step ? progressBar(step.fraction, (Date.now() - step.since) / 1000, step.expected) : progressBar(0, 0)}</Text>
+          <Text style={styles.progressLabel} numberOfLines={1}>
+            {step ? step.label : message}
+          </Text>
+        </View>
       ) : (
         message !== '' && <Text style={styles.footerMessage}>{message}</Text>
       )}
@@ -733,6 +738,9 @@ const styles = StyleSheet.create({
   choiceOnText: {color: '#ffffff'},
   footer: {paddingHorizontal: 28, paddingTop: 12, paddingBottom: 28, backgroundColor: '#ffffff'},
   footerMessage: {fontSize: 20, color: '#000000', marginBottom: 12},
+  progressRow: {flexDirection: 'row', alignItems: 'center', marginBottom: 12},
+  progressBar: {fontSize: 22, color: '#000000', marginRight: 16},
+  progressLabel: {flex: 1, fontSize: 20, color: '#000000'},
   drawButton: {backgroundColor: '#000000', paddingVertical: 24, alignItems: 'center'},
   drawButtonText: {fontSize: 26, color: '#ffffff'},
   disabled: {opacity: 0.4},

@@ -540,16 +540,14 @@ export function cutGuides(segments: Segment[], points: Point[], region: CellGrid
 export const PROGRESS_BLOCKS = 10;
 
 /**
- * The line above the Draw button while a draw runs (TASK-0046): the step's name, then a bar of blocks (■ filled,
- * □ empty). The bar shows the share done when the plugin can see it (reading the template). For a device call, whose
- * progress the plugin cannot see, it fills with the time spent against how long the step usually takes, and stops one
- * block short of full until the step ends, so a slow call never looks finished. Edwin, 2026-12-11: "you can just use
- * blocks or dots to indicate progress", then, of dots for some steps and blocks for others: "That looks a little
- * weird ... also the dots don't really show well".
+ * The progress bar of a draw step: `PROGRESS_BLOCKS` blocks, ■ filled and □ empty. The screen shows it at the left
+ * edge of the line above the Draw button, with the step's name to its right (TASK-0046). `fraction` (0 to 1) is
+ * known progress, as for the template decode. Without it the bar fills with `seconds` against how long the step
+ * usually takes (`expectedSeconds`), and stops one block short until the step ends. Edwin, 2026-12-11, asked for the
+ * blocks "visible from the start" at one edge, with the status next to them.
  */
-export function progressText(label: string, fraction: number | undefined, seconds: number, expectedSeconds: number = 5): string {
-  const share =
-    fraction !== undefined ? fraction : Math.min((PROGRESS_BLOCKS - 1) / PROGRESS_BLOCKS, Math.max(0, seconds) / Math.max(0.1, expectedSeconds));
+export function progressBar(fraction: number | undefined, seconds: number, expectedSeconds: number = 5): string {
+  const share = fraction !== undefined ? fraction : Math.min((PROGRESS_BLOCKS - 1) / PROGRESS_BLOCKS, Math.max(0, seconds) / Math.max(0.1, expectedSeconds));
   const filled = Math.max(0, Math.min(PROGRESS_BLOCKS, Math.floor(share * PROGRESS_BLOCKS)));
-  return label + '  ' + '■'.repeat(filled) + '□'.repeat(PROGRESS_BLOCKS - filled);
+  return '■'.repeat(filled) + '□'.repeat(PROGRESS_BLOCKS - filled);
 }

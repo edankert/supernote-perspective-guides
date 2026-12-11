@@ -1,19 +1,19 @@
-import {PROGRESS_BLOCKS, progressText} from '../src/plan';
+import {PROGRESS_BLOCKS, progressBar} from '../src/plan';
 import {CELL, inkMapFromRaw, inkMapRows} from '../src/pixels';
 import {Inflate, deflate, inflate} from 'pako';
 
-describe('progressText (TASK-0046)', () => {
+describe('progressBar (TASK-0046)', () => {
   it('shows a bar of blocks when the share done is known', () => {
-    expect(progressText('Reading the template', 0, 3)).toBe('Reading the template  □□□□□□□□□□');
-    expect(progressText('Reading the template', 0.42, 3)).toBe('Reading the template  ■■■■□□□□□□');
-    expect(progressText('Reading the template', 1, 3)).toBe('Reading the template  ' + '■'.repeat(PROGRESS_BLOCKS));
-    expect(progressText('x', 1.5, 0)).toBe('x  ' + '■'.repeat(PROGRESS_BLOCKS));
+    expect(progressBar(0, 3)).toBe('□□□□□□□□□□');
+    expect(progressBar(0.42, 3)).toBe('■■■■□□□□□□');
+    expect(progressBar(1, 3)).toBe('■'.repeat(PROGRESS_BLOCKS));
+    expect(progressBar(1.5, 0)).toBe('■'.repeat(PROGRESS_BLOCKS));
   });
   it('fills by time against the usual length of a step when the share is unknown, stopping one block short', () => {
-    expect(progressText('Drawing 47 guides', undefined, 0, 8)).toBe('Drawing 47 guides  □□□□□□□□□□');
-    expect(progressText('Drawing 47 guides', undefined, 4, 8)).toBe('Drawing 47 guides  ■■■■■□□□□□');
-    expect(progressText('Drawing 47 guides', undefined, 30, 8)).toBe('Drawing 47 guides  ■■■■■■■■■□');
-    expect(progressText('Saving the note', undefined, 2.5)).toBe('Saving the note  ■■■■■□□□□□');
+    expect(progressBar(undefined, 0, 8)).toBe('□□□□□□□□□□');
+    expect(progressBar(undefined, 4, 8)).toBe('■■■■■□□□□□');
+    expect(progressBar(undefined, 30, 8)).toBe('■■■■■■■■■□');
+    expect(progressBar(undefined, 2.5)).toBe('■■■■■□□□□□');
   });
 });
 
