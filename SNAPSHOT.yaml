@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0006"
-  task: "TASK-0043"
+  task: "TASK-0041"
   issue: ""
   release: "REL-0001"
 
@@ -123,11 +123,11 @@ items:
   tasks:
     TASK-0043:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0043-Stop-At-Chooses-A-Layer.md
-      status: doing
+      status: done
       parent: FEAT-0006
     TASK-0040:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0040-Panel-Edges-From-The-Page.md
-      status: doing
+      status: done
       parent: FEAT-0006
     TASK-0041:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0041-Run-Drawn-Panels-On-Device.md
@@ -353,7 +353,7 @@ items:
     TST-0007:
       file: "docs/tests/acceptance/TST-0007-Drawn-Panels-On-Device.md"
       title: "Guides fill panels drawn on the page, on a Supernote"
-      status: draft
+      status: active
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
@@ -385,7 +385,7 @@ metrics:
     phases_total: 0
     phases_done: 0
     tasks_total: 43
-    tasks_done: 19
+    tasks_done: 21
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

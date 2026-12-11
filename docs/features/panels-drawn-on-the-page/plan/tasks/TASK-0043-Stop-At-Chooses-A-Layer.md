@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0043
 title: "Stop at chooses where panel lines come from: the template, or one layer"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-11
@@ -29,7 +29,7 @@ tests: ["[[TST-0001-Geometry-Unit-Tests]]", "[[TST-0007-Drawn-Panels-On-Device]]
 - [x] README and TST-0007 describe the new choices.
 - [x] `npm test` (8 suites, 264 tests, all pass), `npx tsc --noEmit` and eslint pass; 1.0.4 is built and installed.
 - [x] The row is named "Panel edges" and shows the current choice with a ›. Tapping it opens a "Panel edges" sub-page (‹ back, ticked choice, same components as the "Layer" sub-page) listing the layers top first, then "Template only", then "None". The description is back under the row (`ROW_DESCRIPTIONS.stopAt`). Evidence: `stopAtChoices` order and labels in `__tests__/plan.test.ts` ("Panel edges choices"); `subPage === 'edges'` in `App.tsx`. Built as 1.0.5 (md5 807a159f998b238db81338cef43c56f1, matches /sdcard/MyStyle/PerspectiveGuides.snplg; npm test 264 passed, tsc and eslint clean).
-- [ ] Edwin sees the row on the device and the guides stop at Main Layer lines only.
+- [x] Edwin sees the row on the device and the guides stop at Main Layer lines only. Evidence (Edwin, 2026-12-11, build 1.0.5, screenshot over USB): the "Panel edges" page lists Sketch above Main Layer as his Layers panel does, a straight line on Sketch did not stop the guides ("the order is correct, sketch lines are ignored"), and Main Layer dividers and white paint shaped the panels. See [[TST-0007-Drawn-Panels-On-Device]] Evidence.
 
 ## Steps
 - [x] Pure choice functions and the layer filter, with tests.
@@ -39,6 +39,8 @@ tests: ["[[TST-0001-Geometry-Unit-Tests]]", "[[TST-0007-Drawn-Panels-On-Device]]
 - [x] Build 1.0.4 and install. Evidence: built as 1.0.4 (commit 315fbc3); /sdcard/MyStyle/PerspectiveGuides.snplg md5 7db517c8b8965994d89da82fa107b8b8 matches the local build (checked 2026-12-11).
 
 ## Notes
+Device check done (2026-12-11, build 1.0.5): the layer order matches Edwin's Layers panel, so `layersTopFirst` stays as it is.
+
 Change 2026-12-11 (build 1.0.5), after Edwin: "Add text again under the Stop at option. And make sure the layers are defined in the right order, also having a layer selection tool here makes most sense? (I am not sure about the term Stop at ...)". The row is renamed "Panel edges", works like the "Layer" row, and lists layers top first, then "Template only", then "None" ("Don't stop" is now "None"). The first, fourth and fifth boxes above describe 1.0.4 ("Stop at", "Template", "Don't stop", no description) and are superseded by this change. Layer order is not confirmed: `layersTopFirst` keeps the order `getLayers` returns (TASK-0032 saw "Guides" before "Main Layer", like the panel, on one note only). Edwin should compare the sub-page with his Layers panel; Sketch should be listed above Main Layer if it is above it in the panel. If upside down, reverse `layersTopFirst`.
 
 Edwin adds panel lines (straight lines) and white-pen cover-ups on the Main Layer over a comic template, and draws marks on other layers. So "Stop at" is now the choice of which layer the panel lines are read from. On the device the Main Layer's elements had layerNum 0; `getLayers` gives {name, layerId}; the order of that list is not certain.

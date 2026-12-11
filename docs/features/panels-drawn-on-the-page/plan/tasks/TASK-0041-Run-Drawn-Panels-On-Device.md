@@ -20,14 +20,14 @@ tests: ["[[TST-0007-Drawn-Panels-On-Device]]"]
 # Run drawn panels on Edwin's comic page on the device
 
 ## Definition of Done
-- [ ] A build with [[TASK-0040-Panel-Edges-From-The-Page]] is made with `npm run build:plugin` and installed with `npm run install:device`. Edwin is told the new version.
-- [ ] [[TST-0007-Drawn-Panels-On-Device]] is run with Edwin on his comic page, on the 4-horizontal-panels template: a split panel, a merged panel, and drawing again in one half of a split panel. Each step's outcome is in the check's Evidence, with screenshots taken over USB where useful.
+- [x] A build with [[TASK-0040-Panel-Edges-From-The-Page]] is made with `npm run build:plugin` and installed with `npm run install:device`. Edwin is told the new version. Done: 1.0.5, md5 807a159f998b238db81338cef43c56f1.
+- [ ] [[TST-0007-Drawn-Panels-On-Device]] is run with Edwin on his comic page, on the 4-horizontal-panels template: a split panel, a merged panel, and drawing again in one half of a split panel. Each step's outcome is in the check's Evidence, with screenshots taken over USB where useful. Partly done on 1.0.5 (split box, joined box, Sketch layer ignored are in the Evidence); still to run: drawing again in one half of a split panel, and steps 2, 3, 6, 7 and 8.
 - [ ] What the device shows for feature open questions 1 and 2 (a closed shape of straight lines that traps the marks, a gap in a divider) is written on [[FEAT-0006-Panels-Drawn-On-The-Page]] for Edwin to decide on.
 - [ ] The draw time with "Template lines" on a busy page is recorded, for [[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]].
 
 ## Steps
-- [ ] Build, install, and tell Edwin the version.
-- [ ] Run TST-0007 steps 1 to 7 with Edwin.
+- [x] Build, install, and tell Edwin the version.
+- [ ] Run the rest of TST-0007 with Edwin: first "draw again in one half; only that half's guides change" (step 3), then steps 2, 6, 7 and 8. Steps 1, 4 and 5 are covered in part on 1.0.5.
 - [ ] Record results; file a task for anything that fails.
 
 ## Notes
@@ -37,5 +37,6 @@ First device runs (2026-12-11), on Edwin's test page (Probe.note page 4):
 - With 1.0.1, guides in the joined bottom panel stopped part-way down, at the template lines under the white paint. Run on the saved page strokes, 1.0.1's one-cell rule left 131 wall cells in the white band and 1.0.2's width rule left none. With 1.0.2 (screenshot over USB) the guides cross the painted-out line.
 - With 1.0.1 and 1.0.2, the horizon was drawn on one side of a vanishing point only: from the panel edge to the "+" mark's bar. The bars of Edwin's "+" marks became panel edges, because the exact match (`lineKey`) between the lassoed marks and the page's elements missed them. 1.0.3 matches a mark within 4 px either way (`isMarkLine`).
 - Edwin, 2026-12-11: "I accidentally did not change the Stop at option and left it at template layer for the first one, the sub-section on the left but this did stop at the lines drawn on the Main Layer, I didn't expect this." The choices are renamed in 1.0.3: "Template lines" is now "Panel lines" and "All layers below" is now "All lines", with the description and the README saying that panel lines include the straight lines drawn on the page.
+- 1.0.5 run (Edwin, 2026-12-11, screenshot over USB): left half of the split middle box and the joined bottom panel fill as expected, and the Sketch layer is ignored. The step-by-step account is in TST-0007 Evidence.
 - 1.0.3 (md5 64f696c9f9cb0fb762a0ac96d173555d) is in MyStyle. Next: Edwin installs it and draws again.
 - Edwin, 2026-12-11: "I don't understand the Stop at option now anymore ... I think we really want to set the layer here." TASK-0043 replaces the choices with a layer choice (build 1.0.4); TST-0007 is rewritten for it. Run TST-0007 on 1.0.4, not 1.0.3.

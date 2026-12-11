@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0007
 title: "Guides fill panels drawn on the page, on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-11
 updated: 2026-12-11
@@ -12,6 +12,8 @@ level: acceptance
 entrypoint: "Draw guides lasso button"
 command: ""
 last_verified: ""
+mark: incomplete
+verdict_date: 2026-12-11
 covers: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]"]
 issues: []
 tasks: ["[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]"]
@@ -66,4 +68,10 @@ The plugin `PerspectiveGuides.snplg` with [[TASK-0040-Panel-Edges-From-The-Page]
 - Saving the page as a template: [[TASK-0042-Probe-Saving-The-Page-As-A-Template]] is a probe with no check.
 
 ## Evidence (fill after running)
-- Not run yet.
+- Build 1.0.5 (md5 807a159f998b238db81338cef43c56f1), run by Edwin on 2026-12-11 on his test page (Probe.note page 4, the 4-panel comic template, not the exact setup in Setup), with a screenshot over USB. Layers were chosen on the "Panel edges" page, Main Layer.
+- Covers step 1 and step 4 in part: in the left half of the middle box, split by two straight dividers on the Main Layer, the guides stay inside the half and the horizon runs the full half width through the "+" mark. Not checked on this run: that the report names the panel, and the drawn marks being two Xs.
+- Covers step 4 and step 5 in part: the bottom two boxes are joined by a wide white freehand stroke on the Main Layer. The guides cross the painted-out line, stay inside the joined panel, and the horizon runs edge to edge through both "+" marks.
+- Covers step 5 in part: the "Panel edges" page lists Sketch above Main Layer, the order of Edwin's Layers panel, and a straight line on the Sketch layer did not stop the guides. Edwin: "the order is correct, sketch lines are ignored".
+- Also seen: the top box's guides cover the whole page, because Edwin's white test cut opens that box's border. This is the expected result of a cut through the border, not a step of this check.
+- Not run: step 2 (right half draws its own guides, the left half's stay), step 3 (draw again in one half; only that half's guides change), step 6 (closed freehand loop), step 7, step 8 ("Template only" and the report wording), and the "Panel edges" row text and description under the row. Earlier runs on 1.0.1 to 1.0.4 are in [[TASK-0041-Run-Drawn-Panels-On-Device]] Notes and do not count as a pass of these steps.
+- Result: partial. The check has not passed as a whole: `mark: incomplete` records the partial run, and it rests at `active` like the other acceptance checks. It becomes `mark: done` once the steps not run are seen.

@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0040
 title: "Find the panel from the page as it looks: template ink, plus dark lines, minus white"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-11
@@ -67,6 +67,8 @@ Straight lines only (2026-12-11): Edwin corrected the earlier answer: "Sorry, th
 Handoff (2026-12-11, probe build): Edwin drew a test page on the 4-panel comic template (Main Layer): a split middle box with a doubled divider and a white line across its gutter, a white straight line across the line under the top box, and a wide white freehand stroke painting out the line between the two bottom boxes. A temporary probe (`src/probe.ts`, called when the toolbar "Perspective" screen opens, marked TEMPORARY in `App.tsx`) logs every element's numInPage, layer, pen colour, pen width and points to logcat with the prefix PGPROBE, and writes probe-template.png and probe-page.png into the plugin's folder. Built as 1.0.1 (md5 b1c0aaa251e3891090b5ade78b274573) and pushed to MyStyle; logcat was cleared. Next: Edwin installs 1.0.1 and taps "Perspective" on the test page; the agent reads `adb logcat -d | rg PGPROBE`, pulls the two pictures from the plugin folder, checks drawing order and pen widths in pixels, sets the grow constants, removes the probe, rebuilds and runs TST-0007.
 
 Outcome of the probe (2026-12-11): Edwin's page strokes are saved as `__tests__/fixtures/comic-page-strokes.json`, and `__tests__/comic-page.test.ts` runs the panel finder on them with the 4-panel template rebuilt from the page picture (boxes x 157 to 1834, 8 px lines, 30 px apart). Without Edwin's two test cuts (numInPage 294 and 296, white straight lines through panel borders) it finds the top box, the left and right halves of the middle box (the white cleaning in the gutter does not break through either divider), and the bottom two boxes as one panel. With the test cuts, the top box opens onto the page margin, as drawn. The one-cell rule and three width-based rules all gave the same panels on this page; the width-based rule was kept because it also clears a template line under a wide white line laid along it. npm test 258 passed, tsc and eslint clean.
+
+Closed 2026-12-11 on the 1.0.5 device run (split box, joined box; see [[TST-0007-Drawn-Panels-On-Device]] Evidence, mark incomplete). "Drawing again replaces guides only in one half" is covered by unit tests only; the device step is still open in [[TASK-0041-Run-Drawn-Panels-On-Device]].
 
 Handoff (2026-12-11, build 1.0.2): every box here is ticked, but this task stays doing until [[TST-0007-Drawn-Panels-On-Device]] is settled (the validator requires it). 1.0.2 (md5 f7fbf91916146d25512e3c79efaed3ff, no probe) is in MyStyle. Next: Edwin installs 1.0.2 and runs TST-0007 on a comic page ([[TASK-0041-Run-Drawn-Panels-On-Device]]); then this task and TASK-0041 close together.
 
