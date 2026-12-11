@@ -65,7 +65,7 @@ focus:
   feature: ""
   task: ""
   issue: ""
-  release: "REL-0002"
+  release: ""
 
 # Canonical state for tracked items (empty for a fresh template).
 items:
@@ -399,7 +399,7 @@ items:
     REL-0002:
       file: "docs/releases/REL-0002-v1.1.0.md"
       title: "Perspective Guides 1.1.0"
-      status: draft
+      status: released
       version: "1.1.0"
       tag: "v1.1.0"
       features: ["FEAT-0006", "FEAT-0004"]
