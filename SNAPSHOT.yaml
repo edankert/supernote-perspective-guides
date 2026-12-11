@@ -115,7 +115,7 @@ items:
     FEAT-0006:
       file: "docs/features/panels-drawn-on-the-page/FEAT-0006-Panels-Drawn-On-The-Page.md"
       title: "Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it"
-      status: planned
+      status: doing
       owner: "user:edwin"
       tasks: ["TASK-0040", "TASK-0041", "TASK-0042"]
       tests: ["TST-0007", "TST-0001"]
@@ -123,7 +123,7 @@ items:
   tasks:
     TASK-0040:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0040-Panel-Edges-From-The-Page.md
-      status: backlog
+      status: doing
       parent: FEAT-0006
     TASK-0041:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0041-Run-Drawn-Panels-On-Device.md

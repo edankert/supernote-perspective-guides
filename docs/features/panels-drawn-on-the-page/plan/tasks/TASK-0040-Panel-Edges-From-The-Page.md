@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0040
 title: "Find the panel from the page as it looks: template ink, plus dark lines, minus white"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-11
@@ -59,3 +59,5 @@ Still open: the pen-width probe and the `numInPage` order check, both on the dev
 - **Order rule changed (2026-12-11, Edwin's workflow).** The first plan let white clear template ink only. Edwin trims a divider that overshoots a template line by drawing white over the overshoot, so white must also clear an earlier dark stroke. Strokes are therefore applied in `numInPage` order after the template. The rule rests on `numInPage` following drawing order, which is not verified: no device was connected when this was built. The probe: on a new note page made for it (not one of Edwin's notes), draw a dark line, then a white stroke over part of it, and read both elements' `numInPage` with `getElements`. The white stroke's number should be the higher. If it is not, switch to the first rule (white clears template ink only; a dark stroke stays a wall) by making `applyPageStrokes` clear only cells that are in the template. The fallback widening of white strokes by one cell is in place, because pen width is also unmeasured.
 - **Labels kept.** "Template lines" and "All layers below" still fit as short names: the row description now says that the edges are the template's lines plus the dark lines drawn, minus white covers. Renaming them would also change the wording in TST-0003 to TST-0007, for little gain.
 - **Device steps left for Edwin** (the Steps box "Probe pen width" and the first Definition-of-Done box are unticked): (1) the `numInPage` order probe above; (2) the pen-width probe: on the same new page draw one white and one dark stroke of known `penWidth`, read them with `getElements`, and compare with a page picture to find their width in pixels; then change `WHITE_GROW_CELLS` and `DARK_GROW_CELLS` if one cell is wrong; (3) [[TST-0007-Drawn-Panels-On-Device]] after `npm run build:plugin` and `npm run install:device`.
+
+Handoff (2026-12-11): the code and unit tests are in (411db80; npm test 250 passed). No Supernote was connected, so nothing was built or installed and the version is unchanged. Next, once Edwin connects the device: on a new note page, Edwin draws a dark line and then a white stroke over part of it; the agent reads both with getElements to check that numInPage follows drawing order and to measure pen widths in pixels against a page picture, adjusts DARK_GROW_CELLS and WHITE_GROW_CELLS if needed, builds with npm run build:plugin, installs, and runs TST-0007 with Edwin on a comic page. Edwin's words on the panel lines: "I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines."
