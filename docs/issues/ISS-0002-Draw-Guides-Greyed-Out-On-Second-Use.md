@@ -2,18 +2,18 @@
 type: "[[issue]]"
 id: ISS-0002
 title: "The plugin's button is greyed out the second time, until another menu is opened"
-status: triage
+status: open
 phase:
 owner: user:edwin
 created: 2026-12-11
 updated: 2026-12-11
 source: ["Edwin, 2026-12-11, on 1.0.7"]
 reported_by: "user:edwin"
-question: "Which menu shows the greyed-out button: the lasso menu's 'Draw guides', or the toolbar's Plugins menu ('Perspective')? Did it also happen on 1.0.0? Recommendation: once that is known, try clearing the lasso (setLassoBoxState(2)) before the screen closes, or re-enabling the button with setButtonState."
+question: ""
 severity: medium
 component: "index.js, App.tsx (closing the screen after a draw)"
 parent: ""
-related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[TASK-0044-One-Page-Read-Per-Draw]]"]
+related: ["[[TASK-0045-Draw-Guides-Button-Stays-Enabled]]", "[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[TASK-0044-One-Page-Read-Per-Draw]]"]
 tests: []
 ---
 
@@ -41,5 +41,6 @@ The button stays greyed out until another menu is opened.
 - The plugin library has `PluginManager.setButtonState(id, enabled)` and `getButtonState(id)`, so the device keeps an enabled state for each plugin button. `PluginCommAPI.setLassoBoxState(2)` removes the lasso completely. The plugin calls neither. After a draw it calls `closePluginView` with the lasso still on the page.
 
 ## Next Actions
-- [ ] Ask Edwin which menu shows it, and whether 1.0.0 did the same.
+- [x] Ask Edwin which menu shows it. Edwin, 2026-12-11, on 1.0.8: "draw guides in the lasso menu (i was not able to enable it this time by going to the layers button, I had to open the plugins section instead)". Whether 1.0.0 did the same is not known.
+- [ ] Fix under [[TASK-0045-Draw-Guides-Button-Stays-Enabled]].
 - [ ] Reproduce over USB with screenshots, then try clearing the lasso before closing, or re-enabling the button.

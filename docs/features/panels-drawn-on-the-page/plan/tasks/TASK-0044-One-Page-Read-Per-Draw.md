@@ -25,7 +25,7 @@ A draw of guides inside a panel took 35 s on Edwin's page with build 1.0.5, agai
 - [x] A draw that finds the panel from a layer asks the device for the page's strokes once, not twice. The list it read to find the panel is the list it uses to remove the old guides in that panel.
 - [x] The device log shows the time of every step of a draw, including working out the panel's shape and cutting the guides, under the prefix PGTIME.
 - [x] `npm test`, `tsc` and eslint pass; build 1.0.7 is installed and Edwin's next draw is timed from the log. Done: 264 tests passed, and the 1.0.7 log is in the Notes (21.3 s after the template, no second getElements).
-- [ ] Build 1.0.8, where each stroke paints only near its path: Edwin's next draw shows "panel: apply strokes" well under the 2.4 s of 1.0.7.
+- [x] Build 1.0.8, where each stroke paints only near its path: Edwin's next draw shows "panel: apply strokes" well under the 2.4 s of 1.0.7. Done: 133 ms and 125 ms on Edwin's two draws (2026-12-11).
 
 ## Steps
 - [x] `prepareTemplateRegion` hands back the stroke list it read; `drawSegments` takes it and skips its own `getElements` call when it has one.
@@ -57,3 +57,5 @@ Log from 1.0.7 (Edwin, 2026-12-11, first draw after the install, so the template
 1.0.8 (md5 in the commit): `applyPageStrokes` paints only the cells near each stroke's path. Before, it built and grew a whole-page grid for every stroke. A new test checks that the walls are identical to the old way, on Edwin's page and on edge cases. `npm test`: 266 passed. Speed on the Mac with Edwin's 11 strokes: 12.8 ms, against 23 ms before.
 
 Handoff (2026-12-11, 1.0.8 in MyStyle, md5 426b1fe3cc2065ed1a98f49369f6a6fd, logcat cleared): Next, Edwin installs 1.0.8 and draws twice. Read the PGTIME lines and check that "panel: apply strokes" is well under 2.4 s. Left to decide with Edwin: `insertElements` 8 s, `getElements` 6 s and `deleteElements` 3 s are device calls. Two calls are untried: `batchUpdatePageElements`, and `getElementNumList` with `getElement`. The template read (24 s) happens again whenever the plugin restarts; keeping the ink map in a file would save it. Edwin also reported a greyed-out button on the second use: [[ISS-0002-Draw-Guides-Greyed-Out-On-Second-Use]].
+
+Log from 1.0.8 (Edwin, 2026-12-11, two draws). Second draw, template already read: save 43 ms, getElements 6.3 s, stroke points 0.4 s, apply strokes 125 ms, flood fill 309 ms, cut guides 119 ms, deleteElements 2.9 s, insertElements 8.1 s. That is 18.8 s from start to end, against 27 s on 1.0.6. What is left is device calls: inserting, fetching and deleting.

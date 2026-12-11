@@ -3,6 +3,7 @@
  */
 import {inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
+import {BUTTON_GUIDES} from './buttons';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapFromPng, nearestEmptyCell, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
 import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, RECOGNITION_NOTE_ERROR_CODE, chooseGuidesLayer, guideElementsToRemove, isMarkLine, elementOnLayer, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
@@ -96,6 +97,23 @@ export async function timed<T>(label: string, run: () => Promise<T>): Promise<T>
   } finally {
     console.log('PGTIME ' + label + ' ' + (Date.now() - t) + ' ms');
   }
+}
+
+/**
+ * Closes the plugin's screen. Edwin found the lasso menu's "Draw guides" greyed out after a draw, until another menu was
+ * opened (ISS-0002). Before closing, this writes the button's enabled state to the device log (prefix PGBUTTON) and
+ * switches the button back on. A failure here never stops the screen closing.
+ */
+export async function closeScreen(): Promise<void> {
+  try {
+    const before = await PluginManager.getButtonState(BUTTON_GUIDES);
+    const set = await PluginManager.setButtonState(BUTTON_GUIDES, true);
+    const after = await PluginManager.getButtonState(BUTTON_GUIDES);
+    console.log('PGBUTTON before ' + String(before) + ' set ' + String(set) + ' after ' + String(after));
+  } catch (e) {
+    console.log('PGBUTTON failed ' + (e as Error).message);
+  }
+  await PluginManager.closePluginView();
 }
 
 export type TemplateTimings = {cached: boolean; generateMs: number; readMs: number; decodeMs: number; strokesMs: number | null; strokeCount: number | null};

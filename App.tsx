@@ -61,6 +61,7 @@ import {
   readLayers,
   prepareTemplateRegion,
   timed,
+  closeScreen,
   readLassoShapes,
   type DrawReport,
   type PageInfo,
@@ -96,7 +97,7 @@ function TitleBar({title, onBack}: {title: string; onBack?: () => void}): React.
       <Text style={styles.titleText} pointerEvents="none">
         {title}
       </Text>
-      <Pressable accessibilityLabel="Close" style={styles.barButton} onPress={() => PluginManager.closePluginView()}>
+      <Pressable accessibilityLabel="Close" style={styles.barButton} onPress={() => closeScreen()}>
         <Text style={styles.barIcon}>✕</Text>
       </Pressable>
       {onBack && (
@@ -210,6 +211,7 @@ function App(): React.JSX.Element {
   useEffect(() => {
     const sub = PluginManager.registerButtonListener({
       onButtonPress: (event: {id: number}) => {
+        PluginManager.getButtonState(BUTTON_GUIDES).then(s => console.log('PGBUTTON on press ' + event.id + ' state ' + String(s)), () => {});
         setSubPage('main');
         setMessage('');
         setMarks(null);
@@ -302,7 +304,7 @@ function App(): React.JSX.Element {
   /** A clean draw closes the screen; a failure or a note to read keeps it open with one plain sentence. */
   const finishDraw = (drawn: DrawReport) => {
     if (closesAfterDraw(drawn)) {
-      PluginManager.closePluginView();
+      closeScreen();
       return;
     }
     setMessage(drawFailure(drawn) ?? drawn.note);

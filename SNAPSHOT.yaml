@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 8
   REL: 1
-  TASK: 44
+  TASK: 45
   TST: 7
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0006"
-  task: "TASK-0044"
+  task: "TASK-0045"
   issue: ""
   release: "REL-0001"
 
@@ -117,10 +117,14 @@ items:
       title: "Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0040", "TASK-0041", "TASK-0042", "TASK-0043", "TASK-0044"]
+      tasks: ["TASK-0040", "TASK-0041", "TASK-0042", "TASK-0043", "TASK-0044", "TASK-0045"]
       tests: ["TST-0007", "TST-0001"]
       risks: ["RISK-0008", "RISK-0003"]
   tasks:
+    TASK-0045:
+      file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0045-Draw-Guides-Button-Stays-Enabled.md
+      status: doing
+      parent: FEAT-0006
     TASK-0044:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0044-One-Page-Read-Per-Draw.md
       status: doing
@@ -388,13 +392,13 @@ metrics:
     features_done: 1
     phases_total: 0
     phases_done: 0
-    tasks_total: 44
+    tasks_total: 45
     tasks_done: 21
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 1
-    issues_triage: 1
+    issues_open: 2
+    issues_triage: 0
     risks_open: 8
     releases_total: 1
     decisions_total: 0
