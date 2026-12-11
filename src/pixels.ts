@@ -293,13 +293,34 @@ export function rasterisePolylines(lines: Point[][], cols: number, rows: number,
 // ---- Strokes on the page: walls added, walls cleared ------------------------------------------------------------
 
 /** One stroke or straight line from the page: its points, whether it is white (colour 254), and its drawing order. */
-/** One stroke on the page. `straight` is true for a straight line (a geometry element), false for a freehand stroke. */
-export type PageStroke = {points: Point[]; white: boolean; order: number; straight: boolean};
+/**
+ * One stroke on the page. `straight` is true for a straight line (a geometry element), false for a freehand stroke.
+ * `widthPx` is the stroke's drawn width in page pixels, when known (from the element's `thickness`, see PEN_UNITS_PER_PX).
+ */
+export type PageStroke = {points: Point[]; white: boolean; order: number; straight: boolean; widthPx?: number};
 
-/** A white cover-up stroke is widened by this many cells each side: the pen width is not measured (FEAT-0006), so it must not leave a thin template line half showing. */
+/**
+ * An element's `thickness` divided by this gives its drawn width in page pixels. Measured on the device on 2026-12-11
+ * (TASK-0040): thickness 1200 drew 13 px, 2400 cut a 25 px gap; the template's lines were 8 px.
+ */
+export const PEN_UNITS_PER_PX = 96;
+
+/** A white stroke of unknown width is widened by this many cells each side. A stroke whose width is known covers half its width each side, rounded to whole cells. */
 export const WHITE_GROW_CELLS = 1;
-/** A dark stroke is widened by this many cells each side, so a divider that stops a cell short of a template line still closes the panel (FEAT-0006, open question 2, option a). */
+/**
+ * A dark stroke is widened by at least this many cells each side, so a divider that stops a cell short of a template line
+ * still closes the panel (FEAT-0006, open question 2, option a). A wider stroke covers half its width each side, rounded up.
+ */
 export const DARK_GROW_CELLS = 1;
+
+/** How many cells a stroke covers each side of its centre line. */
+export function strokeGrowCells(s: PageStroke, cell: number, grow: {dark: number; white: number}): number {
+  if (s.widthPx === undefined || !(s.widthPx > 0)) {
+    return s.white ? grow.white : grow.dark;
+  }
+  const half = s.widthPx / 2 / cell;
+  return s.white ? Math.round(half) : Math.max(grow.dark, Math.ceil(half));
+}
 
 /** The cells within `n` cells (a square) of any set cell. */
 export function growCells(cells: Uint8Array, cols: number, rows: number, n: number): Uint8Array {
@@ -344,7 +365,7 @@ export function applyPageStrokes(
   const ordered = strokes.map((s, i) => ({s, i})).sort((a, b) => a.s.order - b.s.order || a.i - b.i);
   for (const {s} of ordered) {
     const raw = rasterisePolylines([s.points], template.cols, template.rows, template.cell);
-    const cells = growCells(raw, template.cols, template.rows, s.white ? grow.white : grow.dark);
+    const cells = growCells(raw, template.cols, template.rows, strokeGrowCells(s, template.cell, grow));
     for (let i = 0; i < cells.length; i++) {
       if (cells[i] === 1) {
         if (s.white) {

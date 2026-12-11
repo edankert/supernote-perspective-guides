@@ -2,6 +2,7 @@
 import {
   CELL,
   applyPageStrokes,
+  strokeGrowCells,
   growCells,
   pointInRegion,
   type PageStroke,
@@ -405,6 +406,18 @@ describe('applyPageStrokes', () => {
     const g = boxPage();
     const {walls} = applyPageStrokes(g, [vline(30, 4, 35, false, 1), vline(30, 7, 32, true, 2, false)]);
     expect(panelFrom(walls, 20, 20)!.right).toBe(54 * CELL);
+  });
+
+  it('a stroke of known width covers half its width each side: white rounded, dark rounded up and at least one cell', () => {
+    const g = boxPage(true);
+    // A white line 25 px wide (thickness 2400) drawn 8 px beside the template line still clears it; one 4 px wide does not.
+    const beside = (widthPx: number): PageStroke => ({...vline(30, 10, 28, true, 1), points: [{x: 30 * CELL + 10, y: 10 * CELL}, {x: 30 * CELL + 10, y: 28 * CELL}], widthPx});
+    expect(panelFrom(applyPageStrokes(g, [beside(25)]).walls, 20, 20)!.right).toBe(54 * CELL);
+    expect(panelFrom(applyPageStrokes(g, [beside(4)]).walls, 20, 20)!.right).toBe(30 * CELL);
+    expect(strokeGrowCells({...vline(1, 1, 2, false, 1), widthPx: 13}, CELL, {dark: 1, white: 1})).toBe(2);
+    expect(strokeGrowCells({...vline(1, 1, 2, false, 1), widthPx: 2}, CELL, {dark: 1, white: 1})).toBe(1);
+    expect(strokeGrowCells({...vline(1, 1, 2, true, 1), widthPx: 25}, CELL, {dark: 1, white: 1})).toBe(3);
+    expect(strokeGrowCells(vline(1, 1, 2, true, 1), CELL, {dark: 1, white: 1})).toBe(1);
   });
 
   it('does not change the template grid it is given', () => {

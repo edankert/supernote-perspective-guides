@@ -4,7 +4,7 @@
 import {inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
-import {CELL, applyPageStrokes, cellOf, floodFill, inkMapFromPng, nearestEmptyCell, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
+import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapFromPng, nearestEmptyCell, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
 import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, RECOGNITION_NOTE_ERROR_CODE, chooseGuidesLayer, guideElementsToRemove, isNoteFile, lineKey, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
 import {isPluginGuide} from './marks';
 import type {Point, Rect, Segment, Size} from './perspective';
@@ -340,6 +340,12 @@ async function readTemplateInkMap(
  * guides, with its pen colour (white is 254) and its drawing order (`numInPage`; the array position when it is missing).
  * Strokes of any layer count: Edwin's dividers sit on the Main Layer.
  */
+/** An element's drawn width in page pixels, from its `thickness` (seen on every element on the device, 2026-12-11), or undefined. */
+function strokeWidthPx(el: Record<string, any>): number | undefined {
+  const t = typeof el?.thickness === 'number' ? el.thickness : typeof el?.geometry?.penWidth === 'number' ? el.geometry.penWidth : undefined;
+  return t !== undefined && t > 0 ? t / PEN_UNITS_PER_PX : undefined;
+}
+
 async function readPageStrokes(page: PageInfo, marks: MarkShape[]): Promise<PageStroke[]> {
   const layersRes = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
   const guides = layersRes?.success && Array.isArray(layersRes.result) ? chooseGuidesLayer(layersRes.result) : {layerId: -2, exists: false};
@@ -361,7 +367,7 @@ async function readPageStrokes(page: PageInfo, marks: MarkShape[]): Promise<Page
     const geo = el?.geometry?.points;
     if (Array.isArray(geo) && geo.length >= 2) {
       if (!markKeys.has(lineKey(geo))) {
-        lines.push({points: geo as Point[], white: el.geometry.penColor === PEN_COLOR.white, order, straight: true});
+        lines.push({points: geo as Point[], white: el.geometry.penColor === PEN_COLOR.white, order, straight: true, widthPx: strokeWidthPx(el)});
       }
       continue;
     }
@@ -369,7 +375,7 @@ async function readPageStrokes(page: PageInfo, marks: MarkShape[]): Promise<Page
     if (acc && typeof acc.size === 'function') {
       const n = await acc.size();
       if (n > 0) {
-        lines.push({points: (await acc.getRange(0, n)) as Point[], white: el.stroke?.penColor === PEN_COLOR.white, order, straight: false});
+        lines.push({points: (await acc.getRange(0, n)) as Point[], white: el.stroke?.penColor === PEN_COLOR.white, order, straight: false, widthPx: strokeWidthPx(el)});
       }
     }
   }
