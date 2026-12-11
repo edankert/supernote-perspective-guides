@@ -32,6 +32,7 @@ related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0002-Line-Insert-Spe
 Edwin's test page, 11 strokes, 2026-12-11. A draw after the template was read took about 27 s on 1.0.6 and 18.8 s on 1.0.8 ([[TASK-0044-One-Page-Read-Per-Draw]]). What is left is device calls: insert 8 s, fetch 6 s, delete 3 s. The first draw after the plugin starts also reads the template, about 24 s.
 
 ## Follow-ups on speed
+Parked. Edwin, 2026-12-11, after the 1.0.10 timings: "Let's park the template saving for now, this works satisfactory." The three ideas below wait until Edwin asks for them.
 - Keep the template's ink map in a file, so a restart does not cost the 24 s template read.
 - Try `batchUpdatePageElements` to delete and insert in one call.
 - Try `getElementNumList` and `getElement` in place of `getElements`, which returns every layer's strokes.
