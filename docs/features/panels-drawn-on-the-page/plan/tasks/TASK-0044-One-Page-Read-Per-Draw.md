@@ -22,8 +22,8 @@ tests: ["[[TST-0001-Geometry-Unit-Tests]]", "[[TST-0007-Drawn-Panels-On-Device]]
 A draw of guides inside a panel took 35 s on Edwin's page with build 1.0.5, against about 3 s before panels came from the page. This task removes the slowest step that is pure waste, and makes the rest measurable.
 
 ## Definition of Done
-- [ ] A draw that finds the panel from a layer asks the device for the page's strokes once, not twice. The list it read to find the panel is the list it uses to remove the old guides in that panel.
-- [ ] The device log shows the time of every step of a draw, including working out the panel's shape and cutting the guides, under the prefix PGTIME.
+- [x] A draw that finds the panel from a layer asks the device for the page's strokes once, not twice. The list it read to find the panel is the list it uses to remove the old guides in that panel.
+- [x] The device log shows the time of every step of a draw, including working out the panel's shape and cutting the guides, under the prefix PGTIME.
 - [ ] `npm test`, `tsc` and eslint pass; build 1.0.7 is installed and Edwin's next draw is timed from the log.
 
 ## Steps
@@ -50,3 +50,7 @@ The device has no call that lists one layer's strokes, so `getElements` always r
 Built as 1.0.7 and installed in MyStyle (2026-12-11). `npm test` 264 passed; `tsc` and eslint clean. The stroke list now comes back from `prepareTemplateRegion` as `listed` and goes to `drawSegments` as `extra.listed`. With "Template only" or "None" no list is read for the panel, so `drawSegments` still reads it once itself. New log lines: "panel: apply strokes", "panel: flood fill", "panel: cut guides" (straight guides only).
 
 Handoff (2026-12-11): 1.0.7 is in MyStyle (md5 b71691e0c0c364ff86427b03aa413648) and the logcat buffer is cleared. Next: Edwin installs it and draws twice; read `adb logcat -d -v time | rg PGTIME`. "draw: getElements (old guides)" should be gone from the log. Then decide on the rest with Edwin: `insertElements` (8 s), `deleteElements` (3 s) and `getElements` (6 s). The untried options are `batchUpdatePageElements` and `getElementNumList`/`getElement`. TASK-0041 waits on this for its draw-time box.
+
+Log from 1.0.7 (Edwin, 2026-12-11, first draw after the install, so the template was read again): template 24.3 s, getElements 6.2 s, stroke points 0.4 s, apply strokes 2.4 s, flood fill 0.3 s, cut guides 0.1 s, deleteElements 3.1 s, insertElements 8.1 s. There is no second getElements. After the template, a draw took 21.3 s, down from about 27 s on 1.0.6.
+
+1.0.8 (md5 in the commit): `applyPageStrokes` paints only the cells near each stroke's path. Before, it built and grew a whole-page grid for every stroke. A new test checks that the walls are identical to the old way, on Edwin's page and on edge cases. `npm test`: 266 passed. Speed on the Mac with Edwin's 11 strokes: 12.8 ms, against 23 ms before.

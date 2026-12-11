@@ -360,17 +360,44 @@ export function applyPageStrokes(
   grow: {dark: number; white: number} = {dark: DARK_GROW_CELLS, white: WHITE_GROW_CELLS},
 ): {walls: CellGrid} {
   const walls = new Uint8Array(template.cells);
+  const {cols, rows, cell} = template;
+  // Each stroke paints only the cells near its own path: building a whole-page grid per stroke took 2.4 s on the
+  // device for Edwin's page (TASK-0044). `seen` stops a cell on the path being painted twice for one stroke.
+  const seen = new Int32Array(cols * rows);
   const ordered = strokes.map((s, i) => ({s, i})).sort((a, b) => a.s.order - b.s.order || a.i - b.i);
+  let stamp = 0;
   for (const {s} of ordered) {
-    const raw = rasterisePolylines([s.points], template.cols, template.rows, template.cell);
-    const cells = growCells(raw, template.cols, template.rows, strokeGrowCells(s, template.cell, grow));
-    for (let i = 0; i < cells.length; i++) {
-      if (cells[i] === 1) {
-        if (s.white) {
-          walls[i] = 0;
-        } else if (s.straight) {
-          walls[i] = 1;
-        }
+    if (!s.white && !s.straight) {
+      continue; // A dark freehand stroke adds nothing.
+    }
+    stamp++;
+    const value = s.white ? 0 : 1;
+    const n = Math.max(0, strokeGrowCells(s, cell, grow));
+    const paint = (p: Point) => {
+      const c = Math.floor(p.x / cell);
+      const r = Math.floor(p.y / cell);
+      if (c < 0 || r < 0 || c >= cols || r >= rows || seen[r * cols + c] === stamp) {
+        return;
+      }
+      seen[r * cols + c] = stamp;
+      const r0 = Math.max(0, r - n);
+      const r1 = Math.min(rows - 1, r + n);
+      const c0 = Math.max(0, c - n);
+      const c1 = Math.min(cols - 1, c + n);
+      for (let rr = r0; rr <= r1; rr++) {
+        walls.fill(value, rr * cols + c0, rr * cols + c1 + 1);
+      }
+    };
+    const pts = s.points;
+    if (pts.length === 1) {
+      paint(pts[0]);
+    }
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i - 1];
+      const q = pts[i];
+      const steps = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / (cell / 2)));
+      for (let k = 0; k <= steps; k++) {
+        paint({x: p.x + ((q.x - p.x) * k) / steps, y: p.y + ((q.y - p.y) * k) / steps});
       }
     }
   }

@@ -10,7 +10,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, floodFill, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from '../src/pixels';
+import {CELL, DARK_GROW_CELLS, PEN_UNITS_PER_PX, WHITE_GROW_CELLS, applyPageStrokes, growCells, rasterisePolylines, strokeGrowCells, floodFill, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from '../src/pixels';
 
 type Saved = {order: number; white: boolean; straight: boolean; thickness: number; points: {x: number; y: number}[]};
 const saved: Saved[] = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'comic-page-strokes.json'), 'utf8'));
@@ -72,5 +72,45 @@ describe("Edwin's comic page", () => {
     const cut = applyPageStrokes(template(), strokes()).walls;
     expect(panelAt(cut, 1000, 300)).toBe('open');
     expect(panelAt(cut, 1000, 2100)).toEqual({left: 168, top: 1304, right: 1824, bottom: 2460});
+  });
+});
+
+describe('applyPageStrokes paints only near each stroke (TASK-0044)', () => {
+  // The way 1.0.6 built the walls: a whole-page grid per stroke, grown, then copied in. The faster version must give
+  // exactly the same walls.
+  const wholeGridWalls = (t: CellGrid, list: PageStroke[]): Uint8Array => {
+    const walls = new Uint8Array(t.cells);
+    const grow = {dark: DARK_GROW_CELLS, white: WHITE_GROW_CELLS};
+    const ordered = list.map((s, i) => ({s, i})).sort((a, b) => a.s.order - b.s.order || a.i - b.i);
+    for (const {s} of ordered) {
+      const cells = growCells(rasterisePolylines([s.points], t.cols, t.rows, t.cell), t.cols, t.rows, strokeGrowCells(s, t.cell, grow));
+      for (let i = 0; i < cells.length; i++) {
+        if (cells[i] === 1) {
+          if (s.white) {
+            walls[i] = 0;
+          } else if (s.straight) {
+            walls[i] = 1;
+          }
+        }
+      }
+    }
+    return walls;
+  };
+
+  it("gives the same walls as the whole-grid way on Edwin's page, with and without the test cuts", () => {
+    for (const skip of [[], [294, 296]]) {
+      const list = strokes(skip);
+      expect(Buffer.from(applyPageStrokes(template(), list).walls.cells).equals(Buffer.from(wholeGridWalls(template(), list)))).toBe(true);
+    }
+  });
+
+  it('gives the same walls for strokes with no width, a single point, and points off the page', () => {
+    const list: PageStroke[] = [
+      {points: [{x: -50, y: 300}, {x: 2000, y: 300}], white: false, order: 1, straight: true},
+      {points: [{x: 600, y: 200}], white: true, order: 2, straight: false},
+      {points: [{x: 600, y: 100}, {x: 600, y: 2700}], white: true, order: 3, straight: true, widthPx: 30},
+      {points: [{x: 100, y: 100}, {x: 900, y: 900}], white: false, order: 4, straight: false, widthPx: 13},
+    ];
+    expect(Buffer.from(applyPageStrokes(template(), list).walls.cells).equals(Buffer.from(wholeGridWalls(template(), list)))).toBe(true);
   });
 });
