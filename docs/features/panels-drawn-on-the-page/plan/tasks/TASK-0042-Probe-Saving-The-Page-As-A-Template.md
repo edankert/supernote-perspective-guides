@@ -2,13 +2,14 @@
 type: "[[task]]"
 id: TASK-0042
 title: "Find out on the device whether the plugin can save the page picture as a custom template"
-status: backlog
-phase:
+status: deferred
+phase: "[[PHASE-999-Parking-Lot]]"
 owner: user:edwin
 created: 2026-12-11
 updated: 2026-12-11
 source: ["Suggested 2026-12-11 with the drawn-panels fix: a cheap probe to see whether a later \"Save page as template\" could turn a finished panel layout into a clean template. Writing a test file in MyStyle on Edwin's device is agreed, provided it is deleted afterwards."]
-parent: "[[FEAT-0006-Panels-Drawn-On-The-Page]]"
+parent: ""
+origin: "[[FEAT-0006-Panels-Drawn-On-The-Page]]"
 effort: "S"
 due: ""
 depends: []
@@ -39,3 +40,5 @@ Each answer is recorded in Notes, with what the device showed:
 
 ## Notes
 [[TASK-0016-Probe-Page-Pictures]] found that `generateNotePng` types 0 and 1 gave identical 1920 × 2560 pictures that include the template, and that the plugin has written PNGs only into its own folder so far.
+
+Deferred 2026-12-11. Edwin: "Let's park the template saving for now, this works satisfactory." Moved out of [[FEAT-0006-Panels-Drawn-On-The-Page]] so that feature can close for 1.1.0; it waits in [[PHASE-999-Parking-Lot]].

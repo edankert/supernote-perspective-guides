@@ -512,8 +512,8 @@ export function isMarkLine(points: Point[], marks: {points?: Point[] | null}[], 
   });
 }
 
-/** White pen colour on the device (`PEN_COLOR.white` in supernote.ts). */
-const WHITE_PEN = 254;
+/** The white pen's colour on the device; `PEN_COLOR.white` in supernote.ts is this value. */
+export const WHITE_PEN = 254;
 
 /**
  * What one page element does to the panel walls (FEAT-0006): `'line'` for a straight line that adds a wall (dark) or

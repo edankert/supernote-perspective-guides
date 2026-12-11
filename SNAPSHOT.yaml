@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0006"
-  task: "TASK-0050"
+  task: ""
   issue: ""
   release: "REL-0001"
 
@@ -117,13 +117,14 @@ items:
       title: "Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it"
       status: review
       owner: "user:edwin"
-      tasks: ["TASK-0040", "TASK-0041", "TASK-0042", "TASK-0043", "TASK-0044", "TASK-0045", "TASK-0046", "TASK-0047", "TASK-0050"]
+      deferred: ["TASK-0042"]
+      tasks: ["TASK-0040", "TASK-0041", "TASK-0043", "TASK-0044", "TASK-0045", "TASK-0046", "TASK-0047", "TASK-0050"]
       tests: ["TST-0007", "TST-0001"]
       risks: ["RISK-0008", "RISK-0003"]
   tasks:
     TASK-0050:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0050-Fixes-From-The-Panels-Review.md
-      status: doing
+      status: done
       parent: FEAT-0006
     TASK-0049:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0049-One-Button-Style-And-One-Control-Width.md
@@ -164,8 +165,9 @@ items:
       depends: [TASK-0040]
     TASK-0042:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0042-Probe-Saving-The-Page-As-A-Template.md
-      status: backlog
-      parent: FEAT-0006
+      status: deferred
+      phase: PHASE-999
+      origin: FEAT-0006
     TASK-0039:
       file: docs/features/first-public-release/plan/tasks/TASK-0039-Run-The-Tests-On-GitHub.md
       status: done
@@ -410,10 +412,10 @@ metrics:
   counts:
     features_total: 6
     features_done: 1
-    phases_total: 0
+    phases_total: 1
     phases_done: 0
     tasks_total: 50
-    tasks_done: 26
+    tasks_done: 27
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

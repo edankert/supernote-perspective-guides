@@ -6,10 +6,10 @@ status: active
 owner: user:edwin
 created: 2026-12-09
 updated: 2026-12-09
-source: ["__tests__/perspective.test.ts"]
+source: ["__tests__/perspective.test.ts", "__tests__/pixels.test.ts", "__tests__/comic-page.test.ts", "__tests__/plan.test.ts", "__tests__/progress.test.ts"]
 scope: feature
 level: unit
-entrypoint: "__tests__/perspective.test.ts"
+entrypoint: "__tests__/"
 command: "npm test"
 last_verified: ""
 covers: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0006-Panels-Drawn-On-The-Page]]"]

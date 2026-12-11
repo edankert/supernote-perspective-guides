@@ -5,11 +5,11 @@ import {Inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
-import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, type DrawStage, chooseGuidesLayer, guideElementsToRemove, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
+import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, WHITE_PEN, type DrawStage, chooseGuidesLayer, guideElementsToRemove, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 
 /** Pen colours the SDK accepts. */
-export const PEN_COLOR = {black: 0, darkGray: 157, lightGray: 201, white: 254} as const;
+export const PEN_COLOR = {black: 0, darkGray: 157, lightGray: 201, white: WHITE_PEN} as const;
 /** 10 is the technical (fineliner) pen. */
 export const PEN_TYPE_TECHNICAL = 10;
 /** The SDK rejects widths below 100. */
@@ -80,7 +80,6 @@ export type DrawReport = {
   note: string;
   /** Set by the caller when the guides were cut at a template box: how long each step of reading the template took. */
   template?: TemplateTimings;
-  /** Sentences about what stopped the guides, or why a fallback was used. */
 };
 
 /**

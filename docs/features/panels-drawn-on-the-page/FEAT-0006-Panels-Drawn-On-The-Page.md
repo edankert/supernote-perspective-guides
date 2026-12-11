@@ -10,15 +10,16 @@ updated: 2026-12-11
 source: ["Edwin, 2026-12-11: how comic pages are made today (quoted under Goal)", "Edwin, 2026-12-11, asked whether the added lines are straight lines: \"I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.\"", "Edwin, 2026-12-11, correcting the earlier answer: \"Sorry, the panel lines are always using straight lines, I am not sure about the white pen covering the template lines though.\"", "Agreed with Edwin, 2026-12-11: fix it inside Perspective Guides first; the panel is found from the page as it looks"]
 goal: "When a comic page splits a template box with a drawn line, or merges two boxes by covering the line between them in white, the guides fill the panel as the page shows it, and drawing again replaces guides only in that panel."
 requirements: []
-tasks: ["[[TASK-0043-Stop-At-Chooses-A-Layer]]", "[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]", "[[TASK-0042-Probe-Saving-The-Page-As-A-Template]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[TASK-0045-Draw-Guides-Button-Stays-Enabled]]", "[[TASK-0046-Show-Progress-While-Drawing]]", "[[TASK-0047-Draw-Guides-With-Stray-Strokes-In-The-Lasso]]", "[[TASK-0050-Fixes-From-The-Panels-Review]]"]
+tasks: ["[[TASK-0043-Stop-At-Chooses-A-Layer]]", "[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[TASK-0045-Draw-Guides-Button-Stays-Enabled]]", "[[TASK-0046-Show-Progress-While-Drawing]]", "[[TASK-0047-Draw-Guides-With-Stray-Strokes-In-The-Lasso]]", "[[TASK-0050-Fixes-From-The-Panels-Review]]"]
+deferred: ["[[TASK-0042-Probe-Saving-The-Page-As-A-Template]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: "independent-reviewer ×2 (claude-opus-5-5, fresh contexts)"
+reviewed_by: "independent-reviewer ×2 in round 1, ×1 in round 2 (claude-opus-5-5, fresh contexts)"
 review_date: 2026-12-11
-review_verdict: changes-requested
-review_round: 1
+review_verdict: approved
+review_round: 2
 related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0016-Probe-Page-Pictures]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[RISK-0003-New-SDK-Calls]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]"]
 ---
 
@@ -98,6 +99,8 @@ Round 1, 2026-12-11, two independent reviewers on the packet for 5c9ce4e. Verdic
 | T1 | TST-0001 guards the panel search | refuted as documented | `npm test` catches the broken guards, but the TST-0001 note named only `perspective.test.ts` and FEAT-0001 |
 
 Fixed in [[TASK-0050-Fixes-From-The-Panels-Review]]: criterion 6 and Scope item 5 now say the sentence shows when no guide fits, as Edwin accepted the screen closing after a good draw; `pageStrokeKind` (`src/plan.ts`) decides which elements count, with a unit test per case; TST-0001 names the panel tests and FEAT-0006; Scope item 1 says "the chosen layer"; "Stop at" and "Don't stop" are renamed; the Links name existing functions and all tasks; the unused `stopNotes` field and a doubled comment are gone. Noted, not changed: a lassoed *white* freehand stroke would still clear walls (the lasso hands over only shapes, so the plugin cannot tell it was lassoed); any geometry with two or more points counts as a straight wall (open question 1 accepts closed shapes); the draw is slower than before (RISK-0008).
+
+Round 2, 2026-12-11, one independent reviewer on the packet since 5c9ce4e. Verdict: approved. Claim 6: fixed (the criterion and Scope item 5 now match the code). T1: fixed in the body; the reviewer noted that TST-0001's `entrypoint` and `source` still named only `perspective.test.ts`, now corrected. The reviewer ran out of calls before breaking a `pageStrokeKind` guard, so the author did: removing the layer filter, the guides-layer filter, the plugin-guide filter, the mark filter or the dark-freehand filter each made one `pageStrokeKind` test fail. Two small observations were also fixed: a comment left over from `stopNotes`, and the white pen value now defined once (`WHITE_PEN`).
 
 ## Spec-ambiguity check (2026-12-11)
 - Terms: "dark" and "the layers below the guides layer" each had two readings; both are settled under Assumptions.
