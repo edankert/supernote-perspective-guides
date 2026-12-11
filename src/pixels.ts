@@ -293,7 +293,8 @@ export function rasterisePolylines(lines: Point[][], cols: number, rows: number,
 // ---- Strokes on the page: walls added, walls cleared ------------------------------------------------------------
 
 /** One stroke or straight line from the page: its points, whether it is white (colour 254), and its drawing order. */
-export type PageStroke = {points: Point[]; white: boolean; order: number};
+/** One stroke on the page. `straight` is true for a straight line (a geometry element), false for a freehand stroke. */
+export type PageStroke = {points: Point[]; white: boolean; order: number; straight: boolean};
 
 /** A white cover-up stroke is widened by this many cells each side: the pen width is not measured (FEAT-0006), so it must not leave a thin template line half showing. */
 export const WHITE_GROW_CELLS = 1;
@@ -327,9 +328,11 @@ export function growCells(cells: Uint8Array, cols: number, rows: number, n: numb
 
 /**
  * The page as it looks, as walls. Starts from the template's ink, then applies the strokes in the order they were drawn
- * (`order`, the element's numInPage; ties keep the given order): a dark stroke adds its cells, a white stroke clears
- * every cell it covers, whether template ink or an earlier dark stroke. `walls` is the result; `dark` holds only the cells of
- * dark strokes that no later white stroke cleared (the obstacles inside a panel for "All layers below"). The template grid is not changed.
+ * (`order`, the element's numInPage; ties keep the given order). A dark straight line adds a wall; a dark freehand stroke
+ * never does, because panel lines are always straight lines (Edwin, 2026-12-11) and a drawing inside a panel must not cut
+ * it short. A white stroke, freehand or straight, clears every cell it covers, whether template ink or an earlier dark
+ * stroke. `walls` is the result; `dark` holds the cells of every dark stroke, straight or freehand, that no later white
+ * stroke cleared (the obstacles inside a panel for "All layers below"). The template grid is not changed.
  */
 export function applyPageStrokes(
   template: CellGrid,
@@ -344,8 +347,15 @@ export function applyPageStrokes(
     const cells = growCells(raw, template.cols, template.rows, s.white ? grow.white : grow.dark);
     for (let i = 0; i < cells.length; i++) {
       if (cells[i] === 1) {
-        walls[i] = s.white ? 0 : 1;
-        dark[i] = s.white ? 0 : 1;
+        if (s.white) {
+          walls[i] = 0;
+          dark[i] = 0;
+        } else {
+          dark[i] = 1;
+          if (s.straight) {
+            walls[i] = 1;
+          }
+        }
       }
     }
   }

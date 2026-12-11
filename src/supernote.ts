@@ -361,7 +361,7 @@ async function readPageStrokes(page: PageInfo, marks: MarkShape[]): Promise<Page
     const geo = el?.geometry?.points;
     if (Array.isArray(geo) && geo.length >= 2) {
       if (!markKeys.has(lineKey(geo))) {
-        lines.push({points: geo as Point[], white: el.geometry.penColor === PEN_COLOR.white, order});
+        lines.push({points: geo as Point[], white: el.geometry.penColor === PEN_COLOR.white, order, straight: true});
       }
       continue;
     }
@@ -369,7 +369,7 @@ async function readPageStrokes(page: PageInfo, marks: MarkShape[]): Promise<Page
     if (acc && typeof acc.size === 'function') {
       const n = await acc.size();
       if (n > 0) {
-        lines.push({points: (await acc.getRange(0, n)) as Point[], white: el.stroke?.penColor === PEN_COLOR.white, order});
+        lines.push({points: (await acc.getRange(0, n)) as Point[], white: el.stroke?.penColor === PEN_COLOR.white, order, straight: false});
       }
     }
   }
@@ -420,8 +420,8 @@ export async function prepareTemplateRegion(
   const t = Date.now();
   try {
     const strokes = await readPageStrokes(page, marks);
-    darkCount = strokes.filter(s => !s.white).length;
-    whiteCount = strokes.length - darkCount;
+    darkCount = strokes.filter(s => !s.white && s.straight).length;
+    whiteCount = strokes.filter(s => s.white).length;
     ({walls, dark} = applyPageStrokes(map, strokes));
     timings = {...timings, strokesMs: Date.now() - t, strokeCount: strokes.length};
   } catch (e) {

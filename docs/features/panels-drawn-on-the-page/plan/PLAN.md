@@ -5,7 +5,7 @@ status: active
 owner: user:edwin
 created: 2026-12-11
 updated: 2026-12-11
-source: ["Edwin, 2026-12-11: how comic pages are made today (quoted under Goal)", "Edwin, 2026-12-11, asked whether the added lines are straight lines: \"I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.\"", "Agreed with Edwin, 2026-12-11: fix it inside Perspective Guides first; the panel is found from the page as it looks"]
+source: ["Edwin, 2026-12-11: how comic pages are made today (quoted under Goal)", "Edwin, 2026-12-11, asked whether the added lines are straight lines: \"I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.\"", "Edwin, 2026-12-11, correcting the earlier answer: \"Sorry, the panel lines are always using straight lines, I am not sure about the white pen covering the template lines though.\"", "Agreed with Edwin, 2026-12-11: fix it inside Perspective Guides first; the panel is found from the page as it looks"]
 implements: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]"]
 related: ["[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[TASK-0016-Probe-Page-Pictures]]"]
 ---
@@ -24,5 +24,5 @@ related: ["[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[TASK-0016-Probe-Page
 
 ## Open questions
 - A drawing inside the panel can trap the marks (feature open question 1). Built as "accept it" until Edwin answers.
-- A gap in a freehand divider (feature open question 2). Built as "widen dark strokes by one cell".
+- A gap in a divider (feature open question 2). Built as "widen dark strokes by one cell".
 - 1.0.1 or 1.1.0 (feature open question 3).

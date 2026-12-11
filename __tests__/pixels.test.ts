@@ -305,13 +305,14 @@ function boxPage(divider: boolean = false): CellGrid {
   }
   return g;
 }
-const vline = (col: number, fromRow: number, toRow: number, white: boolean, order: number): PageStroke => ({
+const vline = (col: number, fromRow: number, toRow: number, white: boolean, order: number, straight = true): PageStroke => ({
   points: [
     {x: col * CELL + 2, y: fromRow * CELL + 2},
     {x: col * CELL + 2, y: toRow * CELL + 2},
   ],
   white,
   order,
+  straight,
 });
 const panelFrom = (walls: CellGrid, col: number, row: number) => regionBounds(floodFill(walls, {col, row}));
 
@@ -385,6 +386,25 @@ describe('applyPageStrokes', () => {
     const {walls} = applyPageStrokes(g, [divider, trim]);
     expect(walls.cells[20 * 60 + 30]).toBe(1);
     expect(walls.cells[38 * 60 + 30]).toBe(0);
+  });
+
+  it('a dark freehand stroke is no panel edge, but it still stops guides for "All layers below"', () => {
+    const g = boxPage();
+    const {walls, dark} = applyPageStrokes(g, [vline(30, 4, 35, false, 1, false)]);
+    expect(panelFrom(walls, 20, 20)).toEqual({left: 6 * CELL, top: 6 * CELL, right: 54 * CELL, bottom: 34 * CELL});
+    expect(dark[20 * 60 + 30]).toBe(1);
+  });
+
+  it('a freehand white stroke clears a template line, like a straight one', () => {
+    const g = boxPage(true);
+    const {walls} = applyPageStrokes(g, [vline(30, 7, 32, true, 1, false)]);
+    expect(panelFrom(walls, 20, 20)!.right).toBe(54 * CELL);
+  });
+
+  it('a freehand white stroke clears an earlier straight divider', () => {
+    const g = boxPage();
+    const {walls} = applyPageStrokes(g, [vline(30, 4, 35, false, 1), vline(30, 7, 32, true, 2, false)]);
+    expect(panelFrom(walls, 20, 20)!.right).toBe(54 * CELL);
   });
 
   it('does not change the template grid it is given', () => {

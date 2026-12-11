@@ -277,7 +277,7 @@ export function isNoteFile(filePath: string): boolean {
 /**
  * The report sentence naming the panel's extent and where it came from (FEAT-0006), for example
  * "Panel: the box around your marks, from the template and your lines, x 168 to 1824, y 700 to 980."
- * `darkCount` and `whiteCount` are the dark and white strokes read from the page.
+ * `darkCount` is the dark straight lines read from the page (the only strokes that make panel edges), `whiteCount` the white strokes.
  */
 export function panelSentence(bounds: Rect, darkCount: number, whiteCount: number): string {
   const source =
@@ -374,7 +374,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   verticals:
     'Adds straight upright lines, evenly spaced, for walls and posts. With three vanishing points the third point has its own lines, so none are added.',
   stopAt:
-    "Template lines: guides fill the panel around your marks as the page shows it, and stop at its edges. The edges are the template's lines and the dark lines you drew, minus anything you covered with the white pen. All layers below: they also stop at dark strokes inside the panel. Don't stop: they cross the whole page. Not shown when you drew a frame, or in a PDF.",
+    "Template lines: guides fill the panel around your marks as the page shows it, and stop at its edges. The edges are the template's lines and the straight lines you drew, minus anything you covered with the white pen. All layers below: they also stop at your strokes inside the panel. Don't stop: they cross the whole page. Not shown when you drew a frame, or in a PDF.",
   layer:
     "The layer the guides go on. Drawing again replaces the plugin's old guides in the same area on that layer; your own lines stay. Hide the layer in the Layers panel to see your drawing alone.",
 };

@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-11
 updated: 2026-12-11
-source: ["Edwin, 2026-12-11: how comic pages are made today (quoted under Goal)", "Edwin, 2026-12-11, asked whether the added lines are straight lines: \"I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.\"", "Agreed with Edwin, 2026-12-11: fix it inside Perspective Guides first; the panel is found from the page as it looks"]
+source: ["Edwin, 2026-12-11: how comic pages are made today (quoted under Goal)", "Edwin, 2026-12-11, asked whether the added lines are straight lines: \"I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.\"", "Edwin, 2026-12-11, correcting the earlier answer: \"Sorry, the panel lines are always using straight lines, I am not sure about the white pen covering the template lines though.\"", "Agreed with Edwin, 2026-12-11: fix it inside Perspective Guides first; the panel is found from the page as it looks"]
 goal: "When a comic page splits a template box with a drawn line, or merges two boxes by covering the line between them in white, the guides fill the panel as the page shows it, and drawing again replaces guides only in that panel."
 requirements: []
 tasks: ["[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]", "[[TASK-0042-Probe-Saving-The-Page-As-A-Template]]"]
@@ -33,6 +33,9 @@ Comic pages often change the template's panels by hand: a drawn line splits a bo
 > [!quote] Asked whether the added lines are straight lines (Edwin, 2026-12-11)
 > I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.
 
+> [!quote] A correction the same day (Edwin, 2026-12-11)
+> Sorry, the panel lines are always using straight lines, I am not sure about the white pen covering the template lines though.
+
 ## What happens today
 - **The panel comes from the template alone.** `prepareTemplateRegion` in `src/supernote.ts` reads the template picture into a grid of 4 × 4 pixel cells (`readTemplateInkMap`) and fills outward from the marks' centre until it meets template ink (`floodFill` in `src/pixels.ts`). Lines on the Main Layer never bound the panel.
 - **"Stop at: All layers below" ignores colour and width.** It turns every stroke from `getElements` into blocked cells that cut guides (`readObstaclePolylines`). A white cover-up stroke counts as a line that stops guides, and it never clears the template line under it.
@@ -40,9 +43,9 @@ Comic pages often change the template's panels by hand: a drawn line splits a bo
 
 ## Scope
 In scope:
-1. **The panel is found from the page as it looks.** Its walls are the template's ink, plus every dark stroke or line on the page, minus the cells that white strokes (pen colour 254) cover. Freehand strokes and straight lines both count: Edwin does not have to draw dividers with straight lines.
+1. **The panel is found from the page as it looks.** Its walls are the template's ink, plus every dark straight line on the page, minus the cells that white strokes (pen colour 254) cover. Only straight lines make walls, because Edwin's panel lines are always straight lines (his correction, quoted above); a freehand drawing inside a panel therefore never cuts it short. White strokes clear lines whether they are freehand or straight. Edwin is not sure whether his white covers are straight or freehand, so both count.
 2. **What is never a wall:** the lassoed marks and the plugin's own guides (`isPluginGuide` in `src/marks.ts`), as today. White strokes never stop guides.
-3. **"Stop at" keeps its meaning for cutting guides inside the panel.** "Template lines" stops guides only at the panel's walls. "All layers below" also stops them at dark strokes inside the panel. "Don't stop" works as today. The labels and the row description in `src/plan.ts` (`STOP_AT_CHOICES`, the `stopAt` text in the row descriptions) are reworded if "Template lines" would mislead. The implementer picks the words, in plain language.
+3. **"Stop at" keeps its meaning for cutting guides inside the panel.** "Template lines" stops guides only at the panel's walls. "All layers below" also stops them at dark strokes inside the panel, freehand or straight. "Don't stop" works as today. The labels and the row description in `src/plan.ts` (`STOP_AT_CHOICES`, the `stopAt` text in the row descriptions) are reworded if "Template lines" would mislead. The implementer picks the words, in plain language.
 4. **Drawing again replaces guides only in the found panel.** In a split box, the other half keeps its guides.
 5. **The report says where the panel came from.** For example "Panel: the box around your marks, from the template and your lines, x 168 to 1824, y 700 to 980."
 6. **A device probe of stroke width.** How a stroke's pen width maps to page pixels is not known. The first step of [[TASK-0040-Panel-Edges-From-The-Page]] measures it, so a white stroke clears the whole template line under it and a dark line is a closed wall at the 4 × 4 pixel cell size. If it cannot be measured, white strokes are widened by one cell.
@@ -64,12 +67,12 @@ These are the readings the agreed approach most directly supports. The implement
 
 ## Open questions
 These need Edwin. The work that does not depend on them can start.
-1. **A drawing inside the panel can trap the marks.** Every dark stroke is now a wall. If the marks' centre sits inside a closed shape already drawn in the panel (a building outline, a window), the panel becomes the inside of that shape. Options: (a) accept it, and rely on the report sentence giving the panel's size; (b) count a dark stroke as a wall only when it touches a template line, the page edge or another such stroke; (c) use the template-and-lines panel only when it is larger than some share of the template box. Recommendation: (a) for the first build, and look at it on the device in [[TST-0007-Drawn-Panels-On-Device]] step 6. Until Edwin answers, [[TASK-0040-Panel-Edges-From-The-Page]] builds (a).
-2. **A gap in a freehand divider.** A drawn line that stops just short of the template line leaves a gap, and the panel leaks into its neighbour. Options: (a) widen dark strokes by one cell (4 pixels), which closes gaps up to about 8 pixels; (b) also tell the user in the report when the panel looks like two boxes; (c) leave it to the user to close the gap. Recommendation: (a), checked on the device. The plan builds (a).
+1. **A drawing inside the panel can trap the marks. Settled 2026-12-11:** only straight lines make walls (Edwin: "the panel lines are always using straight lines"), so a freehand drawing cannot trap the marks. A closed shape built from straight lines still can. The original question follows. Every dark stroke was a wall. If the marks' centre sits inside a closed shape already drawn in the panel (a building outline, a window), the panel becomes the inside of that shape. Options: (a) accept it, and rely on the report sentence giving the panel's size; (b) count a dark stroke as a wall only when it touches a template line, the page edge or another such stroke; (c) use the template-and-lines panel only when it is larger than some share of the template box. Recommendation: (a) for the first build, and look at it on the device in [[TST-0007-Drawn-Panels-On-Device]] step 6. Until Edwin answers, [[TASK-0040-Panel-Edges-From-The-Page]] builds (a).
+2. **A gap in a divider.** A drawn straight line that stops just short of the template line leaves a gap, and the panel leaks into its neighbour. Options: (a) widen dark strokes by one cell (4 pixels), which closes gaps up to about 8 pixels; (b) also tell the user in the report when the panel looks like two boxes; (c) leave it to the user to close the gap. Recommendation: (a), checked on the device. The plan builds (a).
 3. **Which release carries this.** 1.0.1 is planned to close out FEAT-0002, FEAT-0003 and FEAT-0004 and fix a message. This feature changes behaviour, which may justify 1.1.0. Edwin decides the version; `release:` stays empty until then.
 
 ## Acceptance
-- On a page whose template box is split by a line drawn on the Main Layer (freehand or straight), guides drawn from marks in one half fill that half and stop at the drawn line, with "Stop at: Template lines".
+- On a page whose template box is split by a straight line drawn on the Main Layer, guides drawn from marks in one half fill that half and stop at the drawn line, with "Stop at: Template lines".
 - Drawing again in that half removes only the guides in that half; the guides in the other half stay.
 - On a page where the template line between two boxes is covered with white pen, guides drawn from marks in the merged panel cross the covered line and fill the merged panel.
 - White strokes never stop guides, with "Template lines" or "All layers below".
