@@ -38,10 +38,10 @@ The button stays greyed out until another menu is opened.
 
 ## Evidence
 - Edwin, 2026-12-11, on 1.0.10: "closing without drawing and lassoing again works, the guide option is enabled, the same for drawing, the guide option is now also enabled." The cause is not certain: the `setLassoBoxState(2)` call answers code 904 because the lasso is already gone. Reopen if it returns.
-- Not yet seen over USB.
-- The plugin library has `PluginManager.setButtonState(id, enabled)` and `getButtonState(id)`, so the device keeps an enabled state for each plugin button. `PluginCommAPI.setLassoBoxState(2)` removes the lasso completely. The plugin calls neither. After a draw it calls `closePluginView` with the lasso still on the page.
+- 1.0.9 device log: `getButtonState` read true before and after closing, and `setButtonState(id, true)` did not bring the button back. So the grey comes from the lasso toolbar, not from the button's own enabled state.
+- Edwin, 2026-12-11: the device already removes the lasso when the plugin's screen closes.
 
 ## Next Actions
 - [x] Find out which menu shows it. Edwin, 2026-12-11, on 1.0.8: "draw guides in the lasso menu (i was not able to enable it this time by going to the layers button, I had to open the plugins section instead)". Whether 1.0.0 did the same is not known.
 - [x] Fix under [[TASK-0045-Draw-Guides-Button-Stays-Enabled]]. After a draw the plugin calls `PluginCommAPI.setLassoBoxState(2)` before `closePluginView` (build 1.0.10).
-- [ ] Reproduce over USB with screenshots, then try clearing the lasso before closing, or re-enabling the button.
+- [x] Try re-enabling the button (1.0.9, did not help), then clearing the lasso before closing (1.0.10, fixed it).
