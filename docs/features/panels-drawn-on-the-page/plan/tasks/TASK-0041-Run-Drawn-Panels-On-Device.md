@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0041
 title: "Run drawn panels on Edwin's comic page on the device"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-11
@@ -21,14 +21,14 @@ tests: ["[[TST-0007-Drawn-Panels-On-Device]]"]
 
 ## Definition of Done
 - [x] A build with [[TASK-0040-Panel-Edges-From-The-Page]] is made with `npm run build:plugin` and installed with `npm run install:device`. Edwin is told the new version. Done: 1.0.5, md5 807a159f998b238db81338cef43c56f1.
-- [ ] [[TST-0007-Drawn-Panels-On-Device]] is run with Edwin on his comic page, on the 4-horizontal-panels template: a split panel, a merged panel, and drawing again in one half of a split panel. Each step's outcome is in the check's Evidence, with screenshots taken over USB where useful. Partly done on 1.0.5 (split box, joined box, Sketch layer ignored are in the Evidence); still to run: drawing again in one half of a split panel, and steps 2, 3, 6, 7 and 8.
-- [ ] What the device shows for feature open questions 1 and 2 (a closed shape of straight lines that traps the marks, a gap in a divider) is written on [[FEAT-0006-Panels-Drawn-On-The-Page]] for Edwin to decide on.
+- [x] [[TST-0007-Drawn-Panels-On-Device]] is run with Edwin on his comic page, on the 4-horizontal-panels template: a split panel, a merged panel, and drawing again in one half of a split panel. Each step's outcome is in the check's Evidence, with screenshots taken over USB where useful. Partly done on 1.0.5 (split box, joined box, Sketch layer ignored are in the Evidence); still to run: drawing again in one half of a split panel, and steps 2, 3, 6, 7 and 8. Done: every step was seen on the device by 2026-12-11, and TST-0007 is `mark: done`.
+- [x] What the device shows for feature open questions 1 and 2 (a closed shape of straight lines that traps the marks, a gap in a divider) is written on [[FEAT-0006-Panels-Drawn-On-The-Page]] for Edwin to decide on. Done: Edwin decided both on 2026-12-11 ("Both makes most sense"), recorded on the feature.
 - [x] The draw time with "Template lines" on a busy page is recorded, for [[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]. Done 2026-12-11 on Edwin's real comic page ("Page 8 – Villages", full of sketching): about 19 s per draw on 1.0.8 to 1.0.10, plus about 24 s for the template on the first draw after the plugin starts. The breakdown is in [[TASK-0044-One-Page-Read-Per-Draw]] and [[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]].
 
 ## Steps
 - [x] Build, install, and tell Edwin the version.
-- [ ] Run the rest of TST-0007 with Edwin: first "draw again in one half; only that half's guides change" (step 3), then steps 2, 6, 7 and 8. Steps 1, 4 and 5 are covered in part on 1.0.5.
-- [ ] Record results; file a task for anything that fails.
+- [x] Run the rest of TST-0007 with Edwin: first "draw again in one half; only that half's guides change" (step 3), then steps 2, 6, 7 and 8. Steps 1, 4 and 5 are covered in part on 1.0.5.
+- [x] Record results; file a task for anything that fails.
 
 ## Notes
 Edwin draws dividers as straight lines, with a pen of about the template lines' thickness, and covers lines with the white pen (straight or freehand; Edwin is not sure which). Edwin, 2026-12-11: "the panel lines are always using straight lines".

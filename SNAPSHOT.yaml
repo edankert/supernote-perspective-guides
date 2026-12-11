@@ -62,8 +62,8 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0004"
-  task: "TASK-0049"
+  feature: "FEAT-0006"
+  task: ""
   issue: ""
   release: "REL-0001"
 
@@ -115,7 +115,7 @@ items:
     FEAT-0006:
       file: "docs/features/panels-drawn-on-the-page/FEAT-0006-Panels-Drawn-On-The-Page.md"
       title: "Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it"
-      status: doing
+      status: review
       owner: "user:edwin"
       tasks: ["TASK-0040", "TASK-0041", "TASK-0042", "TASK-0043", "TASK-0044", "TASK-0045", "TASK-0046", "TASK-0047"]
       tests: ["TST-0007", "TST-0001"]
@@ -135,7 +135,7 @@ items:
       parent: FEAT-0006
     TASK-0046:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0046-Show-Progress-While-Drawing.md
-      status: doing
+      status: done
       parent: FEAT-0006
     TASK-0045:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0045-Draw-Guides-Button-Stays-Enabled.md
@@ -155,7 +155,7 @@ items:
       parent: FEAT-0006
     TASK-0041:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0041-Run-Drawn-Panels-On-Device.md
-      status: doing
+      status: done
       parent: FEAT-0006
       depends: [TASK-0040]
     TASK-0042:
@@ -409,7 +409,7 @@ metrics:
     phases_total: 0
     phases_done: 0
     tasks_total: 49
-    tasks_done: 24
+    tasks_done: 26
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

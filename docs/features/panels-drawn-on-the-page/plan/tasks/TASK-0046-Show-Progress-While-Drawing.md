@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0046
 title: "The guides screen shows what it is doing, and for how long, while it reads and draws"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-11
@@ -22,16 +22,16 @@ tests: ["[[TST-0001-Geometry-Unit-Tests]]"]
 A draw takes about 19 s, and the first one after the plugin starts takes about 24 s more to read the template. Until now the screen showed one line, "Reading your template…" or "Drawing…", that did not change, so it can look stuck.
 
 ## Definition of Done
-- [ ] While a draw runs, the line above the Draw button shows the current step's name at its left edge and one bar of twenty blocks at its right edge for the whole draw. When the draw ends, the bar shows full for a moment before the screen closes. All the blocks show, empty, from the moment the draw starts, and they fill through the whole draw, never going back. Each step takes a share of the bar by how long it usually takes; within a step whose progress the plugin cannot see, the blocks fill with time and stop short of the next step's share until the step ends. The steps are: reading the template, reading the strokes on the chosen layer, finding the panel, removing the old guides, and drawing the guides.
-- [ ] While the template is read, the bar (■ filled, □ empty) fills its share as the picture is decoded. The decoding pauses between blocks of rows so the screen can update; before, it held the plugin for about 22 s with no screen update.
+- [x] While a draw runs, the line above the Draw button shows the current step's name at its left edge and one bar of twenty blocks at its right edge for the whole draw. When the draw ends, the bar shows full for a moment before the screen closes. All the blocks show, empty, from the moment the draw starts, and they fill through the whole draw, never going back. Each step takes a share of the bar by how long it usually takes; within a step whose progress the plugin cannot see, the blocks fill with time and stop short of the next step's share until the step ends. The steps are: reading the template, reading the strokes on the chosen layer, finding the panel, removing the old guides, and drawing the guides.
+- [x] While the template is read, the bar (■ filled, □ empty) fills its share as the picture is decoded. The decoding pauses between blocks of rows so the screen can update; before, it held the plugin for about 22 s with no screen update.
 - [x] The decoded template is identical to before (unit test), and `npm test`, `tsc` and eslint pass. `__tests__/progress.test.ts`: the row generator gives the same ink map as before, and unpacking in 64 KB parts gives the same bytes as one go. 270 tests pass.
-- [ ] Edwin sees the steps and the counting on the device.
+- [x] Edwin sees the steps and the counting on the device. Edwin, on 1.0.20: "It looks good but the progress bar did not fully fill"; fixed in 1.0.21 (the bar fills, waits 0.7 s, then the screen closes). Edwin accepted the screen on build 1.0.23: "That is it, let's release this as 1.1.0". Evidence for the first box: the 20-block bar and the name-left, bar-right layout were seen on 1.0.20 to 1.0.23. Evidence for the second: the 1.0.15 log puts the template step at 25.9 s (unpack 11.8 s, unfilter 13.1 s) against 24.3 s before the progress work. `npm test` passes with 272 tests.
 
 ## Steps
 - [x] `src/supernote.ts`: a progress listener (`setProgressListener`) that the device steps call with a label and, for the template, a fraction.
 - [x] `src/pixels.ts`: the row unfilter as a generator (`inkMapRows`) that yields between blocks of rows; `inkMapFromRaw` runs it straight through, as before.
 - [x] `App.tsx`: the footer shows the step, the percentage when there is one, and the seconds while busy.
-- [ ] Build, install, and look on the device.
+- [x] Build, install, and look on the device (1.0.11 to 1.0.23).
 
 ## Notes
 The draw timings are in [[TASK-0044-One-Page-Read-Per-Draw]]. The template decode is plugin code; every other long step is a device call, during which the screen can update. How the 24 s divides between unpacking the picture (pako) and the row unfilter is not yet measured, so the percentage weights the two parts 10 % and 90 % and logs both times (PGTIME) to correct the split.

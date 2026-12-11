@@ -23,12 +23,12 @@ On a busy page, a lasso around the marks often catches a stray sketch stroke too
 
 ## Definition of Done
 - [x] `index.js` registers Draw guides for handwriting and shapes (`editDataTypes: [0, 5]`).
-- [ ] On the device, a lasso holding the marks and a stray sketch stroke shows Draw guides enabled, and the guides come from the marks alone.
-- [ ] A lasso of handwriting only also shows the button. The screen then says the selection holds no marks; that is acceptable.
+- [x] On the device, a lasso holding the marks and a stray sketch stroke shows Draw guides enabled, and the guides come from the marks alone. Edwin found the cause ("It is the extra selection on the left, all good") and accepted the release on build 1.0.23: "That is it, let's release this as 1.1.0". Build 1.0.17 first carried the change.
+- [ ] A lasso of handwriting only also shows the button. The screen then says the selection holds no marks; that is acceptable. Not checked on the device: Edwin did not try a lasso of handwriting only. Left unticked, because nothing shows what the button does there.
 
 ## Steps
 - [x] Change the registration; remove the PGLASSO diagnostic from ISS-0002, which is no longer needed.
-- [ ] Build, install; Edwin checks.
+- [x] Build, install; Edwin checks (1.0.17 to 1.0.23).
 
 ## Notes
 The numbers come from the plugin library's own comment: 0 handwritten strokes, 1 title, 2 image, 3 text, 4 link, 5 geometric shapes (`node_modules/sn-plugin-lib/src/bean/PluginButton.ts`). The button is registered when the plugin starts, so the change takes effect after installing the new build.

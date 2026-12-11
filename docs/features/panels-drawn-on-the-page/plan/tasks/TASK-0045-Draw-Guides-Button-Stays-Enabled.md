@@ -30,6 +30,8 @@ tests: []
 - [x] Edwin checks 1.0.10: after a draw the lasso is gone, and a new lasso shows Draw guides enabled. Seen 2026-12-11 (quote above). The 1.0.10 log: `PGBUTTON lasso removed {"error":{"message":"No lasso action has been performed. Cannot call the API!","code":904},"success":false}`, 1.3 s after insertElements ended.
 
 ## Notes
+Correction, 2026-12-11: this fix was not the real one. The cause was a stray stroke in the lasso, and [[TASK-0047-Draw-Guides-With-Stray-Strokes-In-The-Lasso]] fixed it; the `setLassoBoxState(2)` call from this task was removed in 1.0.17 because it did nothing.
+
 Edwin, 2026-12-11: the button greys out after a draw. On 1.0.7, opening Layers enabled it again. On 1.0.8 Layers did not help, and only opening the Plugins menu did. Built as 1.0.9: `npm test` 266 passed; `tsc` and eslint are clean.
 
 Handoff (2026-12-11, 1.0.9 in MyStyle, md5 a0e73ef646141c9774af559a87f9370b, logcat cleared): Next, Edwin installs 1.0.9, draws, then lassoes again and says whether Draw guides is enabled. Then read `adb logcat -d -v time | rg "PGBUTTON|PGTIME"`. If the button is still grey, try removing the lasso after a draw. [[TASK-0044-One-Page-Read-Per-Draw]] also waits on Edwin's choice about the remaining speed work (keeping the template in a file; trying the device's other calls).

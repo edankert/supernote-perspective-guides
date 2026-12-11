@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0006
 title: "Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it"
-status: doing
+status: review
 phase:
 owner: user:edwin
 created: 2026-12-11
@@ -69,7 +69,7 @@ These are the readings the agreed approach most directly supports. The implement
 These need Edwin. The work that does not depend on them can start.
 1. **A drawing inside the panel can trap the marks. Decided 2026-12-11: (a), keep it.** Edwin: "2 OK, 3. OK - Both makes most sense" (answering whether a closed box of straight lines on the chosen layer should become the panel). Earlier, also settled 2026-12-11: only straight lines make walls (Edwin: "the panel lines are always using straight lines"), so a freehand drawing cannot trap the marks. A closed shape built from straight lines still can. The original question follows. Every dark stroke was a wall. If the marks' centre sits inside a closed shape already drawn in the panel (a building outline, a window), the panel becomes the inside of that shape. Options: (a) accept it, and rely on the report sentence giving the panel's size; (b) count a dark stroke as a wall only when it touches a template line, the page edge or another such stroke; (c) use the template-and-lines panel only when it is larger than some share of the template box. Recommendation: (a) for the first build, and look at it on the device in [[TST-0007-Drawn-Panels-On-Device]] step 6. Until Edwin answers, [[TASK-0040-Panel-Edges-From-The-Page]] builds (a).
 2. **A gap in a divider. Decided 2026-12-11: (a), keep it.** Edwin: "Both makes most sense". Straight lines count one cell wider, so gaps up to about 8 px close. A drawn straight line that stops just short of the template line leaves a gap, and the panel leaks into its neighbour. Options: (a) widen dark strokes by one cell (4 pixels), which closes gaps up to about 8 pixels; (b) also tell the user in the report when the panel looks like two boxes; (c) leave it to the user to close the gap. Recommendation: (a), checked on the device. The plan builds (a).
-3. **Which release carries this.** 1.0.1 is planned to close out FEAT-0002, FEAT-0003 and FEAT-0004 and fix a message. This feature changes behaviour, which may justify 1.1.0. Edwin decides the version; `release:` stays empty until then.
+3. **Which release carries this. Decided 2026-12-11: 1.1.0.** Edwin, after accepting build 1.0.23 on the device: "That is it, let's release this as 1.1.0". `release:` stays empty until the release note exists.
 
 ## Acceptance
 - On a page whose template box is split by a straight line drawn on the Main Layer, guides drawn from marks in one half fill that half and stop at the drawn line, with "Panel edges: Main Layer".
@@ -81,7 +81,7 @@ These need Edwin. The work that does not depend on them can start.
 - On a template page with no drawn lines and no white strokes, the panel and the guides are the same as in 1.0.0.
 
 ## Verification
-Not built yet. [[TST-0007-Drawn-Panels-On-Device]] is the acceptance check. [[TST-0001-Geometry-Unit-Tests]] (`npm test`) covers the panel search on hand-made grids.
+Built and installed as 1.0.23. [[TST-0007-Drawn-Panels-On-Device]] is the acceptance check; every step was seen on the device and its `mark` is `done`. `npm test` ran on 2026-12-11 with 272 tests passing. Waiting for the independent review before `done`. [[TST-0001-Geometry-Unit-Tests]] (`npm test`) covers the panel search on hand-made grids.
 
 ## Spec-ambiguity check (2026-12-11)
 - Terms: "dark" and "the layers below the guides layer" each had two readings; both are settled under Assumptions.
