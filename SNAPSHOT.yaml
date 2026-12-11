@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 8
   REL: 1
-  TASK: 48
+  TASK: 49
   TST: 7
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0004"
-  task: "TASK-0048"
+  task: "TASK-0049"
   issue: ""
   release: "REL-0001"
 
@@ -100,7 +100,7 @@ items:
       title: "Redesigned guides screen: a form, more colours and a choice of layer"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038", "TASK-0048"]
+      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038", "TASK-0048", "TASK-0049"]
       tests: ["TST-0005"]
       risks: ["RISK-0003", "RISK-0005"]
     FEAT-0005:
@@ -121,9 +121,13 @@ items:
       tests: ["TST-0007", "TST-0001"]
       risks: ["RISK-0008", "RISK-0003"]
   tasks:
+    TASK-0049:
+      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0049-One-Button-Style-And-One-Control-Width.md
+      status: doing
+      parent: FEAT-0004
     TASK-0048:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0048-Name-And-Description-Left-Controls-Right.md
-      status: doing
+      status: done
       parent: FEAT-0004
     TASK-0047:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0047-Draw-Guides-With-Stray-Strokes-In-The-Lasso.md
@@ -404,8 +408,8 @@ metrics:
     features_done: 1
     phases_total: 0
     phases_done: 0
-    tasks_total: 48
-    tasks_done: 23
+    tasks_total: 49
+    tasks_done: 24
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

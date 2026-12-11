@@ -75,7 +75,7 @@ import type {Point} from './src/perspective';
 
 /** Dark grey is the colour the screen opens with, since the first device run (light grey was too faint). */
 const DEFAULT_SHADE = LINE_COLOURS.find(c => c.penColor === PEN_COLOR.darkGray) ?? LINE_COLOURS[0];
-/** The two pictures on the "Lines" buttons (black on white PNGs in assets/, drawn from the SVG files beside them). */
+/** The two pictures on the "Lines" buttons: black lines on a see-through background (PNGs in assets/, drawn from the SVG files beside them), tinted white on the chosen button. */
 const LINES_PICTURES = {
   straight: require('./assets/lines-straight.png'),
   curved: require('./assets/lines-curved.png'),
@@ -478,7 +478,7 @@ function App(): React.JSX.Element {
   const countRow = described(
     'count',
     'Number of lines',
-    <View style={styles.controls}>
+    <View style={styles.spread}>
       <Pressable
         accessibilityLabel="Fewer lines"
         style={[styles.stepButton, count <= LINE_COUNT_MIN && styles.disabled]}
@@ -499,7 +499,7 @@ function App(): React.JSX.Element {
   const colourRow = described(
     'colour',
     'Line colour',
-    <View style={styles.controls}>
+    <View style={styles.spread}>
       {LINE_COLOURS.map(c => (
         <Pressable
           key={c.label}
@@ -514,7 +514,7 @@ function App(): React.JSX.Element {
   const horizonRow = described(
     'horizon',
     'Horizon',
-    <View style={styles.controls}>
+    <View style={styles.choiceGroup}>
       {HORIZON_CHOICES.map(c => choiceButton(c.value, c.label, c.value === horizon, () => setHorizon(c.value)))}
     </View>,
   );
@@ -636,15 +636,19 @@ function App(): React.JSX.Element {
               described(
                 'lines',
                 'Lines',
-                <View style={styles.controls}>
+                <View style={styles.choiceGroup}>
                   {LINES_CHOICES.map(c => (
                     <Pressable
                       key={c.value}
                       accessibilityLabel={c.label}
-                      style={[styles.picture, c.value === linesChoice && styles.pictureOn]}
+                      style={[styles.choice, c.value === linesChoice && styles.choiceOn]}
                       onPress={() => setLinesChoice(c.value)}>
-                      <Image source={LINES_PICTURES[c.value]} style={styles.pictureImage} resizeMode="contain" />
-                      <Text style={[styles.caption, c.value === linesChoice && styles.captionOn]}>{c.label}</Text>
+                      <Image
+                        source={LINES_PICTURES[c.value]}
+                        style={[styles.pictureImage, c.value === linesChoice && styles.pictureImageOn]}
+                        resizeMode="contain"
+                      />
+                      <Text style={[styles.choiceText, c.value === linesChoice && styles.choiceOnText]}>{c.label}</Text>
                     </Pressable>
                   ))}
                 </View>,
@@ -655,7 +659,7 @@ function App(): React.JSX.Element {
               described(
                 'spokes',
                 'Spokes',
-                <View style={styles.controls}>
+                <View style={styles.choiceGroup}>
                   {SPOKES_CHOICES.map(c => choiceButton(c.value, c.label, c.value === spokes, () => setSpokes(c.value)))}
                 </View>,
               )}
@@ -665,7 +669,7 @@ function App(): React.JSX.Element {
               described(
                 'type',
                 'Type',
-                <View style={styles.controls}>
+                <View style={styles.choiceGroup}>
                   {TWO_POINTS_CHOICES.map(c => choiceButton(c.value, c.label, c.value === twoPoints, () => setTwoPoints(c.value)))}
                 </View>,
               )}
@@ -723,6 +727,9 @@ function App(): React.JSX.Element {
   );
 }
 
+/** The width of the button column at the right of every row, so every description wraps at the same place (TASK-0049). */
+const CONTROL_WIDTH = 260;
+
 const styles = StyleSheet.create({
   container: {flex: 1, backgroundColor: '#ffffff'},
   titleBar: {height: 72, backgroundColor: '#000000', flexDirection: 'row', alignItems: 'center'},
@@ -733,7 +740,9 @@ const styles = StyleSheet.create({
   found: {fontSize: 20, color: '#000000', marginHorizontal: 28, marginTop: 16},
   setting: {marginHorizontal: 28, paddingVertical: 22, borderBottomWidth: 2, borderBottomColor: '#000000', flexDirection: 'row', alignItems: 'flex-start'},
   settingText: {flex: 1, marginRight: 24, minHeight: 44, justifyContent: 'center'},
-  settingControl: {alignSelf: 'center', maxWidth: '60%'},
+  settingControl: {alignSelf: 'center', width: CONTROL_WIDTH, alignItems: 'flex-end'},
+  choiceGroup: {flexDirection: 'row', alignSelf: 'stretch', gap: 10},
+  spread: {flexDirection: 'row', alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between'},
   settingName: {fontSize: 24, color: '#000000'},
   settingNameBold: {fontWeight: '600'},
   settingDescription: {fontSize: 19, lineHeight: 26, color: '#000000', marginTop: 8},
@@ -746,11 +755,8 @@ const styles = StyleSheet.create({
   swatchFrame: {padding: 4, borderWidth: 4, borderColor: '#ffffff'},
   swatchFrameOn: {borderColor: '#000000'},
   swatch: {width: 44, height: 44, borderWidth: 1, borderColor: '#000000'},
-  picture: {borderWidth: 2, borderColor: '#000000', padding: 6, alignItems: 'center'},
-  pictureOn: {borderWidth: 6, padding: 2},
-  pictureImage: {width: 96, height: 72},
-  caption: {fontSize: 20, color: '#000000', marginTop: 4},
-  captionOn: {fontWeight: '700'},
+  pictureImage: {width: 80, height: 60, marginBottom: 4, tintColor: '#000000'},
+  pictureImageOn: {tintColor: '#ffffff'},
   track: {width: 76, height: 40, borderRadius: 20, borderWidth: 3, borderColor: '#000000', justifyContent: 'center'},
   trackOn: {backgroundColor: '#000000'},
   knob: {width: 26, height: 26, borderRadius: 13},
@@ -761,7 +767,7 @@ const styles = StyleSheet.create({
   tickText: {fontSize: 22, fontWeight: '700', color: '#ffffff'},
   nameBox: {marginHorizontal: 28, marginTop: 16},
   nameInput: {borderWidth: 2, borderColor: '#000000', paddingVertical: 10, paddingHorizontal: 14, fontSize: 24, color: '#000000'},
-  choice: {borderWidth: 2, borderColor: '#000000', paddingVertical: 8, paddingHorizontal: 20},
+  choice: {flex: 1, minHeight: 52, borderWidth: 2, borderColor: '#000000', paddingVertical: 8, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center'},
   choiceOn: {backgroundColor: '#000000'},
   choiceText: {fontSize: 22, color: '#000000'},
   choiceOnText: {color: '#ffffff'},
