@@ -5,7 +5,7 @@ import {inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapFromPng, nearestEmptyCell, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
-import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, RECOGNITION_NOTE_ERROR_CODE, chooseGuidesLayer, guideElementsToRemove, isMarkLine, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
+import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, RECOGNITION_NOTE_ERROR_CODE, chooseGuidesLayer, guideElementsToRemove, isMarkLine, elementOnLayer, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
 import {isPluginGuide} from './marks';
 import type {Point, Rect, Segment, Size} from './perspective';
 
@@ -335,18 +335,18 @@ async function readTemplateInkMap(
   return {map, timings: {cached: false, generateMs: t1 - t0, readMs: t2 - t1, decodeMs: t3 - t2, strokesMs: null, strokeCount: null}};
 }
 
-/**
- * Every stroke and straight line on the page outside the Guides layer, except the lassoed marks and the plugin's own
- * guides, with its pen colour (white is 254) and its drawing order (`numInPage`; the array position when it is missing).
- * Strokes of any layer count: Edwin's dividers sit on the Main Layer.
- */
 /** An element's drawn width in page pixels, from its `thickness` (seen on every element on the device, 2026-12-11), or undefined. */
 function strokeWidthPx(el: Record<string, any>): number | undefined {
   const t = typeof el?.thickness === 'number' ? el.thickness : typeof el?.geometry?.penWidth === 'number' ? el.geometry.penWidth : undefined;
   return t !== undefined && t > 0 ? t / PEN_UNITS_PER_PX : undefined;
 }
 
-async function readPageStrokes(page: PageInfo, marks: MarkShape[]): Promise<PageStroke[]> {
+/**
+ * Every stroke and straight line on one layer of the page, except the lassoed marks and the plugin's own guides, with its
+ * pen colour (white is 254) and its drawing order (`numInPage`; the array position when it is missing). Other layers add
+ * nothing: Edwin keeps his panel lines and white covers on the Main Layer and draws his marks elsewhere.
+ */
+async function readPageStrokes(page: PageInfo, marks: MarkShape[], layerId: number): Promise<PageStroke[]> {
   const layersRes = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
   const guides = layersRes?.success && Array.isArray(layersRes.result) ? chooseGuidesLayer(layersRes.result) : {layerId: -2, exists: false};
   const listed = (await PluginFileAPI.getElements(page.page, page.filePath)) as ApiResponse<Record<string, any>[]>;
@@ -356,7 +356,7 @@ async function readPageStrokes(page: PageInfo, marks: MarkShape[]): Promise<Page
   const lines: PageStroke[] = [];
   for (const [index, el] of listed.result.entries()) {
     const order = typeof el?.numInPage === 'number' ? el.numInPage : index;
-    if (guides.exists && el?.layerNum === guides.layerId) {
+    if (!elementOnLayer(el, layerId) || (guides.exists && el?.layerNum === guides.layerId)) {
       continue;
     }
     // The plugin's own guides, on whatever layer they went, never stop new guides.
@@ -381,11 +381,11 @@ async function readPageStrokes(page: PageInfo, marks: MarkShape[]): Promise<Page
   return lines;
 }
 
-export type RegionTarget = {region: CellGrid; bounds: Rect; blocked: Uint8Array | null};
+export type RegionTarget = {region: CellGrid; bounds: Rect};
 
 /**
  * Finds the template box that holds the marks: reads the template (saving the note first), flood-fills the ink map from
- * the marks' centre, and for "All lines" also rasterises the page's strokes into obstacle cells. Never throws for
+ * the marks' centre, after applying the chosen layer's straight lines and white strokes to the ink map. Never throws for
  * a read failure: it answers with no target and a sentence, and the guides then cover the page.
  */
 export async function prepareTemplateRegion(
@@ -395,7 +395,7 @@ export async function prepareTemplateRegion(
   stopAt: StopAt,
   onReading?: () => void,
 ): Promise<{target: RegionTarget | null; timings: TemplateTimings | null; notes: string[]}> {
-  if (stopAt === 'none') {
+  if (stopAt.kind === 'none') {
     // "Don't stop": the template is not read, and the guides fill the page.
     return {target: null, timings: null, notes: []};
   }
@@ -419,16 +419,17 @@ export async function prepareTemplateRegion(
   }
   // The page as it looks: the template's ink, then the strokes in drawing order (dark adds walls, white clears them).
   let walls: CellGrid = map;
-  let dark: Uint8Array | null = null;
   let darkCount = 0;
   let whiteCount = 0;
   const t = Date.now();
   try {
-    const strokes = await readPageStrokes(page, marks);
-    darkCount = strokes.filter(s => !s.white && s.straight).length;
-    whiteCount = strokes.filter(s => s.white).length;
-    ({walls, dark} = applyPageStrokes(map, strokes));
-    timings = {...timings, strokesMs: Date.now() - t, strokeCount: strokes.length};
+    if (stopAt.kind === 'layer') {
+      const strokes = await readPageStrokes(page, marks, stopAt.layerId);
+      darkCount = strokes.filter(s => !s.white && s.straight).length;
+      whiteCount = strokes.filter(s => s.white).length;
+      ({walls} = applyPageStrokes(map, strokes));
+      timings = {...timings, strokesMs: Date.now() - t, strokeCount: strokes.length};
+    }
   } catch (e) {
     notes.push('Could not read the strokes on the page, so the panel comes from the template alone. ' + (e as Error).message);
   }
@@ -442,10 +443,8 @@ export async function prepareTemplateRegion(
   if (!bounds || touchesAllEdges(region)) {
     return {target: null, timings, notes: [...notes, 'No panel around the marks, so the guides cover the page.']};
   }
-  notes.push(panelSentence(bounds, darkCount, whiteCount));
-  // "All lines": the dark strokes left after the white ones also stop guides inside the panel.
-  const blocked = stopAt === 'all' ? dark : null;
-  return {target: {region, bounds, blocked}, timings, notes};
+  notes.push(panelSentence(bounds, darkCount, whiteCount, stopAt.kind === 'layer' ? stopAt.name : null));
+  return {target: {region, bounds}, timings, notes};
 }
 
 

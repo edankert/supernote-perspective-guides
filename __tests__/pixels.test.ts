@@ -320,9 +320,8 @@ const panelFrom = (walls: CellGrid, col: number, row: number) => regionBounds(fl
 describe('applyPageStrokes', () => {
   it('leaves the template alone when there are no strokes', () => {
     const g = boxPage();
-    const {walls, dark} = applyPageStrokes(g, []);
+    const {walls} = applyPageStrokes(g, []);
     expect(Array.from(walls.cells)).toEqual(Array.from(g.cells));
-    expect(dark.some(v => v === 1)).toBe(false);
     expect(panelFrom(walls, 20, 20)).toEqual({left: 6 * CELL, top: 6 * CELL, right: 54 * CELL, bottom: 34 * CELL});
   });
 
@@ -365,18 +364,16 @@ describe('applyPageStrokes', () => {
     const g = boxPage();
     const dark = vline(30, 4, 35, false, 3);
     const white = vline(30, 7, 32, true, 4);
-    const {walls, dark: darkCells} = applyPageStrokes(g, [white, dark]);
+    const {walls} = applyPageStrokes(g, [white, dark]);
     expect(panelFrom(walls, 20, 20)!.right).toBe(54 * CELL);
-    expect(darkCells[20 * 60 + 30]).toBe(0);
   });
 
   it('a dark stroke drawn after a white one stays a wall, whatever order they are listed in', () => {
     const g = boxPage();
     const white = vline(30, 4, 35, true, 3);
     const dark = vline(30, 4, 35, false, 4);
-    const {walls, dark: darkCells} = applyPageStrokes(g, [dark, white]);
+    const {walls} = applyPageStrokes(g, [dark, white]);
     expect(panelFrom(walls, 20, 20)!.right).toBeLessThanOrEqual(30 * CELL);
-    expect(darkCells[20 * 60 + 30]).toBe(1);
   });
 
   it('white trims the overshoot of a divider: only the trimmed part opens', () => {
@@ -389,11 +386,10 @@ describe('applyPageStrokes', () => {
     expect(walls.cells[38 * 60 + 30]).toBe(0);
   });
 
-  it('a dark freehand stroke is no panel edge, but it still stops guides for "All lines"', () => {
+  it('a dark freehand stroke is no panel edge', () => {
     const g = boxPage();
-    const {walls, dark} = applyPageStrokes(g, [vline(30, 4, 35, false, 1, false)]);
+    const {walls} = applyPageStrokes(g, [vline(30, 4, 35, false, 1, false)]);
     expect(panelFrom(walls, 20, 20)).toEqual({left: 6 * CELL, top: 6 * CELL, right: 54 * CELL, bottom: 34 * CELL});
-    expect(dark[20 * 60 + 30]).toBe(1);
   });
 
   it('a freehand white stroke clears a template line, like a straight one', () => {

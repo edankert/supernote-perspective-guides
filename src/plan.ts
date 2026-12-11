@@ -276,29 +276,62 @@ export function isNoteFile(filePath: string): boolean {
 
 /**
  * The report sentence naming the panel's extent and where it came from (FEAT-0006), for example
- * "Panel: the box around your marks, from the template and your lines, x 168 to 1824, y 700 to 980."
- * `darkCount` is the dark straight lines read from the page (the only strokes that make panel edges), `whiteCount` the white strokes.
+ * "Panel: the box around your marks, from the template and Main Layer, x 168 to 1824, y 700 to 980."
+ * `layerName` is the layer chosen in "Stop at" (null for "Template"); `lineCount` is the dark straight lines and
+ * `whiteCount` the white strokes read from that layer. The layer is named only when it gave lines or white covers.
  */
-export function panelSentence(bounds: Rect, darkCount: number, whiteCount: number): string {
-  const source =
-    darkCount > 0 && whiteCount > 0
-      ? 'the template, your lines and your white covers'
-      : darkCount > 0
-        ? 'the template and your lines'
-        : whiteCount > 0
-          ? 'the template and your white covers'
-          : 'the template';
+export function panelSentence(bounds: Rect, lineCount: number, whiteCount: number, layerName: string | null = null): string {
+  const source = layerName && lineCount + whiteCount > 0 ? `the template and ${layerName}` : 'the template';
   const r = (n: number) => Math.round(n);
   return `Panel: the box around your marks, from ${source}, x ${r(bounds.left)} to ${r(bounds.right)}, y ${r(bounds.top)} to ${r(bounds.bottom)}.`;
 }
 
-/** What the "Stop at" setting means. */
-export type StopAt = 'template' | 'all' | 'none';
-export const STOP_AT_CHOICES: {value: StopAt; label: string}[] = [
-  {value: 'template', label: 'Panel lines'},
-  {value: 'all', label: 'All lines'},
-  {value: 'none', label: "Don't stop"},
-];
+/** The layer the panel lines are read from, as the page's elements name it (`layerNum`). */
+export function elementOnLayer(el: {layerNum?: number} | null | undefined, layerId: number): boolean {
+  return el?.layerNum === layerId;
+}
+
+/**
+ * What the "Stop at" setting means: where the panel's lines come from. "template": the template's box alone. "layer": the
+ * template plus the dark straight lines on one layer, minus that layer's white strokes. "none": the guides cross the page.
+ * A layer is remembered by its name, because layer ids can differ from page to page.
+ */
+export type StopAt = {kind: 'template'} | {kind: 'none'} | {kind: 'layer'; name: string; layerId: number};
+
+/** The name of the layer Edwin keeps his panel lines on; "Stop at" starts there when the page has it. */
+export const MAIN_LAYER_NAME = 'Main Layer';
+
+/** The id the Main Layer had on the device (2026-12-11), used when no layer is called "Main Layer". */
+export const MAIN_LAYER_ID = 0;
+
+/**
+ * The choices on the "Stop at" row, left to right: "Template", one per layer the page has (in the Layers panel's order),
+ * and "Don't stop". The layer the guides go on (`guidesLayerId`) and any layer named "Guides" are left out: the guides
+ * are never panel lines.
+ */
+export function stopAtChoices(layers: Layer[], guidesLayerId: number | null): {value: StopAt; label: string}[] {
+  const layerChoices = layersTopFirst(layers)
+    .filter(l => l.layerId !== guidesLayerId && l.name !== GUIDES_LAYER_NAME)
+    .map(l => ({value: {kind: 'layer', name: l.name, layerId: l.layerId} as StopAt, label: l.name}));
+  return [{value: {kind: 'template'}, label: 'Template'}, ...layerChoices, {value: {kind: 'none'}, label: "Don't stop"}];
+}
+
+/** True when two choices are the same: the same kind, and for a layer the same name. */
+export function sameStopAt(a: StopAt, b: StopAt): boolean {
+  return a.kind === b.kind && (a.kind !== 'layer' || (b.kind === 'layer' && a.name === b.name));
+}
+
+/** The choice each time the screen opens: the layer named "Main Layer", else the layer with id 0, else "Template". */
+export function defaultStopAt(choices: {value: StopAt}[]): StopAt {
+  const layers = choices.map(c => c.value).filter((v): v is Extract<StopAt, {kind: 'layer'}> => v.kind === 'layer');
+  return layers.find(v => v.name === MAIN_LAYER_NAME) ?? layers.find(v => v.layerId === MAIN_LAYER_ID) ?? {kind: 'template'};
+}
+
+/** The remembered choice when this page offers it (a layer by name), else the default. */
+export function resolveStopAt(choices: {value: StopAt}[], remembered: StopAt | null): StopAt {
+  const hit = remembered ? choices.find(c => sameStopAt(c.value, remembered)) : undefined;
+  return hit ? hit.value : defaultStopAt(choices);
+}
 
 /** What the screen says while the template is read for the first time. */
 export const READING_TEMPLATE_MESSAGE = 'Reading your template…';
@@ -352,7 +385,7 @@ export function guidesScreenState(points: Point[], rect: Rect, lines: LinesChoic
 }
 
 
-/** The rows of the guides and fan screens that carry a description. */
+/** The rows of the guides and fan screens. "stopAt" has no description: the row shows only its name and choices. */
 export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'type' | 'verticals' | 'stopAt' | 'layer';
 
 /** The extra sentence under "Line colour" while black is chosen (a black guide is told from a user's line only by its pen width). */
@@ -360,7 +393,7 @@ export const BLACK_COLOUR_NOTE =
   'Draw your own marks with another pen: a black line in the thinnest pen width is taken for a guide.';
 
 /** The text under each row's name, checked against the code (TASK-0032). */
-export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
+export const ROW_DESCRIPTIONS: Record<Exclude<RowKey, 'stopAt'>, string> = {
   count: 'How many guide lines fan out from each vanishing point. More lines make a denser grid. The upright lines use the same number.',
   colour: 'The colour of the guide lines. Light grey is easiest to draw over.',
   horizon:
@@ -373,14 +406,15 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
     '2-point: the curves meet at your two vanishing points, as the two sides of a box do. 4-point: the two points are read as the far left and right of the view, and two more are added above and below the middle, so arcs run through all four.',
   verticals:
     'Adds straight upright lines, evenly spaced, for walls and posts. With three vanishing points the third point has its own lines, so none are added.',
-  stopAt:
-    "Panel lines: guides fill the panel around your marks and stop at its edges. The edges are the template's lines and the straight lines you drew, minus anything you covered with the white pen. All lines: they also stop at anything else you drew inside the panel. Don't stop: they cross the whole page. Not shown when you drew a frame, or in a PDF.",
   layer:
     "The layer the guides go on. Drawing again replaces the plugin's old guides in the same area on that layer; your own lines stay. Hide the layer in the Layers panel to see your drawing alone.",
 };
 
 /** The description under a row; "Line colour" adds a sentence while black is chosen. */
 export function rowDescription(key: RowKey, penColor?: number): string {
+  if (key === 'stopAt') {
+    return '';
+  }
   const text = ROW_DESCRIPTIONS[key];
   return key === 'colour' && penColor === 0 ? text + ' ' + BLACK_COLOUR_NOTE : text;
 }

@@ -352,16 +352,14 @@ export function growCells(cells: Uint8Array, cols: number, rows: number, n: numb
  * (`order`, the element's numInPage; ties keep the given order). A dark straight line adds a wall; a dark freehand stroke
  * never does, because panel lines are always straight lines (Edwin, 2026-12-11) and a drawing inside a panel must not cut
  * it short. A white stroke, freehand or straight, clears every cell it covers, whether template ink or an earlier dark
- * stroke. `walls` is the result; `dark` holds the cells of every dark stroke, straight or freehand, that no later white
- * stroke cleared (the obstacles inside a panel for "All lines"). The template grid is not changed.
+ * stroke. `walls` is the result. The template grid is not changed.
  */
 export function applyPageStrokes(
   template: CellGrid,
   strokes: PageStroke[],
   grow: {dark: number; white: number} = {dark: DARK_GROW_CELLS, white: WHITE_GROW_CELLS},
-): {walls: CellGrid; dark: Uint8Array} {
+): {walls: CellGrid} {
   const walls = new Uint8Array(template.cells);
-  const dark = new Uint8Array(template.cells.length);
   const ordered = strokes.map((s, i) => ({s, i})).sort((a, b) => a.s.order - b.s.order || a.i - b.i);
   for (const {s} of ordered) {
     const raw = rasterisePolylines([s.points], template.cols, template.rows, template.cell);
@@ -370,17 +368,13 @@ export function applyPageStrokes(
       if (cells[i] === 1) {
         if (s.white) {
           walls[i] = 0;
-          dark[i] = 0;
-        } else {
-          dark[i] = 1;
-          if (s.straight) {
-            walls[i] = 1;
-          }
+        } else if (s.straight) {
+          walls[i] = 1;
         }
       }
     }
   }
-  return {walls: {...template, cells: walls}, dark};
+  return {walls: {...template, cells: walls}};
 }
 
 /** True when the page point, or a cell next to it, lies in the region. Used to decide which old guides belong to the panel. */

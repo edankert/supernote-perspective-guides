@@ -21,7 +21,6 @@ import {
   READING_TEMPLATE_MESSAGE,
   SPOKES_CHOICES,
   TWO_POINTS_CHOICES,
-  STOP_AT_CHOICES,
   cutCurves,
   cutGuides,
   describeMarks,
@@ -50,6 +49,9 @@ import {
   type LinesChoice,
   type SpokesChoice,
   type StopAt,
+  resolveStopAt,
+  sameStopAt,
+  stopAtChoices,
 } from './src/plan';
 import {
   PEN_COLOR,
@@ -74,8 +76,8 @@ const LINES_PICTURES = {
 };
 /** Where the vanishing point sits, as a fraction of the page: centred, a little above the middle. */
 const VP_FRACTION = {x: 0.5, y: 0.4};
-/** The last "Stop at" choice, kept for as long as the plugin runs (the screen is rebuilt on each button press). */
-let stopAtMemory: StopAt = 'template';
+/** The last "Stop at" choice (a layer by name), kept for as long as the plugin runs (the screen is rebuilt on each button press). */
+let stopAtMemory: StopAt | null = null;
 /** The last "Vertical lines" choice, kept the same way. */
 let verticalsMemory = true;
 /** The last "Lines" and "Spokes" choices, kept the same way. */
@@ -177,10 +179,11 @@ function App(): React.JSX.Element {
   const [message, setMessage] = useState<string>('');
   const [marks, setMarks] = useState<MarksResult | null>(null);
   const [lasso, setLasso] = useState<MarkShape[]>([]);
-  const [stopAt, setStopAtState] = useState<StopAt>(stopAtMemory);
+  /** What was picked on the "Stop at" row (or remembered from last time); the row shows it only if this page offers it. */
+  const [stopAtPick, setStopAtPick] = useState<StopAt | null>(stopAtMemory);
   const setStopAt = (v: StopAt) => {
     stopAtMemory = v;
-    setStopAtState(v);
+    setStopAtPick(v);
   };
   const [linesChoice, setLinesState] = useState<LinesChoice>(linesMemory);
   const setLinesChoice = (v: LinesChoice) => {
@@ -288,6 +291,12 @@ function App(): React.JSX.Element {
   const isNote = page ? isNoteFile(page.filePath) : true;
   const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
   const layerVerdict = layersVerdict(layers, isNote);
+  /** "Stop at": the template, each layer except the one the guides go on, and "Don't stop". */
+  const stopChoices = useMemo(
+    () => stopAtChoices(layers ?? [], layerTarget?.exists ? layerTarget.layerId : null),
+    [layers, layerTarget?.exists, layerTarget?.layerId],
+  );
+  const stopAt = useMemo(() => resolveStopAt(stopChoices, stopAtPick), [stopChoices, stopAtPick]);
 
   /** A clean draw closes the screen; a failure or a note to read keeps it open with one plain sentence. */
   const finishDraw = (drawn: DrawReport) => {
@@ -323,9 +332,9 @@ function App(): React.JSX.Element {
         return;
       }
       if (found.target) {
-        const {region, blocked} = found.target;
-        curves.horizons.push(...cutCurves(whole.horizons, region, blocked));
-        curves.others.push(...cutCurves(whole.others, region, blocked));
+        const {region} = found.target;
+        curves.horizons.push(...cutCurves(whole.horizons, region, null));
+        curves.others.push(...cutCurves(whole.others, region, null));
         removeIn = [found.target.bounds];
       } else {
         curves.horizons.push(...whole.horizons);
@@ -379,8 +388,8 @@ function App(): React.JSX.Element {
         if (found.target) {
           const whole = guideLines(points, found.target.bounds, count, {verticals});
           lines = {
-            horizons: cutGuides(whole.horizons, points, found.target.region, found.target.blocked),
-            others: cutGuides(whole.others, points, found.target.region, found.target.blocked),
+            horizons: cutGuides(whole.horizons, points, found.target.region, null),
+            others: cutGuides(whole.others, points, found.target.region, null),
           };
           removeIn = [found.target.bounds];
         } else {
@@ -596,7 +605,7 @@ function App(): React.JSX.Element {
                 'stopAt',
                 'Stop at',
                 <View style={styles.controls}>
-                  {STOP_AT_CHOICES.map(c => choiceButton(c.value, c.label, c.value === stopAt, () => setStopAt(c.value)))}
+                  {stopChoices.map((c, i) => choiceButton(String(i), c.label, sameStopAt(c.value, stopAt), () => setStopAt(c.value)))}
                 </View>,
               )}
 

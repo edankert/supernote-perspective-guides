@@ -10,7 +10,7 @@ updated: 2026-12-11
 source: ["Edwin, 2026-12-11: how comic pages are made today (quoted under Goal)", "Edwin, 2026-12-11, asked whether the added lines are straight lines: \"I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.\"", "Edwin, 2026-12-11, correcting the earlier answer: \"Sorry, the panel lines are always using straight lines, I am not sure about the white pen covering the template lines though.\"", "Agreed with Edwin, 2026-12-11: fix it inside Perspective Guides first; the panel is found from the page as it looks"]
 goal: "When a comic page splits a template box with a drawn line, or merges two boxes by covering the line between them in white, the guides fill the panel as the page shows it, and drawing again replaces guides only in that panel."
 requirements: []
-tasks: ["[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]", "[[TASK-0042-Probe-Saving-The-Page-As-A-Template]]"]
+tasks: ["[[TASK-0043-Stop-At-Chooses-A-Layer]]", "[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]", "[[TASK-0042-Probe-Saving-The-Page-As-A-Template]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -45,7 +45,7 @@ Comic pages often change the template's panels by hand: a drawn line splits a bo
 In scope:
 1. **The panel is found from the page as it looks.** Its walls are the template's ink, plus every dark straight line on the page, minus the cells that white strokes (pen colour 254) cover. Only straight lines make walls, because Edwin's panel lines are always straight lines (his correction, quoted above); a freehand drawing inside a panel therefore never cuts it short. White strokes clear lines whether they are freehand or straight. Edwin is not sure whether his white covers are straight or freehand, so both count.
 2. **What is never a wall:** the lassoed marks and the plugin's own guides (`isPluginGuide` in `src/marks.ts`), as today. White strokes never stop guides.
-3. **"Stop at" keeps its meaning for cutting guides inside the panel.** "Template lines" stops guides only at the panel's walls. "All layers below" also stops them at dark strokes inside the panel, freehand or straight. "Don't stop" works as today. The labels and the row description in `src/plan.ts` (`STOP_AT_CHOICES`, the `stopAt` text in the row descriptions) are reworded if "Template lines" would mislead. The implementer picks the words, in plain language.
+3. **"Stop at" chooses where panel lines come from (changed 2026-12-11, TASK-0043; Edwin: "I think we really want to set the layer here").** "Template": the template box only. One choice per layer of the page: the template plus that layer's dark straight lines, minus that layer's white strokes. "Don't stop": the guides cross the whole page. "All lines" and the cutting of guides at strokes inside the panel are dropped. The row has no description text.
 4. **Drawing again replaces guides only in the found panel.** In a split box, the other half keeps its guides.
 5. **The report says where the panel came from.** For example "Panel: the box around your marks, from the template and your lines, x 168 to 1824, y 700 to 980."
 6. **A device probe of stroke width.** How a stroke's pen width maps to page pixels is not known. The first step of [[TASK-0040-Panel-Edges-From-The-Page]] measures it, so a white stroke clears the whole template line under it and a dark line is a closed wall at the 4 × 4 pixel cell size. If it cannot be measured, white strokes are widened by one cell.
@@ -60,7 +60,7 @@ Out of scope:
 ## Assumptions
 These are the readings the agreed approach most directly supports. The implementer builds them unless Edwin says otherwise.
 - **Which strokes are dark.** Every pen colour except white (254) is dark: black (0), dark grey (157) and light grey (201). A light grey sketch line is therefore a wall.
-- **Which layers count.** Every layer of the page counts, including the Main Layer where Edwin draws his dividers. The layer called "Guides" is skipped as today, and the plugin's own guides are skipped by their pen on every layer. Edwin's wording was "the layers below the guides layer"; reading every layer matches "the page as it looks" and keeps the Main Layer's dividers even when the guides go on the Main Layer.
+- **Which layers count (changed 2026-12-11, TASK-0043).** Only the layer chosen in "Stop at" gives panel lines and white covers. The Main Layer is the default when the page has it. Edwin adds panel lines and white covers on the Main Layer and draws his marks on other layers, so strokes on other layers must not cut the panel. The layer the guides go on, the layer named "Guides", and the plugin's own guides (by their pen) are never read.
 - **Order of white and dark (changed 2026-12-11, Edwin's workflow).** Strokes are applied in page order. Each element from `getElements` carries `numInPage`; the plugin sorts by it. The template's ink comes first. Then, in order, a dark stroke adds wall cells and a white stroke clears whatever is under it, template ink or an earlier dark stroke. Reason: Edwin trims a divider that overshoots a template line by drawing white over the overshoot, so white must clear dark as well as template. The first plan said the plugin could not know the order and let white clear template ink only; that is replaced. This rests on `numInPage` following drawing order, which is not yet verified on a device (see [[TASK-0040-Panel-Edges-From-The-Page]], Notes). If it does not, fall back to the first rule: white clears template ink only, and a dark stroke stays a wall even where white crosses it.
 - **Removing old guides.** Old guides are removed only where they lie in the found panel's cells, not its bounding rectangle, so an L-shaped merged panel does not delete guides in a neighbouring panel.
 - **"Don't stop".** The page is not read and the guides fill the page, as built in [[FEAT-0004-Guides-Screen-Redesign]].
@@ -72,11 +72,10 @@ These need Edwin. The work that does not depend on them can start.
 3. **Which release carries this.** 1.0.1 is planned to close out FEAT-0002, FEAT-0003 and FEAT-0004 and fix a message. This feature changes behaviour, which may justify 1.1.0. Edwin decides the version; `release:` stays empty until then.
 
 ## Acceptance
-- On a page whose template box is split by a straight line drawn on the Main Layer, guides drawn from marks in one half fill that half and stop at the drawn line, with "Stop at: Template lines".
+- On a page whose template box is split by a straight line drawn on the Main Layer, guides drawn from marks in one half fill that half and stop at the drawn line, with "Stop at: Main Layer".
 - Drawing again in that half removes only the guides in that half; the guides in the other half stay.
 - On a page where the template line between two boxes is covered with white pen, guides drawn from marks in the merged panel cross the covered line and fill the merged panel.
-- White strokes never stop guides, with "Template lines" or "All layers below".
-- With "All layers below", guides also stop at dark strokes inside the panel.
+- White strokes never stop guides. Lines drawn on another layer than the chosen one do not stop the guides.
 - The lassoed marks and the plugin's own guides never act as panel walls.
 - The report names where the panel came from and its extent.
 - On a template page with no drawn lines and no white strokes, the panel and the guides are the same as in 1.0.0.
@@ -108,6 +107,6 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`, its [[TASK-0017-Guides-Stop
 
 ## Links
 - Plan: `docs/features/panels-drawn-on-the-page/plan/PLAN.md`
-- Tasks: [[TASK-0040-Panel-Edges-From-The-Page]], [[TASK-0041-Run-Drawn-Panels-On-Device]], [[TASK-0042-Probe-Saving-The-Page-As-A-Template]]
+- Tasks: [[TASK-0043-Stop-At-Chooses-A-Layer]], [[TASK-0040-Panel-Edges-From-The-Page]], [[TASK-0041-Run-Drawn-Panels-On-Device]], [[TASK-0042-Probe-Saving-The-Page-As-A-Template]]
 - Tests: [[TST-0007-Drawn-Panels-On-Device]], [[TST-0001-Geometry-Unit-Tests]]
 - Code: `src/supernote.ts` (`prepareTemplateRegion`, `readObstaclePolylines`), `src/pixels.ts`, `src/plan.ts`, `src/marks.ts`, `__tests__/pixels.test.ts`

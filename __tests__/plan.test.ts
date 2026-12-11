@@ -1,5 +1,5 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, STOP_AT_CHOICES, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
+import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
 import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 
 describe('chooseGuidesLayer', () => {
@@ -327,8 +327,6 @@ describe('colours and the horizon', () => {
 describe('the new choice labels', () => {
   it('renames Two directions and Both ends, and adds Don\'t stop', () => {
     expect(TWO_POINTS_CHOICES.map(c => c.label)).toEqual(['2-point', '4-point']);
-    expect(STOP_AT_CHOICES.map(c => c.value)).toEqual(['template', 'all', 'none']);
-    expect(STOP_AT_CHOICES[2].label).toBe("Don't stop");
     expect(READING_TEMPLATE_MESSAGE).toBe('Reading your template…');
   });
 });
@@ -426,7 +424,7 @@ describe('row descriptions', () => {
       for (const hasPanels of [true, false]) {
         for (const isNote of [true, false]) {
           for (const key of guidesRows(s, {hasPanels, isNote})) {
-            expect(rowDescription(key).length).toBeGreaterThan(20);
+            expect(rowDescription(key).length).toBeGreaterThan(key === 'stopAt' ? -1 : 20);
           }
         }
       }
@@ -438,8 +436,11 @@ describe('row descriptions', () => {
   });
   it('has a text for every row key and no empty one', () => {
     const keys = Object.keys(ROW_DESCRIPTIONS) as RowKey[];
-    expect(keys.length).toBe(9);
-    keys.forEach(k => expect(ROW_DESCRIPTIONS[k].trim()).not.toBe(''));
+    expect(keys.length).toBe(8);
+    keys.filter(k => k !== 'stopAt').forEach(k => expect(ROW_DESCRIPTIONS[k as Exclude<RowKey, 'stopAt'>].trim()).not.toBe(''));
+    // The "Stop at" row shows only its name and choices.
+    expect(keys).not.toContain('stopAt');
+    expect(rowDescription('stopAt')).toBe('');
   });
   it('shows Stop at only without a drawn frame, and the layer row only for a note', () => {
     const s = states[0];
@@ -485,13 +486,52 @@ describe('drawFailure', () => {
 
 describe('panelSentence', () => {
   const bounds = {left: 168, top: 700, right: 1824, bottom: 980};
-  it('names the template and the lines when dark strokes were read', () => {
-    expect(panelSentence(bounds, 2, 0)).toBe('Panel: the box around your marks, from the template and your lines, x 168 to 1824, y 700 to 980.');
+  it('names the layer when it gave lines or white covers', () => {
+    expect(panelSentence(bounds, 2, 0, 'Main Layer')).toBe('Panel: the box around your marks, from the template and Main Layer, x 168 to 1824, y 700 to 980.');
+    expect(panelSentence(bounds, 0, 1, 'Main Layer')).toContain('from the template and Main Layer');
   });
-  it('names white covers, both, or the template alone', () => {
-    expect(panelSentence(bounds, 0, 1)).toContain('from the template and your white covers');
-    expect(panelSentence(bounds, 1, 1)).toContain('from the template, your lines and your white covers');
+  it('names the template alone when the layer gave nothing, or no layer was chosen', () => {
+    expect(panelSentence(bounds, 0, 0, 'Main Layer')).toContain('from the template, x 168');
     expect(panelSentence(bounds, 0, 0)).toContain('from the template, x 168');
+    expect(panelSentence(bounds, 3, 0)).toContain('from the template, x 168');
+  });
+});
+
+describe('Stop at choices', () => {
+  const layers = [
+    {name: 'Layer 2', layerId: 2},
+    {name: 'Guides', layerId: 3},
+    {name: 'Main Layer', layerId: 0},
+    {name: 'Background', layerId: BACKGROUND_LAYER_ID},
+  ];
+  const labels = (cs: {label: string}[]) => cs.map(c => c.label);
+  it('lists Template, each layer by name, and Don\'t stop; the guides layer and the background are left out', () => {
+    expect(labels(stopAtChoices(layers, null))).toEqual(['Template', 'Layer 2', 'Main Layer', "Don't stop"]);
+    expect(labels(stopAtChoices(layers, 2))).toEqual(['Template', 'Main Layer', "Don't stop"]);
+    expect(labels(stopAtChoices([], null))).toEqual(['Template', "Don't stop"]);
+  });
+  it('defaults to the layer named Main Layer, else layer id 0, else Template', () => {
+    expect(defaultStopAt(stopAtChoices(layers, null))).toEqual({kind: 'layer', name: 'Main Layer', layerId: 0});
+    expect(defaultStopAt(stopAtChoices([{name: 'Sketch', layerId: 0}, {name: 'Other', layerId: 1}], null))).toEqual({kind: 'layer', name: 'Sketch', layerId: 0});
+    expect(defaultStopAt(stopAtChoices([{name: 'Sketch', layerId: 4}], null))).toEqual({kind: 'template'});
+    // Main Layer is the layer the guides go on, so it is not offered: fall back to id 0 or Template.
+    expect(defaultStopAt(stopAtChoices(layers, 0))).toEqual({kind: 'template'});
+  });
+  it('remembers a layer by name, with this page\'s id, and falls back to the default when the name is missing', () => {
+    const choices = stopAtChoices(layers, null);
+    const remembered: StopAt = {kind: 'layer', name: 'Layer 2', layerId: 99};
+    expect(resolveStopAt(choices, remembered)).toEqual({kind: 'layer', name: 'Layer 2', layerId: 2});
+    expect(resolveStopAt(choices, {kind: 'layer', name: 'Gone', layerId: 1})).toEqual({kind: 'layer', name: 'Main Layer', layerId: 0});
+    expect(resolveStopAt(choices, {kind: 'none'})).toEqual({kind: 'none'});
+    expect(resolveStopAt(choices, {kind: 'template'})).toEqual({kind: 'template'});
+    expect(resolveStopAt(choices, null)).toEqual({kind: 'layer', name: 'Main Layer', layerId: 0});
+    expect(sameStopAt({kind: 'none'}, {kind: 'template'})).toBe(false);
+  });
+  it('reads strokes of the chosen layer only', () => {
+    expect(elementOnLayer({layerNum: 0}, 0)).toBe(true);
+    expect(elementOnLayer({layerNum: 2}, 0)).toBe(false);
+    expect(elementOnLayer({}, 0)).toBe(false);
+    expect(elementOnLayer(null, 0)).toBe(false);
   });
 });
 

@@ -35,28 +35,30 @@ Shows that guides fill the panel the page shows: a template box split by a drawn
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
 ## Setup
-The plugin `PerspectiveGuides.snplg` with [[TASK-0040-Panel-Edges-From-The-Page]] is installed (`npm run install:device`). A note page uses the 4-horizontal-panels comic template. On the Main Layer, with a pen about as thick as the template lines:
+The plugin `PerspectiveGuides.snplg` with [[TASK-0040-Panel-Edges-From-The-Page]] is installed (`npm run install:device`). A note page uses the 4-horizontal-panels comic template. On the Main Layer, with a pen about as thick as the template lines (the marks in the steps go on another layer, "Layer 2"):
 - Box 1 is split into a left and a right panel by a straight line from its top line to its bottom line.
 - The template line between box 2 and box 3 is covered with white pen from edge to edge, so boxes 2 and 3 read as one panel.
 - Box 4 is left as the template draws it.
 
 ## Steps
-1. In the left half of box 1, draw two Xs. Lasso them, tap "Draw guides", choose "Stop at: Panel lines", and tap "Draw".
+1. In the left half of box 1, draw two Xs. Lasso them, tap "Draw guides", choose "Stop at: Main Layer", and tap "Draw".
 2. In the right half of box 1, draw one X. Lasso it, draw guides with the same settings.
 3. Erase the guides' marks, draw two new Xs in the left half of box 1, lasso them and draw again.
-4. Inside the merged boxes 2 and 3, draw two Xs. Lasso them and draw guides with "Stop at: Panel lines".
-5. Draw guides again in the merged panel with "Stop at: All lines", after drawing a short dark line inside it.
+4. Inside the merged boxes 2 and 3, draw two Xs. Lasso them and draw guides with "Stop at: Main Layer".
+5. On Layer 2, draw a straight line across the merged panel, then draw guides again in it with "Stop at: Main Layer".
 6. Draw a closed freehand shape (a small loop) in box 4, put two Xs so that their midpoint falls inside the shape, lasso the Xs and draw guides. The guides fill the whole of box 4, because freehand strokes make no panel edge.
-7. Draw two Xs in box 4 away from the shape, lasso them and draw guides with "Stop at: Panel lines".
+7. Draw two Xs in box 4 away from the shape, lasso them and draw guides with "Stop at: Main Layer".
+8. In the left half of box 1, draw two new Xs, lasso them and draw guides with "Stop at: Template".
 
 ## Expect
-- Step 1: the guides fill only the left half of box 1 and stop at the drawn line. The report names the panel as coming from the template and your lines, with its extent.
+- Step 1: the guides fill only the left half of box 1 and stop at the drawn line. The report names the panel as coming from the template and Main Layer, with its extent.
 - Step 2: the right half fills with its own guides. The left half's guides are still there.
 - Step 3: the left half's old guides are replaced; the right half's guides are unchanged.
 - Step 4: the guides cross the covered line and fill boxes 2 and 3 as one panel. They do not cross into box 1 or box 4.
-- Step 5: the guides stop at the short dark line. They do not stop at the white cover-up.
+- Step 5: the line on Layer 2 does not stop the guides, and neither does the white cover-up. The Stop at row lists Template, Main Layer, Layer 2 (not the layer the guides go on) and Don't stop, with no description under it.
 - Step 6: the guides fill the whole of box 4; the loop does not become the panel, because only straight lines make panel edges (Edwin, 2026-12-11: "the panel lines are always using straight lines").
-- Step 7: the guides fill box 4 as in 1.0.0, and stop at the loop only if "All lines" is chosen.
+- Step 7: the guides fill box 4 as in 1.0.0, and the loop does not stop them.
+- Step 8: the guides fill the whole template box 1, ignoring the drawn divider, and the report says "from the template" only.
 
 ## Not this check
 - Which guides are drawn for a given set of marks: [[TST-0003-Guides-From-Marks-On-Device]] (straight) and [[TST-0004-Curved-Guides-On-Device]] (curved).
