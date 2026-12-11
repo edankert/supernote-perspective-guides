@@ -113,7 +113,11 @@ function TitleBar({title, onBack}: {title: string; onBack?: () => void}): React.
   );
 }
 
-/** One full-width row, as on the Supernote's Settings pages: the name left, the control right, the description under the name. */
+/**
+ * One full-width row, as on the Supernote's Settings pages: on the left the name with its description under it, on the
+ * right the control, centred on the row. The name always sits the same distance below the line above, however tall the
+ * control is (TASK-0048).
+ */
 function SettingRow({
   name,
   description,
@@ -129,11 +133,11 @@ function SettingRow({
 }): React.JSX.Element {
   const inner = (
     <>
-      <View style={styles.settingTop}>
+      <View style={styles.settingText}>
         <Text style={[styles.settingName, bold && styles.settingNameBold]}>{name}</Text>
-        {children}
+        {description ? <Text style={styles.settingDescription}>{description}</Text> : null}
       </View>
-      {description ? <Text style={styles.settingDescription}>{description}</Text> : null}
+      {children ? <View style={styles.settingControl}>{children}</View> : null}
     </>
   );
   return onPress ? (
@@ -727,11 +731,12 @@ const styles = StyleSheet.create({
   barIcon: {fontSize: 34, color: '#ffffff'},
   scroll: {flex: 1},
   found: {fontSize: 20, color: '#000000', marginHorizontal: 28, marginTop: 16},
-  setting: {marginHorizontal: 28, paddingVertical: 22, borderBottomWidth: 2, borderBottomColor: '#000000'},
-  settingTop: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44},
-  settingName: {fontSize: 24, color: '#000000', marginRight: 16},
+  setting: {marginHorizontal: 28, paddingVertical: 22, borderBottomWidth: 2, borderBottomColor: '#000000', flexDirection: 'row', alignItems: 'flex-start'},
+  settingText: {flex: 1, marginRight: 24, minHeight: 44, justifyContent: 'center'},
+  settingControl: {alignSelf: 'center', maxWidth: '60%'},
+  settingName: {fontSize: 24, color: '#000000'},
   settingNameBold: {fontWeight: '600'},
-  settingDescription: {fontSize: 19, lineHeight: 26, color: '#000000', marginTop: 8, paddingRight: 24},
+  settingDescription: {fontSize: 19, lineHeight: 26, color: '#000000', marginTop: 8},
   controls: {flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexShrink: 1, flexWrap: 'wrap', gap: 10},
   value: {fontSize: 22, color: '#000000'},
   chevron: {fontSize: 40, color: '#000000', marginTop: -6},
