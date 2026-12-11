@@ -539,15 +539,39 @@ export function cutGuides(segments: Segment[], points: Point[], region: CellGrid
 /** How many blocks the template's progress bar has. */
 export const PROGRESS_BLOCKS = 10;
 
+/** The steps of a draw, in order, and how long each usually takes on the device, in seconds (TASK-0044 timings). */
+export type DrawStage = 'template' | 'strokes' | 'panel' | 'save' | 'remove' | 'draw';
+export const DRAW_STAGES: {stage: DrawStage; seconds: number}[] = [
+  {stage: 'template', seconds: 26},
+  {stage: 'strokes', seconds: 6.5},
+  {stage: 'panel', seconds: 1},
+  {stage: 'save', seconds: 0.5},
+  {stage: 'remove', seconds: 3},
+  {stage: 'draw', seconds: 8},
+];
+
 /**
- * The progress bar of a draw step: `PROGRESS_BLOCKS` blocks, ■ filled and □ empty. The screen shows it at the left
- * edge of the line above the Draw button, with the step's name to its right (TASK-0046). `fraction` (0 to 1) is
- * known progress, as for the template decode. Without it the bar fills with `seconds` against how long the step
- * usually takes (`expectedSeconds`), and stops one block short until the step ends. Edwin, 2026-12-11, asked for the
- * blocks "visible from the start" at one edge, with the status next to them.
+ * How much of the whole draw is done, 0 to 1, for the one progress bar that runs over the whole draw (TASK-0046).
+ * Each step takes a share of the bar by its usual length; the step running now uses its own estimate
+ * (`stepSeconds`, which for removing and drawing depends on the number of guides). `fraction` is known progress
+ * within the step (the template decode); without it the step fills with `elapsed` against `stepSeconds` and stops
+ * at 90 % of its share until the next step starts. The template's share counts only when the template is read in this
+ * draw (`withTemplate`); it is cached after the first draw. The result never reaches 1, as the screen closes when
+ * the draw ends. Edwin, 2026-12-11: "can we have all the blocks visible when starting and increase throughout and have
+ * the text then achored to the right?"
  */
-export function progressBar(fraction: number | undefined, seconds: number, expectedSeconds: number = 5): string {
-  const share = fraction !== undefined ? fraction : Math.min((PROGRESS_BLOCKS - 1) / PROGRESS_BLOCKS, Math.max(0, seconds) / Math.max(0.1, expectedSeconds));
+export function drawShare(stage: DrawStage, fraction: number | undefined, elapsed: number, stepSeconds: number, withTemplate: boolean): number {
+  const counted = DRAW_STAGES.filter(s => s.stage !== 'template' || withTemplate || stage === 'template');
+  const index = counted.findIndex(s => s.stage === stage);
+  const own = Math.max(0.1, stepSeconds);
+  const total = counted.reduce((sum, s, i) => sum + (i === index ? own : s.seconds), 0);
+  const before = counted.slice(0, Math.max(0, index)).reduce((sum, s) => sum + s.seconds, 0);
+  const inStep = fraction !== undefined ? Math.max(0, Math.min(1, fraction)) : Math.min(0.9, Math.max(0, elapsed) / own);
+  return Math.min((PROGRESS_BLOCKS - 1) / PROGRESS_BLOCKS + 0.05, (before + inStep * own) / total);
+}
+
+/** The progress bar for a share done (0 to 1): `PROGRESS_BLOCKS` blocks, ■ filled and □ empty. */
+export function progressBar(share: number): string {
   const filled = Math.max(0, Math.min(PROGRESS_BLOCKS, Math.floor(share * PROGRESS_BLOCKS)));
   return '■'.repeat(filled) + '□'.repeat(PROGRESS_BLOCKS - filled);
 }

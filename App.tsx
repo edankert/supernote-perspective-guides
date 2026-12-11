@@ -3,7 +3,7 @@
  * @format
  */
 
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
 import {BUTTON_GUIDES} from './src/buttons';
@@ -53,6 +53,8 @@ import {
   sameStopAt,
   stopAtChoices,
   progressBar,
+  drawShare,
+  type DrawStage,
 } from './src/plan';
 import {
   PEN_COLOR,
@@ -181,16 +183,19 @@ function App(): React.JSX.Element {
   };
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string>('');
-  /** The draw step running now, from the device code, and when it started; shown with blocks or dots while busy. */
-  const [step, setStep] = useState<{label: string; fraction?: number; expected?: number; since: number} | null>(null);
+  /** The draw step running now, from the device code, and when it started; it sets how full the one bar of the draw is. */
+  const [step, setStep] = useState<{stage: DrawStage; label: string; fraction?: number; expected?: number; since: number} | null>(null);
+  /** Whether this draw reads the template, so the bar counts its share; and the fullest the bar has been, so it never goes back. */
+  const drawRun = useRef({withTemplate: false, peak: 0});
   const [, setTick] = useState(0);
   useEffect(() => {
-    setProgressListener((label, fraction, expected) =>
-      setStep(prev => ({label, fraction, expected, since: prev && prev.label === label ? prev.since : Date.now()})),
+    setProgressListener((stage, label, fraction, expected) =>
+      setStep(prev => ({stage, label, fraction, expected, since: prev && prev.label === label ? prev.since : Date.now()})),
     );
     return () => setProgressListener(null);
   }, []);
   useEffect(() => {
+    drawRun.current = {withTemplate: false, peak: 0};
     if (!busy) {
       setStep(null);
       return;
@@ -516,12 +521,24 @@ function App(): React.JSX.Element {
   const onEdgesPage = mode === 'guides' && subPage === 'edges';
   const edgesValue = stopChoices.find(c => sameStopAt(c.value, stopAt))?.label ?? '';
 
-  /** The pinned bottom of the screen: while drawing, the progress bar with the step's name to its right; otherwise a message from the last draw. Then the full-width black button. */
+  /** How full the draw's one bar is: never less than it has been during this draw. */
+  const drawBar = () => {
+    if (step?.stage === 'template') {
+      drawRun.current.withTemplate = true;
+    }
+    const share = step
+      ? drawShare(step.stage, step.fraction, (Date.now() - step.since) / 1000, step.expected ?? 1, drawRun.current.withTemplate)
+      : 0;
+    drawRun.current.peak = Math.max(drawRun.current.peak, share);
+    return progressBar(drawRun.current.peak);
+  };
+
+  /** The pinned bottom of the screen: while drawing, one bar for the whole draw at the left and the step's name at the right; otherwise a message from the last draw. Then the full-width black button. */
   const footer = (label: string, enabled: boolean, onPress: () => void) => (
     <View style={styles.footer}>
       {busy ? (
         <View style={styles.progressRow}>
-          <Text style={styles.progressBar}>{step ? progressBar(step.fraction, (Date.now() - step.since) / 1000, step.expected) : progressBar(0, 0)}</Text>
+          <Text style={styles.progressBar}>{drawBar()}</Text>
           <Text style={styles.progressLabel} numberOfLines={1}>
             {step ? step.label : message}
           </Text>
@@ -740,7 +757,7 @@ const styles = StyleSheet.create({
   footerMessage: {fontSize: 20, color: '#000000', marginBottom: 12},
   progressRow: {flexDirection: 'row', alignItems: 'center', marginBottom: 12},
   progressBar: {fontSize: 22, color: '#000000', marginRight: 16},
-  progressLabel: {flex: 1, fontSize: 20, color: '#000000'},
+  progressLabel: {flex: 1, fontSize: 20, color: '#000000', textAlign: 'right'},
   drawButton: {backgroundColor: '#000000', paddingVertical: 24, alignItems: 'center'},
   drawButtonText: {fontSize: 26, color: '#ffffff'},
   disabled: {opacity: 0.4},

@@ -1,19 +1,32 @@
-import {PROGRESS_BLOCKS, progressBar} from '../src/plan';
+import {PROGRESS_BLOCKS, drawShare, progressBar, type DrawStage} from '../src/plan';
 import {CELL, inkMapFromRaw, inkMapRows} from '../src/pixels';
 import {Inflate, deflate, inflate} from 'pako';
 
-describe('progressBar (TASK-0046)', () => {
-  it('shows a bar of blocks when the share done is known', () => {
-    expect(progressBar(0, 3)).toBe('□□□□□□□□□□');
-    expect(progressBar(0.42, 3)).toBe('■■■■□□□□□□');
-    expect(progressBar(1, 3)).toBe('■'.repeat(PROGRESS_BLOCKS));
-    expect(progressBar(1.5, 0)).toBe('■'.repeat(PROGRESS_BLOCKS));
+describe('progressBar and drawShare (TASK-0046)', () => {
+  it('draws the share done as ten blocks', () => {
+    expect(progressBar(0)).toBe('□□□□□□□□□□');
+    expect(progressBar(0.42)).toBe('■■■■□□□□□□');
+    expect(progressBar(1)).toBe('■'.repeat(PROGRESS_BLOCKS));
+    expect(progressBar(1.5)).toBe('■'.repeat(PROGRESS_BLOCKS));
   });
-  it('fills by time against the usual length of a step when the share is unknown, stopping one block short', () => {
-    expect(progressBar(undefined, 0, 8)).toBe('□□□□□□□□□□');
-    expect(progressBar(undefined, 4, 8)).toBe('■■■■■□□□□□');
-    expect(progressBar(undefined, 30, 8)).toBe('■■■■■■■■■□');
-    expect(progressBar(undefined, 2.5)).toBe('■■■■■□□□□□');
+  it('gives each step its share of one bar for the whole draw', () => {
+    // Without the template: strokes 6.5, panel 1, save 0.5, remove 3, draw 8 = 19 s.
+    expect(drawShare('strokes', undefined, 0, 6.5, false)).toBe(0);
+    expect(drawShare('remove', undefined, 0, 3, false)).toBeCloseTo(8 / 19);
+    expect(drawShare('draw', undefined, 4, 8, false)).toBeCloseTo(15 / 19);
+    // With the template the first 26 of 45 s are the template's, filled by the decode's own share.
+    expect(drawShare('template', 0.5, 0, 26, true)).toBeCloseTo(13 / 45);
+    expect(drawShare('strokes', undefined, 0, 6.5, true)).toBeCloseTo(26 / 45);
+  });
+  it('stops a step at 90 % of its share until the next starts, and never fills the bar', () => {
+    expect(drawShare('strokes', undefined, 60, 6.5, false)).toBeCloseTo((0.9 * 6.5) / 19);
+    expect(drawShare('draw', undefined, 600, 8, false)).toBeLessThan(1);
+    expect(progressBar(drawShare('draw', undefined, 600, 8, false))).toBe('■■■■■■■■■□');
+  });
+  it('rises step by step through a whole draw', () => {
+    const steps: [DrawStage, number][] = [['strokes', 6.5], ['panel', 1], ['save', 0.5], ['remove', 3], ['draw', 8]];
+    const shares = steps.map(([stage, seconds]) => drawShare(stage, undefined, seconds / 2, seconds, false));
+    shares.forEach((s, i) => i > 0 && expect(s).toBeGreaterThan(shares[i - 1]));
   });
 });
 

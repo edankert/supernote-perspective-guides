@@ -5,7 +5,7 @@ import {Inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
-import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, chooseGuidesLayer, guideElementsToRemove, isMarkLine, elementOnLayer, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
+import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, type DrawStage, chooseGuidesLayer, guideElementsToRemove, isMarkLine, elementOnLayer, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
 import {isPluginGuide} from './marks';
 import type {Point, Rect, Segment, Size} from './perspective';
 
@@ -109,7 +109,7 @@ export async function closeScreen(): Promise<void> {
 }
 
 /** Who hears about each step of a draw: the screen, to show what is happening (TASK-0046). */
-type ProgressListener = (label: string, fraction?: number, expectedSeconds?: number) => void;
+type ProgressListener = (stage: DrawStage, label: string, fraction?: number, expectedSeconds?: number) => void;
 let progressListener: ProgressListener | null = null;
 
 /** Sets the one listener for draw progress; null removes it. */
@@ -118,11 +118,12 @@ export function setProgressListener(listener: ProgressListener | null): void {
 }
 
 /**
- * Tells the screen the step that starts now: with the share done (0 to 1) when the plugin can see it, else with how
- * long the step usually takes, so the screen can fill the bar by time.
+ * Tells the screen the step that runs now (`stage`, for its place in the whole draw, and `label`, the words shown): with
+ * the share of the step done (0 to 1) when the plugin can see it, and with how long the step usually takes, so the
+ * screen can fill the bar by time.
  */
-function say(label: string, fraction?: number, expectedSeconds?: number): void {
-  progressListener?.(label, fraction, expectedSeconds);
+function say(stage: DrawStage, label: string, fraction?: number, expectedSeconds?: number): void {
+  progressListener?.(stage, label, fraction, expectedSeconds);
 }
 
 /** Lets the screen redraw during long plugin work. */
@@ -152,7 +153,7 @@ async function decodeTemplate(png: Uint8Array, label: string): Promise<CellGrid 
     const share = total > 0 ? (UNPACK_SHARE * end) / total : UNPACK_SHARE;
     if (Math.floor(share * PROGRESS_BLOCKS) !== shown) {
       shown = Math.floor(share * PROGRESS_BLOCKS);
-      say(label, share);
+      say('template', label, share, 26);
       await letScreenUpdate();
     }
     if (total === 0) {
@@ -167,7 +168,7 @@ async function decodeTemplate(png: Uint8Array, label: string): Promise<CellGrid 
     const share = UNPACK_SHARE + (1 - UNPACK_SHARE) * step.value;
     if (Math.floor(share * PROGRESS_BLOCKS) !== shown) {
       shown = Math.floor(share * PROGRESS_BLOCKS);
-      say(label, share);
+      say('template', label, share, 26);
       await letScreenUpdate();
     }
     step = rows.next();
@@ -310,7 +311,7 @@ export async function drawSegments(
     return report(ok, ok ? null : describeError(res), -1, false, 0, 'PDF: guides go on the current layer; undo removes them.');
   }
 
-  say('Saving the note', undefined, 1);
+  say('save', 'Saving the note', undefined, 0.5);
   await timed('draw: save note', () => saveNote());
   const layersRes = (await timed('draw: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
   if (isRecognitionNote(layersRes)) {
@@ -328,7 +329,7 @@ export async function drawSegments(
   let removed = 0;
   let note = exists ? 'Cleared the old guides first.' : 'Made the layer.';
   if (exists && !panels) {
-    say('Removing the old guides', undefined, 2);
+    say('remove', 'Removing the old guides', undefined, 2);
     const cleared = (await PluginFileAPI.clearLayerElements(page.filePath, page.page, layerId)) as ApiResponse<boolean>;
     if (!cleared?.success) {
       throw new Error('clearLayerElements failed: ' + describeError(cleared));
@@ -346,7 +347,7 @@ export async function drawSegments(
         if (nums.length === 0) {
           note = 'No old guides in this panel.';
         } else {
-          say(nums.length === 1 ? 'Removing 1 old guide' : 'Removing ' + nums.length + ' old guides', undefined, Math.max(1, nums.length * 0.065));
+          say('remove', nums.length === 1 ? 'Removing 1 old guide' : 'Removing ' + nums.length + ' old guides', undefined, Math.max(1, nums.length * 0.065));
           const del = (await timed('draw: deleteElements ' + nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, nums))) as ApiResponse<boolean>;
           if (del?.success && del.result !== false) {
             removed = nums.length;
@@ -369,7 +370,7 @@ export async function drawSegments(
     }
   }
   const elements = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths));
-  say(elements.length === 1 ? 'Drawing 1 guide' : 'Drawing ' + elements.length + ' guides', undefined, Math.max(1, elements.length * 0.175));
+  say('draw', elements.length === 1 ? 'Drawing 1 guide' : 'Drawing ' + elements.length + ' guides', undefined, Math.max(1, elements.length * 0.175));
   const res = (await timed('draw: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
   const ok = !!res?.success && res.result !== false;
   // The file changed under the open note; reload so the app's page matches it. A failed reload is reported, not fatal.
@@ -412,7 +413,7 @@ async function readTemplateInkMap(
     return {map: hit, timings: {cached: true, generateMs: 0, readMs: 0, decodeMs: 0, strokesMs: null, strokeCount: null}};
   }
   onReading?.();
-  say(TEMPLATE_STEP, 0);
+  say('template', TEMPLATE_STEP, 0, 26);
   const dir = (await PluginManager.getPluginDirPath()) as string | null | undefined;
   if (!dir) {
     throw new Error('The plugin has no folder to write the template picture to.');
@@ -531,13 +532,13 @@ export async function prepareTemplateRegion(
   const t = Date.now();
   try {
     if (stopAt.kind === 'layer') {
-      say('Reading the strokes on ' + stopAt.name, undefined, 6.5);
+      say('strokes', 'Reading the strokes on ' + stopAt.name, undefined, 6.5);
       const read = await timed('panel: read strokes', () => readPageStrokes(page, marks, stopAt.layerId));
       const strokes = read.lines;
       listed = read.listed;
       darkCount = strokes.filter(s => !s.white && s.straight).length;
       whiteCount = strokes.filter(s => s.white).length;
-      say('Finding the panel', undefined, 1);
+      say('panel', 'Finding the panel', undefined, 1);
       ({walls} = await timed('panel: apply strokes', async () => applyPageStrokes(map, strokes)));
       timings = {...timings, strokesMs: Date.now() - t, strokeCount: strokes.length};
     }
