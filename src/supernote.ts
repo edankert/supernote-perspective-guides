@@ -89,7 +89,7 @@ export type DrawReport = {
  * Runs one step of a draw and writes how long it took to the device log (logcat, tag ReactNativeJS, prefix PGTIME), so a
  * slow draw can be traced over USB (TASK-0041, 2026-12-11: a draw took 35 s).
  */
-async function timed<T>(label: string, run: () => Promise<T>): Promise<T> {
+export async function timed<T>(label: string, run: () => Promise<T>): Promise<T> {
   const t = Date.now();
   try {
     return await run();
@@ -203,7 +203,7 @@ export async function drawSegments(
   panels: Rect[] | null,
   style: {penColor: number; penWidth: number} = {penColor: PEN_COLOR.lightGray, penWidth: PEN_WIDTH_MIN},
   colours?: number[],
-  extra: {widths?: number[]; layer?: LayerChoice; region?: CellGrid | null} = {},
+  extra: {widths?: number[]; layer?: LayerChoice; region?: CellGrid | null; listed?: LayerElement[]} = {},
 ): Promise<DrawReport> {
   await ensurePermission(FILE_WRITE);
   const started = Date.now();
@@ -254,7 +254,10 @@ export async function drawSegments(
     // getElements and deleteElements had not run on the device when this was written; a failure must not stop the draw.
     note = 'Could not remove the old guides in this panel.';
     try {
-      const listed = (await timed('draw: getElements (old guides)', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<LayerElement[]>;
+      // The list read to find the panel is reused: nothing on the page changed since, and each read costs about 6 s on a busy page.
+      const listed = extra.listed
+        ? ({success: true, result: extra.listed} as ApiResponse<LayerElement[]>)
+        : ((await timed('draw: getElements (old guides)', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<LayerElement[]>);
       if (listed?.success && Array.isArray(listed.result)) {
         const nums = guideElementsToRemove(listed.result, layerId, panels, undefined, extra.region);
         if (nums.length === 0) {
@@ -359,7 +362,7 @@ function strokeWidthPx(el: Record<string, any>): number | undefined {
  * pen colour (white is 254) and its drawing order (`numInPage`; the array position when it is missing). Other layers add
  * nothing: Edwin keeps his panel lines and white covers on the Main Layer and draws his marks elsewhere.
  */
-async function readPageStrokes(page: PageInfo, marks: MarkShape[], layerId: number): Promise<PageStroke[]> {
+async function readPageStrokes(page: PageInfo, marks: MarkShape[], layerId: number): Promise<{lines: PageStroke[]; listed: LayerElement[]}> {
   const layersRes = (await timed('panel: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
   const guides = layersRes?.success && Array.isArray(layersRes.result) ? chooseGuidesLayer(layersRes.result) : {layerId: -2, exists: false};
   const listed = (await timed('panel: getElements', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<Record<string, any>[]>;
@@ -395,7 +398,7 @@ async function readPageStrokes(page: PageInfo, marks: MarkShape[], layerId: numb
       }
     }
   }
-  return lines;
+  return {lines, listed: listed.result as LayerElement[]};
 }
 
 export type RegionTarget = {region: CellGrid; bounds: Rect};
@@ -411,7 +414,7 @@ export async function prepareTemplateRegion(
   marks: MarkShape[],
   stopAt: StopAt,
   onReading?: () => void,
-): Promise<{target: RegionTarget | null; timings: TemplateTimings | null; notes: string[]}> {
+): Promise<{target: RegionTarget | null; timings: TemplateTimings | null; notes: string[]; listed?: LayerElement[]}> {
   if (stopAt.kind === 'none') {
     // "None": the template is not read, and the guides fill the page.
     return {target: null, timings: null, notes: []};
@@ -438,13 +441,16 @@ export async function prepareTemplateRegion(
   let walls: CellGrid = map;
   let darkCount = 0;
   let whiteCount = 0;
+  let listed: LayerElement[] | undefined;
   const t = Date.now();
   try {
     if (stopAt.kind === 'layer') {
-      const strokes = await timed('panel: read strokes', () => readPageStrokes(page, marks, stopAt.layerId));
+      const read = await timed('panel: read strokes', () => readPageStrokes(page, marks, stopAt.layerId));
+      const strokes = read.lines;
+      listed = read.listed;
       darkCount = strokes.filter(s => !s.white && s.straight).length;
       whiteCount = strokes.filter(s => s.white).length;
-      ({walls} = applyPageStrokes(map, strokes));
+      ({walls} = await timed('panel: apply strokes', async () => applyPageStrokes(map, strokes)));
       timings = {...timings, strokesMs: Date.now() - t, strokeCount: strokes.length};
     }
   } catch (e) {
@@ -453,15 +459,15 @@ export async function prepareTemplateRegion(
   const start = cellOf(walls, centre);
   const open = start ? nearestEmptyCell(walls, start) : null;
   if (!open) {
-    return {target: null, timings, notes: [...notes, 'The marks are not inside a panel, so the guides cover the page.']};
+    return {target: null, timings, notes: [...notes, 'The marks are not inside a panel, so the guides cover the page.'], listed};
   }
-  const region = floodFill(walls, open);
+  const region = await timed('panel: flood fill', async () => floodFill(walls, open));
   const bounds = regionBounds(region);
   if (!bounds || touchesAllEdges(region)) {
-    return {target: null, timings, notes: [...notes, 'No panel around the marks, so the guides cover the page.']};
+    return {target: null, timings, notes: [...notes, 'No panel around the marks, so the guides cover the page.'], listed};
   }
   notes.push(panelSentence(bounds, darkCount, whiteCount, stopAt.kind === 'layer' ? stopAt.name : null));
-  return {target: {region, bounds}, timings, notes};
+  return {target: {region, bounds}, timings, notes, listed};
 }
 
 

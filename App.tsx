@@ -60,6 +60,7 @@ import {
   readCurrentPage,
   readLayers,
   prepareTemplateRegion,
+  timed,
   readLassoShapes,
   type DrawReport,
   type PageInfo,
@@ -353,7 +354,7 @@ function App(): React.JSX.Element {
       removeIn,
       {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
       painted.map(c => c.penColor),
-      {widths: painted.map(c => c.penWidth), layer: layerChoice, region: found?.target?.region ?? null},
+      {widths: painted.map(c => c.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed},
     );
     finishDraw(drawn);
   }, [count, spokes, twoPoints, shade, horizon, lasso, stopAt, layerChoice]);
@@ -387,10 +388,11 @@ function App(): React.JSX.Element {
         found = await prepareTemplateRegion(page, markCentre(lasso), lasso, stopAt, () => setMessage(READING_TEMPLATE_MESSAGE));
         if (found.target) {
           const whole = guideLines(points, found.target.bounds, count, {verticals});
-          lines = {
-            horizons: cutGuides(whole.horizons, points, found.target.region, null),
-            others: cutGuides(whole.others, points, found.target.region, null),
-          };
+          const region = found.target.region;
+          lines = await timed('panel: cut guides', async () => ({
+            horizons: cutGuides(whole.horizons, points, region, null),
+            others: cutGuides(whole.others, points, region, null),
+          }));
           removeIn = [found.target.bounds];
         } else {
           lines = guideLines(points, targetRects([], page.size)[0], count, {verticals});
@@ -408,7 +410,7 @@ function App(): React.JSX.Element {
         removeIn,
         {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
         painted.map(p => p.penColor),
-        {widths: painted.map(p => p.penWidth), layer: layerChoice, region: found?.target?.region ?? null},
+        {widths: painted.map(p => p.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed},
       );
       finishDraw(drawn);
     } catch (e) {

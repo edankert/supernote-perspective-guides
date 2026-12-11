@@ -1,0 +1,50 @@
+---
+type: "[[task]]"
+id: TASK-0044
+title: "A draw reads the page's strokes once, and logs where its time goes"
+status: doing
+phase:
+owner: user:edwin
+created: 2026-12-11
+updated: 2026-12-11
+source: ["Edwin, 2026-12-11, on 1.0.5: \"5. 60 secs with template, 35 secs after the template has been read: is it still taking into account the other layers?\""]
+parent: "[[FEAT-0006-Panels-Drawn-On-The-Page]]"
+effort: "S"
+due: ""
+depends: []
+blocks: []
+related: ["[[TASK-0041-Run-Drawn-Panels-On-Device]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]", "[[RISK-0002-Line-Insert-Speed]]"]
+tests: ["[[TST-0001-Geometry-Unit-Tests]]", "[[TST-0007-Drawn-Panels-On-Device]]"]
+---
+
+# A draw reads the page's strokes once, and logs where its time goes
+
+A draw of guides inside a panel took 35 s on Edwin's page with build 1.0.5, against about 3 s before panels came from the page. This task removes the slowest step that is pure waste, and makes the rest measurable.
+
+## Definition of Done
+- [ ] A draw that finds the panel from a layer asks the device for the page's strokes once, not twice. The list it read to find the panel is the list it uses to remove the old guides in that panel.
+- [ ] The device log shows the time of every step of a draw, including working out the panel's shape and cutting the guides, under the prefix PGTIME.
+- [ ] `npm test`, `tsc` and eslint pass; build 1.0.7 is installed and Edwin's next draw is timed from the log.
+
+## Steps
+- [x] `prepareTemplateRegion` hands back the stroke list it read; `drawSegments` takes it and skips its own `getElements` call when it has one.
+- [x] Time the panel shape (strokes applied, flood fill) and the guide cutting in the log.
+- [ ] Build, install, read the log after Edwin draws.
+
+## Notes
+The log from 1.0.6 (Edwin's test page, second draw, template already read), in order:
+
+| Step | Time |
+|---|---|
+| `getElements` to find the panel | 6.2 s |
+| reading the chosen layer's stroke points | 0.4 s |
+| untimed gap: panel shape and guide cutting | about 3.2 s |
+| `getElements` again, to find the old guides | 6.1 s |
+| `deleteElements`, 47 old guides | 2.8 s |
+| `insertElements`, 47 new guides | 8.1 s |
+
+The first draw on a page also reads the template picture: 24.2 s, once per template.
+
+The device has no call that lists one layer's strokes, so `getElements` always returns every layer's strokes. Other layers are dropped before their points are read, so they do not shape the panel, but they still cost part of the 6 s. The two device calls `getElementNumList` and `getElement` might be cheaper; they have not been tried. `insertElements` took 4.2 s for 48 lines on an empty page in TASK-0007 and 8.1 s here, so it seems to slow down as the page fills; `batchUpdatePageElements` (delete and insert in one call) has not been tried either.
+
+Built as 1.0.7 and installed in MyStyle (2026-12-11). `npm test` 264 passed; `tsc` and eslint clean. The stroke list now comes back from `prepareTemplateRegion` as `listed` and goes to `drawSegments` as `extra.listed`. With "Template only" or "None" no list is read for the panel, so `drawSegments` still reads it once itself. New log lines: "panel: apply strokes", "panel: flood fill", "panel: cut guides" (straight guides only).
