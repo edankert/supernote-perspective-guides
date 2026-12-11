@@ -353,7 +353,7 @@ export function growCells(cells: Uint8Array, cols: number, rows: number, n: numb
  * never does, because panel lines are always straight lines (Edwin, 2026-12-11) and a drawing inside a panel must not cut
  * it short. A white stroke, freehand or straight, clears every cell it covers, whether template ink or an earlier dark
  * stroke. `walls` is the result; `dark` holds the cells of every dark stroke, straight or freehand, that no later white
- * stroke cleared (the obstacles inside a panel for "All layers below"). The template grid is not changed.
+ * stroke cleared (the obstacles inside a panel for "All lines"). The template grid is not changed.
  */
 export function applyPageStrokes(
   template: CellGrid,

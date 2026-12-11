@@ -389,7 +389,7 @@ describe('applyPageStrokes', () => {
     expect(walls.cells[38 * 60 + 30]).toBe(0);
   });
 
-  it('a dark freehand stroke is no panel edge, but it still stops guides for "All layers below"', () => {
+  it('a dark freehand stroke is no panel edge, but it still stops guides for "All lines"', () => {
     const g = boxPage();
     const {walls, dark} = applyPageStrokes(g, [vline(30, 4, 35, false, 1, false)]);
     expect(panelFrom(walls, 20, 20)).toEqual({left: 6 * CELL, top: 6 * CELL, right: 54 * CELL, bottom: 34 * CELL});

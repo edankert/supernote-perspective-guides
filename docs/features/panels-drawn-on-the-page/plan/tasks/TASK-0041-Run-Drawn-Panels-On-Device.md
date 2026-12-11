@@ -32,3 +32,9 @@ tests: ["[[TST-0007-Drawn-Panels-On-Device]]"]
 
 ## Notes
 Edwin draws dividers as straight lines, with a pen of about the template lines' thickness, and covers lines with the white pen (straight or freehand; Edwin is not sure which). Edwin, 2026-12-11: "the panel lines are always using straight lines".
+
+First device runs (2026-12-11), on Edwin's test page (Probe.note page 4):
+- With 1.0.1, guides in the joined bottom panel stopped part-way down, at the template lines under the white paint. Run on the saved page strokes, 1.0.1's one-cell rule left 131 wall cells in the white band and 1.0.2's width rule left none. With 1.0.2 (screenshot over USB) the guides cross the painted-out line.
+- With 1.0.1 and 1.0.2, the horizon was drawn on one side of a vanishing point only: from the panel edge to the "+" mark's bar. The bars of Edwin's "+" marks became panel edges, because the exact match (`lineKey`) between the lassoed marks and the page's elements missed them. 1.0.3 matches a mark within 4 px either way (`isMarkLine`).
+- Edwin, 2026-12-11: "I accidentally did not change the Stop at option and left it at template layer for the first one, the sub-section on the left but this did stop at the lines drawn on the Main Layer, I didn't expect this." The choices are renamed in 1.0.3: "Template lines" is now "Panel lines" and "All layers below" is now "All lines", with the description and the README saying that panel lines include the straight lines drawn on the page.
+- 1.0.3 (md5 64f696c9f9cb0fb762a0ac96d173555d) is in MyStyle. Next: Edwin installs it and draws again.

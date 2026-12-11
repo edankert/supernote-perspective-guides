@@ -5,7 +5,7 @@ import {inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapFromPng, nearestEmptyCell, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
-import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, RECOGNITION_NOTE_ERROR_CODE, chooseGuidesLayer, guideElementsToRemove, isNoteFile, lineKey, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
+import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, RECOGNITION_NOTE_ERROR_CODE, chooseGuidesLayer, guideElementsToRemove, isMarkLine, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
 import {isPluginGuide} from './marks';
 import type {Point, Rect, Segment, Size} from './perspective';
 
@@ -349,7 +349,6 @@ function strokeWidthPx(el: Record<string, any>): number | undefined {
 async function readPageStrokes(page: PageInfo, marks: MarkShape[]): Promise<PageStroke[]> {
   const layersRes = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
   const guides = layersRes?.success && Array.isArray(layersRes.result) ? chooseGuidesLayer(layersRes.result) : {layerId: -2, exists: false};
-  const markKeys = new Set(marks.filter(m => (m.points?.length ?? 0) >= 2).map(m => lineKey(m.points as Point[])));
   const listed = (await PluginFileAPI.getElements(page.page, page.filePath)) as ApiResponse<Record<string, any>[]>;
   if (!listed?.success || !Array.isArray(listed.result)) {
     throw new Error('getElements failed: ' + describeError(listed));
@@ -366,7 +365,7 @@ async function readPageStrokes(page: PageInfo, marks: MarkShape[]): Promise<Page
     }
     const geo = el?.geometry?.points;
     if (Array.isArray(geo) && geo.length >= 2) {
-      if (!markKeys.has(lineKey(geo))) {
+      if (!isMarkLine(geo as Point[], marks as {points?: Point[] | null}[])) {
         lines.push({points: geo as Point[], white: el.geometry.penColor === PEN_COLOR.white, order, straight: true, widthPx: strokeWidthPx(el)});
       }
       continue;
@@ -386,7 +385,7 @@ export type RegionTarget = {region: CellGrid; bounds: Rect; blocked: Uint8Array 
 
 /**
  * Finds the template box that holds the marks: reads the template (saving the note first), flood-fills the ink map from
- * the marks' centre, and for "All layers below" also rasterises the page's strokes into obstacle cells. Never throws for
+ * the marks' centre, and for "All lines" also rasterises the page's strokes into obstacle cells. Never throws for
  * a read failure: it answers with no target and a sentence, and the guides then cover the page.
  */
 export async function prepareTemplateRegion(
@@ -444,7 +443,7 @@ export async function prepareTemplateRegion(
     return {target: null, timings, notes: [...notes, 'No panel around the marks, so the guides cover the page.']};
   }
   notes.push(panelSentence(bounds, darkCount, whiteCount));
-  // "All layers below": the dark strokes left after the white ones also stop guides inside the panel.
+  // "All lines": the dark strokes left after the white ones also stop guides inside the panel.
   const blocked = stopAt === 'all' ? dark : null;
   return {target: {region, bounds, blocked}, timings, notes};
 }

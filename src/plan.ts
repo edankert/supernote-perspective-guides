@@ -295,8 +295,8 @@ export function panelSentence(bounds: Rect, darkCount: number, whiteCount: numbe
 /** What the "Stop at" setting means. */
 export type StopAt = 'template' | 'all' | 'none';
 export const STOP_AT_CHOICES: {value: StopAt; label: string}[] = [
-  {value: 'template', label: 'Template lines'},
-  {value: 'all', label: 'All layers below'},
+  {value: 'template', label: 'Panel lines'},
+  {value: 'all', label: 'All lines'},
   {value: 'none', label: "Don't stop"},
 ];
 
@@ -374,7 +374,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   verticals:
     'Adds straight upright lines, evenly spaced, for walls and posts. With three vanishing points the third point has its own lines, so none are added.',
   stopAt:
-    "Template lines: guides fill the panel around your marks as the page shows it, and stop at its edges. The edges are the template's lines and the straight lines you drew, minus anything you covered with the white pen. All layers below: they also stop at your strokes inside the panel. Don't stop: they cross the whole page. Not shown when you drew a frame, or in a PDF.",
+    "Panel lines: guides fill the panel around your marks and stop at its edges. The edges are the template's lines and the straight lines you drew, minus anything you covered with the white pen. All lines: they also stop at anything else you drew inside the panel. Don't stop: they cross the whole page. Not shown when you drew a frame, or in a PDF.",
   layer:
     "The layer the guides go on. Drawing again replaces the plugin's old guides in the same area on that layer; your own lines stay. Hide the layer in the Layers panel to see your drawing alone.",
 };
@@ -458,6 +458,27 @@ export function markCentre(shapes: MarkShape[]): Point | null {
 }
 
 /** A key for a straight line's two end points, whichever way round and to the nearest pixel, to tell the marks from other lines. */
+/** How far, in page pixels, a page element's point may sit from the lassoed mark's point and still be that mark. */
+export const MARK_MATCH_PX = 4;
+
+/**
+ * True when the page element with these points is one of the lassoed marks: same number of points, each within
+ * `tol` pixels of the mark's, in the same or reverse order. On the device (1.0.1, 2026-12-11) an exact match by
+ * `lineKey` missed Edwin's "+" marks, so their bars became panel edges and cut the horizon short.
+ */
+export function isMarkLine(points: Point[], marks: {points?: Point[] | null}[], tol: number = MARK_MATCH_PX): boolean {
+  const near = (a: Point, b: Point) => Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol;
+  return marks.some(m => {
+    const mp = m.points;
+    if (!mp || mp.length < 2 || mp.length !== points.length) {
+      return false;
+    }
+    const same = mp.every((p, i) => near(p, points[i]));
+    const reversed = mp.every((p, i) => near(p, points[points.length - 1 - i]));
+    return same || reversed;
+  });
+}
+
 export function lineKey(points: Point[]): string {
   return points
     .map(p => Math.round(p.x) + ',' + Math.round(p.y))

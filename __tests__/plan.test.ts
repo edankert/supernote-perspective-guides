@@ -1,5 +1,5 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, STOP_AT_CHOICES, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
+import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, STOP_AT_CHOICES, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
 import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 
 describe('chooseGuidesLayer', () => {
@@ -508,5 +508,18 @@ describe('guideElementsToRemove with the cells of a panel', () => {
     const beside = {layerNum: 2, numInPage: 2, geometry: {type: 'straightLine', penWidth: 100, penColor: 201, points: [{x: 52, y: 20}, {x: 70, y: 20}]}};
     expect(guideElementsToRemove([inside, beside], 2, rects)).toEqual([1, 2]);
     expect(guideElementsToRemove([inside, beside], 2, rects, undefined, region)).toEqual([1]);
+  });
+});
+
+describe('isMarkLine', () => {
+  const mark = {points: [{x: 600.4, y: 860.6}, {x: 700.2, y: 861.1}]};
+  it('matches the page element of a lassoed mark a few pixels off, in either direction', () => {
+    expect(isMarkLine([{x: 601, y: 858}, {x: 698, y: 863}], [mark])).toBe(true);
+    expect(isMarkLine([{x: 698, y: 863}, {x: 601, y: 858}], [mark])).toBe(true);
+  });
+  it('does not match a line elsewhere, or one with a different number of points', () => {
+    expect(isMarkLine([{x: 610, y: 860}, {x: 700, y: 861}], [mark])).toBe(false);
+    expect(isMarkLine([{x: 600, y: 860}, {x: 650, y: 860}, {x: 700, y: 861}], [mark])).toBe(false);
+    expect(isMarkLine([{x: 600, y: 860}, {x: 700, y: 861}], [{points: null}, {}])).toBe(false);
   });
 });

@@ -41,13 +41,13 @@ The plugin `PerspectiveGuides.snplg` with [[TASK-0040-Panel-Edges-From-The-Page]
 - Box 4 is left as the template draws it.
 
 ## Steps
-1. In the left half of box 1, draw two Xs. Lasso them, tap "Draw guides", choose "Stop at: Template lines", and tap "Draw".
+1. In the left half of box 1, draw two Xs. Lasso them, tap "Draw guides", choose "Stop at: Panel lines", and tap "Draw".
 2. In the right half of box 1, draw one X. Lasso it, draw guides with the same settings.
 3. Erase the guides' marks, draw two new Xs in the left half of box 1, lasso them and draw again.
-4. Inside the merged boxes 2 and 3, draw two Xs. Lasso them and draw guides with "Stop at: Template lines".
-5. Draw guides again in the merged panel with "Stop at: All layers below", after drawing a short dark line inside it.
+4. Inside the merged boxes 2 and 3, draw two Xs. Lasso them and draw guides with "Stop at: Panel lines".
+5. Draw guides again in the merged panel with "Stop at: All lines", after drawing a short dark line inside it.
 6. Draw a closed freehand shape (a small loop) in box 4, put two Xs so that their midpoint falls inside the shape, lasso the Xs and draw guides. The guides fill the whole of box 4, because freehand strokes make no panel edge.
-7. Draw two Xs in box 4 away from the shape, lasso them and draw guides with "Stop at: Template lines".
+7. Draw two Xs in box 4 away from the shape, lasso them and draw guides with "Stop at: Panel lines".
 
 ## Expect
 - Step 1: the guides fill only the left half of box 1 and stop at the drawn line. The report names the panel as coming from the template and your lines, with its extent.
@@ -56,7 +56,7 @@ The plugin `PerspectiveGuides.snplg` with [[TASK-0040-Panel-Edges-From-The-Page]
 - Step 4: the guides cross the covered line and fill boxes 2 and 3 as one panel. They do not cross into box 1 or box 4.
 - Step 5: the guides stop at the short dark line. They do not stop at the white cover-up.
 - Step 6: the guides fill the whole of box 4; the loop does not become the panel, because only straight lines make panel edges (Edwin, 2026-12-11: "the panel lines are always using straight lines").
-- Step 7: the guides fill box 4 as in 1.0.0, and stop at the loop only if "All layers below" is chosen.
+- Step 7: the guides fill box 4 as in 1.0.0, and stop at the loop only if "All lines" is chosen.
 
 ## Not this check
 - Which guides are drawn for a given set of marks: [[TST-0003-Guides-From-Marks-On-Device]] (straight) and [[TST-0004-Curved-Guides-On-Device]] (curved).
