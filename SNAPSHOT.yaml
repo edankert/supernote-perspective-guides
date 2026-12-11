@@ -55,14 +55,14 @@ counters:
   REQ: 0
   RISK: 8
   REL: 2
-  TASK: 50
+  TASK: 51
   TST: 7
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0006"
+  feature: ""
   task: ""
   issue: ""
   release: "REL-0002"
@@ -108,27 +108,31 @@ items:
       title: "First public release: Perspective Guides 1.0.0 on GitHub"
       status: planned
       owner: "user:edwin"
-      tasks: ["TASK-0033", "TASK-0034", "TASK-0035", "TASK-0036", "TASK-0037", "TASK-0039"]
+      tasks: ["TASK-0033", "TASK-0034", "TASK-0035", "TASK-0036", "TASK-0037", "TASK-0039", "TASK-0051"]
       tests: ["TST-0006", "TST-0001"]
       risks: ["RISK-0006", "RISK-0007"]
       release: "REL-0001"
     FEAT-0006:
       file: "docs/features/panels-drawn-on-the-page/FEAT-0006-Panels-Drawn-On-The-Page.md"
       title: "Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it"
-      status: review
+      status: done
       owner: "user:edwin"
       deferred: ["TASK-0042"]
       tasks: ["TASK-0040", "TASK-0041", "TASK-0043", "TASK-0044", "TASK-0045", "TASK-0046", "TASK-0047", "TASK-0050"]
       tests: ["TST-0007", "TST-0001"]
       risks: ["RISK-0008", "RISK-0003"]
   tasks:
+    TASK-0051:
+      file: docs/features/first-public-release/plan/tasks/TASK-0051-Docs-Check-Skips-Pictures.md
+      status: done
+      parent: FEAT-0005
     TASK-0050:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0050-Fixes-From-The-Panels-Review.md
       status: done
       parent: FEAT-0006
     TASK-0049:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0049-One-Button-Style-And-One-Control-Width.md
-      status: doing
+      status: done
       parent: FEAT-0004
     TASK-0048:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0048-Name-And-Description-Left-Controls-Right.md
@@ -136,7 +140,7 @@ items:
       parent: FEAT-0004
     TASK-0047:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0047-Draw-Guides-With-Stray-Strokes-In-The-Lasso.md
-      status: doing
+      status: done
       parent: FEAT-0006
     TASK-0046:
       file: docs/features/panels-drawn-on-the-page/plan/tasks/TASK-0046-Show-Progress-While-Drawing.md
@@ -418,15 +422,15 @@ items:
 metrics:
   counts:
     features_total: 6
-    features_done: 1
+    features_done: 2
     phases_total: 1
     phases_done: 0
-    tasks_total: 50
-    tasks_done: 27
+    tasks_total: 51
+    tasks_done: 30
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 2
+    issues_open: 1
     issues_triage: 0
     risks_open: 8
     releases_total: 2

@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0006
 title: "Panels drawn on the page: guides fill the panel Edwin drew, not the template box under it"
-status: review
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-11

@@ -10,7 +10,7 @@ updated: 2026-12-10
 source: ["Edwin, 2026-12-10: \"what else do we need to do now for us to publish this?\"", "Edwin, 2026-12-10, on the five-step publishing plan: \"GitHub, MIT, keep my name, go ahead\""]
 goal: "Other Supernote owners can download Perspective Guides 1.0.0 from a public GitHub release, install it from the instructions there, and use it without meeting any developer-only buttons."
 requirements: []
-tasks: ["[[TASK-0033-Remove-Developer-Only-Parts]]", "[[TASK-0034-User-Guide-Licence-And-Version]]", "[[TASK-0035-Clean-History-For-Publishing]]", "[[TASK-0036-Publish-On-GitHub]]", "[[TASK-0037-Redraw-The-Plugin-Icon]]", "[[TASK-0039-Run-The-Tests-On-GitHub]]"]
+tasks: ["[[TASK-0033-Remove-Developer-Only-Parts]]", "[[TASK-0034-User-Guide-Licence-And-Version]]", "[[TASK-0035-Clean-History-For-Publishing]]", "[[TASK-0036-Publish-On-GitHub]]", "[[TASK-0037-Redraw-The-Plugin-Icon]]", "[[TASK-0039-Run-The-Tests-On-GitHub]]", "[[TASK-0051-Docs-Check-Skips-Pictures]]"]
 release: "[[REL-0001-v1.0.0]]"
 acceptance_exception: ""
 acceptance: ""
