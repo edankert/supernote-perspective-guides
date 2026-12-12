@@ -17,11 +17,26 @@ import {clipToPage} from './perspective';
 import type {Point, Rect, Segment} from './perspective';
 import {MIN_PIECE_PX} from './pixels';
 
-/** Grid lines closer than this to the previous line, at both ends, are left out: they bunch toward the horizon. A first guess, to tune on the device. */
-export const MIN_GRID_GAP_PX = 10;
+/**
+ * Two neighbouring grid lines are never closer than this at both ends (24 px is about 2 mm on the page). Tiles shrink toward the horizon, so when the next
+ * line would be closer, the walk doubles its stride (every second tile line, then every fourth, ...) and goes on; far
+ * away the grid shows blocks of tiles. A line within half this distance of the horizon itself ends the walk. A first guess, to tune on
+ * the device.
+ */
+export const MIN_GRID_GAP_PX = 24;
 
-/** Each family of grid lines has at most this many lines. A first guess, to tune on the device. */
+/** A tile side on the measuring line is never shorter than this, however high the line count. A first guess, to tune on the device. */
+export const MIN_TILE_PX = 20;
+
+/**
+ * Each family of grid lines has at most this many lines. A family that would have more is built again with twice the
+ * gap, so the limit thins the lines everywhere and never cuts them off short of the horizon. A first guess, to tune on
+ * the device.
+ */
 export const MAX_GRID_LINES = 80;
+
+/** The stride stops doubling here; a walk that still bunches then ends. */
+const MAX_STRIDE = 2 ** 20;
 
 /** Safety limit on how many steps one walk along the measuring line may take, kept or not. */
 const MAX_WALK_STEPS = 4000;
@@ -32,7 +47,8 @@ export type Line = {p: Point; dir: Point};
 /**
  * One kept grid line. `p` is where it crosses the measuring line (for the one-point lines across the view, a point on
  * the line straight below `C`), `dir` its unit direction, `k` its step number counted from the anchor line, and
- * `piece` the part inside the panel, rounded to whole pixels.
+ * `piece` the part inside the panel, rounded to whole pixels. Neighbours in a family are one tile apart near the
+ * viewer; toward the horizon their step numbers are 2, 4, 8, ... apart (see MIN_GRID_GAP_PX).
  */
 export type GridLine = Line & {k: number; piece: Segment};
 
@@ -155,7 +171,7 @@ export function floorGridFamilies(level: Point[], rect: Rect, count: number, opt
     return null;
   }
   const extent = Math.abs((rect.right - rect.left) * u.x) + Math.abs((rect.bottom - rect.top) * u.y);
-  const tile = Math.max((2 * extent) / count, 2 * MIN_GRID_GAP_PX);
+  const tile = Math.max((2 * extent) / count, MIN_TILE_PX);
   const anchor = add(c, mul(n, m)); // C's foot on the measuring line
   const horizon = {c, u, n};
 
@@ -230,9 +246,25 @@ function reachOnMeasuringLine(v: Point, anchor: Point, u: Point, n: Point, m: nu
   return {lo, hi};
 }
 
-/** True when both ends of the piece are within MIN_GRID_GAP_PX of the matching ends of the previous kept piece. */
-function bunched(piece: Segment, prev: Segment | null): boolean {
-  return prev !== null && dist(piece.a, prev.a) <= MIN_GRID_GAP_PX && dist(piece.b, prev.b) <= MIN_GRID_GAP_PX;
+/** True when both ends of the piece are within `gap` of the matching ends of the previous kept piece. */
+function bunched(piece: Segment, prev: Segment | null, gap: number): boolean {
+  return prev !== null && dist(piece.a, prev.a) <= gap && dist(piece.b, prev.b) <= gap;
+}
+
+/** Builds a family with the usual gap; while it has more than MAX_GRID_LINES lines, builds it again with twice the gap. */
+function withinLimit(build: (gap: number) => GridLine[]): GridLine[] {
+  let gap = MIN_GRID_GAP_PX;
+  let lines = build(gap);
+  for (let tries = 0; tries < 8 && lines.length > MAX_GRID_LINES; tries++) {
+    gap *= 2;
+    lines = build(gap);
+  }
+  return nearestToAnchor(lines);
+}
+
+/** True when both ends of the piece are within `gap` of the horizon through `onHorizon`: the horizon line stands in for it. The walks pass half their line gap. */
+function atHorizon(piece: Segment, onHorizon: Point, n: Point, gap: number): boolean {
+  return Math.abs(dot(sub(piece.a, onHorizon), n)) <= gap && Math.abs(dot(sub(piece.b, onHorizon), n)) <= gap;
 }
 
 function pieceLength(s: Segment): number {
@@ -255,8 +287,9 @@ function nearestToAnchor(lines: GridLine[]): GridLine[] {
 
 /**
  * Lines from the vanishing point `v` through measuring-line points `step` apart, anchored at `anchor`. The walk goes
- * outward from the anchor, first along u, then against it. A direction stops when its lines can no longer meet the
- * panel, or when a line bunches against the previous kept one (both ends within MIN_GRID_GAP_PX).
+ * outward from the anchor, first along u, then against it. When a line bunches against the previous kept one (both ends
+ * within MIN_GRID_GAP_PX), the stride doubles and the walk goes on at whole multiples of the new stride, so every line
+ * is still a tile edge. A direction stops when its lines can no longer meet the panel, or reach the horizon.
  */
 function fanFamily(v: Point, anchor: Point, u: Point, n: Point, step: number, rect: Rect, box: Point[]): GridLine[] {
   const m = dot(sub(anchor, v), n);
@@ -266,66 +299,88 @@ function fanFamily(v: Point, anchor: Point, u: Point, n: Point, step: number, re
   }
   const kLo = reach.lo / step;
   const kHi = reach.hi / step;
-  const walk = (sign: 1 | -1, prevStart: Segment | null): GridLine[] => {
+  const walk = (sign: 1 | -1, prevStart: Segment | null, gap: number): GridLine[] => {
     const kept: GridLine[] = [];
     let prev = prevStart;
+    let stride = 1;
     // Skip ahead over lines that miss the panel but are followed by lines that meet it.
     let k = sign > 0 ? Math.max(0, Math.ceil(kLo)) : Math.min(-1, Math.floor(kHi));
-    for (let steps = 0; steps < MAX_WALK_STEPS && kept.length < MAX_GRID_LINES; steps++, k += sign) {
+    for (let steps = 0; steps < MAX_WALK_STEPS; steps++) {
       if (k < kLo || k > kHi) {
         break;
       }
       const p = add(anchor, mul(u, k * step));
       const cut = clipToPage(v, p, rect);
-      if (!cut) {
-        continue;
+      if (cut) {
+        const piece = {a: roundPoint(cut.a), b: roundPoint(cut.b)};
+        if (atHorizon(piece, v, n, gap / 2)) {
+          break;
+        }
+        if (bunched(piece, prev, gap)) {
+          if (stride >= MAX_STRIDE) {
+            break;
+          }
+          // Too close to the line before: go on with every second line of the current ones, starting past this one.
+          stride *= 2;
+          k = sign > 0 ? (Math.floor(k / stride) + 1) * stride : (Math.ceil(k / stride) - 1) * stride;
+          continue;
+        }
+        if (pieceLength(piece) >= MIN_PIECE_PX) {
+          kept.push({p, dir: unit(sub(p, v)), k, piece});
+          prev = piece;
+        }
       }
-      const piece = {a: roundPoint(cut.a), b: roundPoint(cut.b)};
-      if (bunched(piece, prev)) {
-        break;
-      }
-      if (pieceLength(piece) < MIN_PIECE_PX) {
-        continue;
-      }
-      kept.push({p, dir: unit(sub(p, v)), k, piece});
-      prev = piece;
+      k += sign * stride;
     }
     return kept;
   };
-  const right = walk(1, null);
-  // The walk against u compares its first line with the kept line nearest the anchor on the other side.
-  const left = walk(-1, right.length > 0 ? right[0].piece : null);
-  return nearestToAnchor([...left.reverse(), ...right]);
+  return withinLimit(gap => {
+    const right = walk(1, null, gap);
+    // The walk against u compares its first line with the kept line nearest the anchor on the other side.
+    const left = walk(-1, right.length > 0 ? right[0].piece : null, gap);
+    return [...left.reverse(), ...right];
+  });
 }
 
 /**
  * One-point lines across the view: parallel to the horizon, at page distance m / (1 + j * tile / f) from it for
  * j = 1, 2, 3, ... (equal steps in depth on the floor). Line j = 0 is the measuring line itself. It passes through the
  * panel's farthest corner, so it only touches the panel at that corner or runs along its edge, and is always left out.
+ * As in `fanFamily`, a line that bunches against the one before doubles the stride, and the walk ends at the horizon.
  */
 function depthFamily(c: Point, u: Point, n: Point, m: number, tile: number, f: number, minHeight: number, rect: Rect): GridLine[] {
   const reach = 2 * (rect.right - rect.left + rect.bottom - rect.top) + dist(c, {x: rect.left, y: rect.top});
+  return withinLimit(gap => depthWalk(c, u, n, m, tile, f, minHeight, rect, reach, gap));
+}
+
+function depthWalk(c: Point, u: Point, n: Point, m: number, tile: number, f: number, minHeight: number, rect: Rect, reach: number, gap: number): GridLine[] {
   const kept: GridLine[] = [];
   let prev: Segment | null = null;
-  for (let j = 1; j < MAX_WALK_STEPS && kept.length < MAX_GRID_LINES; j++) {
+  let stride = 1;
+  let j = 1;
+  for (let steps = 0; steps < MAX_WALK_STEPS; steps++) {
     const y = m / (1 + (j * tile) / f);
-    if (y < minHeight) {
-      break; // this line, and every deeper one, passes beyond the panel
+    if (y < minHeight || y <= gap / 2) {
+      break; // this line, and every deeper one, passes beyond the panel or sits on the horizon
     }
     const p = add(c, mul(n, y));
     const cut = clipToPage(add(p, mul(u, -reach)), add(p, mul(u, reach)), rect);
-    if (!cut) {
-      continue;
+    if (cut) {
+      const piece = {a: roundPoint(cut.a), b: roundPoint(cut.b)};
+      if (bunched(piece, prev, gap)) {
+        if (stride >= MAX_STRIDE) {
+          break;
+        }
+        stride *= 2;
+        j = (Math.floor(j / stride) + 1) * stride;
+        continue;
+      }
+      if (pieceLength(piece) >= MIN_PIECE_PX) {
+        kept.push({p, dir: u, k: j, piece});
+        prev = piece;
+      }
     }
-    const piece = {a: roundPoint(cut.a), b: roundPoint(cut.b)};
-    if (bunched(piece, prev)) {
-      break;
-    }
-    if (pieceLength(piece) < MIN_PIECE_PX) {
-      continue;
-    }
-    kept.push({p, dir: u, k: j, piece});
-    prev = piece;
+    j += stride;
   }
   return kept;
 }

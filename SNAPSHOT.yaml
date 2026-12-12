@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 8
   REL: 2
-  TASK: 56
+  TASK: 57
   TST: 8
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -126,10 +126,14 @@ items:
       title: "Floor grid in perspective, and upright lines at right angles to a tilted horizon"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056"]
+      tasks: ["TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056", "TASK-0057"]
       tests: ["TST-0008", "TST-0001"]
       risks: ["RISK-0002"]
   tasks:
+    TASK-0057:
+      file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0057-Floor-Grid-Lines-Reach-The-Horizon.md
+      status: done
+      parent: FEAT-0007
     TASK-0056:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device.md
       status: backlog
@@ -460,8 +464,8 @@ metrics:
     features_done: 2
     phases_total: 1
     phases_done: 0
-    tasks_total: 56
-    tasks_done: 31
+    tasks_total: 57
+    tasks_done: 32
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
