@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0069"
+  task: "TASK-0056"
   issue: ""
   release: ""
 
@@ -132,7 +132,7 @@ items:
   tasks:
     TASK-0069:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout.md
-      status: doing
+      status: done
       parent: FEAT-0004
     TASK-0068:
       file: docs/features/curved-guides/plan/tasks/TASK-0068-Curves-From-Two-Points-Or-A-Box-Closer-Near-The-Horizon.md
@@ -505,7 +505,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 69
-    tasks_done: 43
+    tasks_done: 44
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

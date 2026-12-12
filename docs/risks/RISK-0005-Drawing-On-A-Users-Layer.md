@@ -5,7 +5,7 @@ title: "Drawing on a layer the user picks may remove the user's own lines, or fa
 status: open
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-12
 source: ["Edwin, 2026-12-10: the 12-point list of changes to the guides screen, quoted under Goal", "Edwin, 2026-12-10, on the proposal: \"The default layer is a new layer or an existing layer called Guides (like now)\""]
 likelihood: medium
 impact: high
@@ -20,6 +20,7 @@ Until now the plugin drew only on its own "Guides" layer, so clearing old guides
 - **The user's lines are deleted.** Before drawing again, the plugin removes its old guides. It recognises them only by pen: the thinnest technical pen (width 100) in a guide colour (`isPluginGuide` in `src/marks.ts`). A user's own line drawn with that pen and colour on the same layer, inside the area drawn, would be removed too. Adding black to the guide colours makes this much more likely, because black is the colour most people draw in. If the whole-layer clear (`clearLayerElements`) were kept for a draw with no panel, it would delete everything on the user's layer.
 - **Guides pile up on a layer.** Since [[TASK-0064-Old-Guides-Row-Replace-Or-Keep]] (build 1.1.9) the "Old guides" row can be set to Keep, and then nothing is removed before a draw, so every set stays on the chosen layer. Sets cannot be told apart, so a later draw with Replace removes all of them in the panel. The plugin's guides still stay recognised only by pen, and Keep removes nothing, so it adds no risk to the user's own lines.
 - **A new layer cannot be made.** A Supernote page holds only a few layers. `insertLayer` on a full page has never been tried, nor a name the user typed (very long, empty, or already used).
+- **The screen no longer warns about thin black lines.** A lassoed line in the thinnest pen in black or either grey is still skipped as a mark, and "Replace" still removes such lines only on the guides layer. Build 1.1.9 and 1.1.10 showed a warning on the "Line colour" row while black was chosen; build 1.1.14 ([[TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout]]) removes it, so the README sentence under "Line colour" is the only notice. Edwin chose this on 2026-12-12: "Why is the Line colour black text there, is this not assured by allowing to select the layers and by allowing the user to select the layer of their guides?", "The current functionality sounds to me like it is correct?", and on cockpit card 82977d401376 "Just remove the text".
 - **The name field does not work.** A React Native `TextInput` inside the plugin screen, and the device's on-screen keyboard for it, have never been tried.
 
 ## Mitigation

@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0069
 title: "Guides screen: reworded row texts, no black warning, and \"vertical\" throughout"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -24,7 +24,7 @@ Every row on the guides screen gets a new line of explanation, the warning that 
 > [!quote] Edwin, 2026-12-12
 > Can you review the descriptions for each of these options? They sound a little strange I would for instance not mention 'the plugin' as part of these descriptions. Review carefully and suggest replacement texts.
 
-I reviewed the texts and suggested thirteen replacements. On cockpit card 9e5619491808 he chose "Yes, all as suggested" and added: "But can we remove the specific black text ???". On the same card he chose "Vertical" as the one word for the screen.
+I reviewed the texts and suggested thirteen replacements. On cockpit card 9e5619491808 (answered, built in build 1.1.14) he chose "Yes, all as suggested" and added: "But can we remove the specific black text ???". On the same card he chose "Vertical" as the one word for the screen.
 
 ## The texts
 | Row | Text |
@@ -62,8 +62,8 @@ The rule behind it does not change. A lassoed line in the thinnest pen in black 
 ## Definition of Done
 - [x] The twelve texts are on the screen as in the table; the black warning is gone and "Line colour" shows one text for every colour; "To vertical" is the button; no text the screen shows says "upright" or "the plugin" in a row's explanation (tests for the texts, the limit, and the label).
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
-- [ ] A new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
-- [ ] The README, [[FEAT-0004-Guides-Screen-Redesign]], [[RISK-0005-Drawing-On-A-Users-Layer]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] asks Edwin to check that each text fits on one line.
+- [x] A new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version. Evidence: build 1.1.14 (versionCode 73) was made with `npm run build:plugin` and copied with `npm run install:device`; the md5 on the device (`7457cca3b22768e1e0090ab3696be07c`) matches the build. Edwin is told the version in the hand-over; he has not tried it yet.
+- [x] The README, [[FEAT-0004-Guides-Screen-Redesign]], [[RISK-0005-Drawing-On-A-Users-Layer]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] asks Edwin to check that each text fits on one line. Evidence: the README "Line colour" bullet keeps one sentence about the rule and its "Bend" bullet names "To vertical"; [[FEAT-0004-Guides-Screen-Redesign]] has a "What build 1.1.14 does" section; [[RISK-0005-Drawing-On-A-Users-Layer]] says the screen no longer warns; [[CHG-20261212-Row-Texts-Reworded-And-Vertical-Throughout]] is the change note; TASK-0056 and [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]] (step 19) ask Edwin to read each text and try "To vertical".
 
 ## Outcome
-The guides screen now shows the twelve approved texts, and the "Line colour" row shows the same text for every colour. `ROW_DESCRIPTIONS` in `src/plan.ts` holds the texts; `BLACK_COLOUR_NOTE` and `rowDescription` are gone, and `App.tsx` reads `ROW_DESCRIPTIONS[key]` directly. The "Bend" button says "To vertical"; its stored value is still `'upright'`. The only other on-screen texts that said "upright" were the old "Bend" and "Vertical lines" row texts, which the table replaced. The README's "Line colour" bullet now states the rule in one sentence, and its "Bend" bullet names "To vertical". `npm test` passes 538 of 538; `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass. Boxes 3 and 4 (build, install, close-out notes) are left for close-out.
+The guides screen now shows the twelve approved texts, and the "Line colour" row shows the same text for every colour. `ROW_DESCRIPTIONS` in `src/plan.ts` holds the texts; `BLACK_COLOUR_NOTE` and `rowDescription` are gone, and `App.tsx` reads `ROW_DESCRIPTIONS[key]` directly. The "Bend" button says "To vertical"; its stored value is still `'upright'`. The only other on-screen texts that said "upright" were the old "Bend" and "Vertical lines" row texts, which the table replaced. The README's "Line colour" bullet now states the rule in one sentence, and its "Bend" bullet names "To vertical". `npm test` passes 538 of 538; `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass. Boxes 3 and 4 (build, install, close-out notes) were ticked at close-out. Not seen on the device: whether each text stays on one line. The 85-character limit comes from a screenshot of build 1.1.9, and each text is at most 83 characters.

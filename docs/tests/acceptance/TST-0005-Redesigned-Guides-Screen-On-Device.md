@@ -53,7 +53,7 @@ The plugin `PerspectiveGuides.snplg` with [[TASK-0029-Form-Layout-And-Controls]]
 10. Make a draw fail on purpose, for example with four Xs and "Lines: Curved", and look at whether the screen stays open.
 
 ## Expect
-- Step 1: every row has its label in a fixed-width column on the left and its choices on the same line to the right. "Draw" is normal width, lined up with the choices column, under the last row. The screen does not say "No panel: drawing on the whole page."
+- Step 1: every row has its label in a fixed-width column on the left and its choices on the same line to the right. "Draw" is normal width, lined up with the choices column, under the last row. The screen does not say "No panel: drawing on the whole page." From build 1.1.14 each row has its reworded one-line text (the table in [[TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout]]), each on one line, and "Line colour" shows the same text whichever colour is chosen, black included.
 - Step 2: the count moves in steps of 4 and stops at 4 and at 96. It opens at 24.
 - Step 3: the colour row offers "Black", "Dark grey" and "Light grey", and the guides come out in the chosen colour. The two "Lines" buttons are text buttons, "Straight" and "Curved", like "Horizon". (Builds before 1.1.10 showed pictures here.)
 - Step 4: the row is labelled "Type" and offers "2-point" and "4-point". "2-point" draws two families that meet at the two Xs; "4-point" draws the four-point grid through both Xs.
