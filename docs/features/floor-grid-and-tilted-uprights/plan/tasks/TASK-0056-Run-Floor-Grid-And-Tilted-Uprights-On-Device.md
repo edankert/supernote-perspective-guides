@@ -32,3 +32,6 @@ Edwin tries the new guides on his Supernote and says whether they look right. A 
 - [ ] Build, install, and tell Edwin the version.
 - [ ] Run the check's steps with Edwin and record the results.
 - [ ] Ask Edwin about each planner's choice and record his answers.
+
+## Notes
+- 2026-12-12: build 1.1.1 (versionCode 60) holds all of TASK-0052 to TASK-0055. It was copied to `MyStyle` on the connected Supernote with `npm run install:device`; the md5 on the device matches the build (`aae957b8…`). It still has to be installed on the Supernote from `MyStyle` before the run. Nothing is pushed to GitHub.
