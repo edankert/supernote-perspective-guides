@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0062"
+  task: "TASK-0056"
   issue: ""
   release: ""
 
@@ -132,7 +132,7 @@ items:
   tasks:
     TASK-0062:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0062-Fish-Eye-Arcs-Across-Reach-The-Bottom-Corners.md
-      status: doing
+      status: done
       parent: FEAT-0007
     TASK-0061:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0061-Arcs-Across-For-Fish-Eye-Guides.md
@@ -477,7 +477,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 62
-    tasks_done: 36
+    tasks_done: 37
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

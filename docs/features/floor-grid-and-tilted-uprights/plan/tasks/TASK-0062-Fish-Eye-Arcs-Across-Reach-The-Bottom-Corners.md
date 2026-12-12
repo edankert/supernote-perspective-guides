@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0062
 title: "Fish-eye arcs across start at the panel's far bottom corner"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -46,8 +46,8 @@ Centre (1040, 380), panel (140, 80) to (1580, 900), 24 lines. The default radius
 - [x] A test shows an arc piece crosses the panel's left edge within the lower third of the floor height in the worked example (the corner is no longer empty).
 - [x] `FISH_EYE_NEAREST_DEG` and its tests are gone. With the row off the output still equals the saved fixture.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
-- [ ] A rendering is looked at; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
-- [ ] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] and the change note say what the build now does.
+- [x] A rendering is looked at; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version. Evidence: renderings from the built code (comic panel at 24 lines; bent spokes at 48 lines; a full page; a drawn circle smaller than the panel) show arcs cutting across both bottom corners. Build 1.1.7 (versionCode 66) was made with `npm run build:plugin` and installed with `npm run install:device`; the md5 on the device (`a464a36a34a6da98b30a4f361f4834c4`) matches the build. Edwin is told the version in the hand-over; he has not tried it yet.
+- [x] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] and the change note say what the build now does.
 
 ## Outcome
 With "Floor grid" on, the fish-eye arcs across now start at the panel's far bottom corner, so the bottom left and right corners have arcs. In the worked example 17 arcs are drawn, and arc 1 meets the panel's left edge at page y 726.7, a third of the floor height above the bottom corner. Arc 2 meets it at 623.6.
@@ -60,4 +60,4 @@ Worked example, computed in the tests and checked by hand: Q is the bottom left 
 
 `npm test`: 477 passed, 0 failed. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing.
 
-Not done here: the rendering, the build and install (box 5), and the other notes (box 6).
+The rendering, the build and the other notes are done (boxes 5 and 6). Build 1.1.7 holds this task. Counted, not timed (row off, then on): a comic panel at 24 lines, 44 and 55 curves; with bent spokes at 48 lines, 91 and 102; a full page at 24 lines, 44 and 56. Edwin has not tried it on the device; that is [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]].
