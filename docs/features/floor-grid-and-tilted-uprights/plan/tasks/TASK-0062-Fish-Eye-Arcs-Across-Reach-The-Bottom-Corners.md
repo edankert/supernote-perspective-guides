@@ -42,9 +42,22 @@ All positions are relative to the centre, y down; `R` is the circle's radius. Th
 Centre (1040, 380), panel (140, 80) to (1580, 900), 24 lines. The default radius is 1039.42, the distance to the bottom left corner, so Q is that corner, (-900, 520) from the centre, on the circle: `alpha_0` is 90 degrees. Arc 1 goes through (-900, 346.67): `d_1` is about 846 and `sigma` about 0.207. Arc 1 is below the bottom edge in the middle of the panel and shows only as a piece across the bottom left corner. About 17 arcs are drawn, where build 1.1.6 drew 12.
 
 ## Definition of Done
-- [ ] `fishEyeAcross` follows the rule above; tests check the worked example (arc 1 through the point above Q, `sigma`, equal steps in `cot(alpha)`), a corner outside a small drawn circle, the mirrored case, and the 8 px stop.
-- [ ] A test shows an arc piece crosses the panel's left edge within the lower third of the floor height in the worked example (the corner is no longer empty).
-- [ ] `FISH_EYE_NEAREST_DEG` and its tests are gone. With the row off the output still equals the saved fixture.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [x] `fishEyeAcross` follows the rule above; tests check the worked example (arc 1 through the point above Q, `sigma`, equal steps in `cot(alpha)`), a corner outside a small drawn circle, the mirrored case, and the 8 px stop.
+- [x] A test shows an arc piece crosses the panel's left edge within the lower third of the floor height in the worked example (the corner is no longer empty).
+- [x] `FISH_EYE_NEAREST_DEG` and its tests are gone. With the row off the output still equals the saved fixture.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
 - [ ] A rendering is looked at; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
 - [ ] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] and the change note say what the build now does.
+
+## Outcome
+With "Floor grid" on, the fish-eye arcs across now start at the panel's far bottom corner, so the bottom left and right corners have arcs. In the worked example 17 arcs are drawn, and arc 1 meets the panel's left edge at page y 726.7, a third of the floor height above the bottom corner. Arc 2 meets it at 623.6.
+
+Worked example, computed in the tests and checked by hand: Q is the bottom left corner, on the circle (alpha_0 = 90 degrees, cot 0). The bottom right corner's arc would cross the upright line at only 654.3. d_1 to d_4 are 845.10, 692.80, 575.93 and 486.67 px; sigma is 0.20845. The note said "about 846" and "about 0.207"; the exact values are 845.10 and 0.2084, which the tests check.
+
+- `src/guides.ts`: `fishEyeAcross` follows the rule above. `FishEyeAcross` now holds `corner` (Q on the page), `alpha0`, `d0`, `step`, `sigma`, `ceiling` and `ds`; `ds` lists the drawn arcs, arc 1 first, so arc 0 is never drawn. `FISH_EYE_NEAREST_DEG` is gone. `fishEyeGuides` is unchanged.
+- When both corners give the same crossing (both pulled onto the circle, or a panel centred on the point), Q is the corner farther from the centre, and the left one on an exact tie. The note does not say which; this is the reading taken.
+- `__tests__/guides.test.ts` ("fish-eye guides with the floor grid"): the 75-degree tests are replaced by the worked example (straight and bent spokes), the left-edge test, no panel, a drawn circle smaller than the panel, both corners inside the circle, a panel 6 px below the centre (arc 1 drawn though it is closer than 8 px to arc 0), and the mirrored case. With the row off, the output still equals `__tests__/fixtures/fish-eye-before-floor-grid.json`.
+
+`npm test`: 477 passed, 0 failed. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing.
+
+Not done here: the rendering, the build and install (box 5), and the other notes (box 6).

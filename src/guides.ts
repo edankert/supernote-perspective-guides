@@ -428,61 +428,106 @@ function clipAll(lines: CurvedLines, rect: Rect | undefined): CurvedLines {
   return {horizons: lines.horizons.flatMap(c => clipCurve(c, rect)), others: lines.others.flatMap(c => clipCurve(c, rect))};
 }
 
-/**
- * The angle below the horizon, in degrees, of the nearest floor line the fish-eye floor grid draws (TASK-0061). Arc 0 of
- * the grid sits where the panel's bottom edge crosses the upright line through the centre, but never lower than this: a
- * tall panel, or a drawn circle smaller than the panel, would otherwise put the first floor line under the viewer's feet.
- */
-export const FISH_EYE_NEAREST_DEG = 75;
-
 /** Safety limit on how many fish-eye arcs across one floor grid may try. */
 const MAX_FISH_EYE_ARCS = 4000;
 
 /**
  * Where the arcs across of a fish-eye floor grid cross the upright line through the centre, before rounding, so tests
- * can check the geometry exactly.
- * - `alpha0`: the angle below the horizon (radians) at which the viewer sees floor line 0.
- * - `step`: r (`acrossStep`), so tan(alpha_j) = tan(alpha0) / (1 + j * r).
+ * can check the geometry exactly. Positions are relative to the centre, measured away from the horizon (down for a
+ * floor, up for a ceiling).
+ * - `corner`: Q, the panel's far floor-side corner (pulled onto the circle when on or outside it), on the page.
+ * - `alpha0`: the angle away from the horizon (radians) at which the viewer sees floor line 0, the one through Q.
+ * - `d0`: where arc 0 crosses the upright line through the centre. Arc 0 is not drawn.
+ * - `step`: r (`acrossStep`); arc 1 goes through the point straight above Q at Q.y / (1 + r).
+ * - `sigma`: the step on the floor, cot(alpha_1) - cot(alpha_0); arc j has cot(alpha_j) = cot(alpha_0) + j * sigma.
  * - `ceiling`: true when the panel lies wholly above the centre, and the arcs go above the horizon instead.
- * - `ds`: d_j = radius * tan(alpha_j / 2), each arc's distance from the centre, nearest the viewer first.
+ * - `ds`: d_j = radius * tan(alpha_j / 2) for the drawn arcs j = 1, 2, ..., nearest the viewer first.
  */
-export type FishEyeAcross = {alpha0: number; step: number; ceiling: boolean; ds: number[]};
+export type FishEyeAcross = {corner: Point; alpha0: number; d0: number; step: number; sigma: number; ceiling: boolean; ds: number[]};
 
 /**
- * The arcs across of a fish-eye floor grid (TASK-0061). The picture is read as a stereographic fish-eye whose circle is
- * 90 degrees from the centre: a floor line seen at angle alpha below the horizon is the arc through the circle's far left
- * and right points that crosses the upright line through the centre at radius * tan(alpha / 2). Lines at tan(alpha_j) =
- * tan(alpha0) / (1 + j * r) are equal steps on the floor. Arc 0 touches the panel's bottom edge below the centre (at most
- * FISH_EYE_NEAREST_DEG; without `rect`, exactly that); the walk stops at the first arc closer than ACROSS_MIN_GAP_PX to
- * the one before. A panel wholly above the centre gets the same arcs above the horizon, measured from its top edge.
- * Null when there is nothing to draw (a zero radius or count, or a panel of no height at the centre).
+ * Where the arc across through the circle's far left and right points and the point (px, py) crosses the upright line
+ * through the centre, with py > 0 measured away from the horizon. The arc's centre is at k = (R^2 - px^2 - py^2) / (2 py)
+ * on the other side of the horizon, and the crossing is sqrt(R^2 + k^2) - k (written here so it keeps its precision).
+ * A point on or outside the circle gives the circle itself, d = R.
+ */
+function fishEyeArcDepth(px: number, py: number, radius: number): number {
+  const k = (radius * radius - px * px - py * py) / (2 * py);
+  if (k <= 0) {
+    return radius;
+  }
+  return (radius * radius) / (Math.sqrt(radius * radius + k * k) + k);
+}
+
+/** cot(alpha) for the floor line whose arc crosses the upright line at d: alpha = 2 * atan(d / R). */
+function fishEyeCot(d: number, radius: number): number {
+  const t = d / radius;
+  return (1 - t * t) / (2 * t);
+}
+
+/** The inverse of fishEyeCot: d = R * tan(alpha / 2), with tan(alpha / 2) = 1 / (cot + sqrt(1 + cot^2)). */
+function fishEyeDepthFromCot(cot: number, radius: number): number {
+  return radius / (cot + Math.sqrt(1 + cot * cot));
+}
+
+/**
+ * The arcs across of a fish-eye floor grid (TASK-0061, TASK-0062). The picture is read as a stereographic fish-eye whose
+ * circle is 90 degrees from the centre: a floor line seen at angle alpha below the horizon is the arc through the
+ * circle's far left and right points that crosses the upright line through the centre at d = radius * tan(alpha / 2),
+ * and the viewer's distance to it is in proportion to cot(alpha). Arc 0 goes through Q, whichever of the panel's two
+ * bottom corners gives the larger d (a corner on or outside the circle is pulled onto it, so its arc is the circle
+ * itself, 90 degrees down; on a tie, the corner farther from the centre). Without `rect`, Q is the circle's lowest
+ * point. Arc 0 only touches the panel at Q and is not drawn. Arc 1 goes through the point straight above Q at
+ * Q.y / (1 + r), with r = acrossStep(count), so along the upright line through Q the first gap is the same share of the
+ * floor height as in the straight grid. Then cot(alpha_j) = cot(alpha_0) + j * sigma, with sigma = cot(alpha_1) -
+ * cot(alpha_0): equal steps on the floor. Arc 1 is always drawn; the walk stops at the first later arc closer than
+ * ACROSS_MIN_GAP_PX to the one before. A panel wholly above the centre uses its top corners the same way, and the arcs
+ * go above the horizon. Null when there is nothing to draw (a zero radius or count, or a panel of no height at the centre).
  */
 export function fishEyeAcross(centre: Point, radius: number, count: number, rect?: Rect): FishEyeAcross | null {
   if (!(radius >= 1) || !(count >= 1)) {
     return null;
   }
-  const limit = (FISH_EYE_NEAREST_DEG * Math.PI) / 180;
+  const step = acrossStep(count);
   let ceiling = false;
-  let alpha0 = limit;
+  // Q relative to the centre, with qy measured away from the horizon (> 0), and arc 0's crossing.
+  let qx = 0;
+  let qy = radius;
+  let d0 = radius;
   if (rect) {
     ceiling = rect.bottom <= centre.y;
-    const d0 = ceiling ? centre.y - rect.top : rect.bottom - centre.y;
-    if (!(d0 > 0)) {
+    const py = ceiling ? centre.y - rect.top : rect.bottom - centre.y;
+    if (!(py > 0)) {
       return null;
     }
-    alpha0 = Math.min(2 * Math.atan(d0 / radius), limit);
+    let best: {x: number; y: number; d: number; far: number} | null = null;
+    for (const px of [rect.left - centre.x, rect.right - centre.x]) {
+      const far = Math.hypot(px, py);
+      const pulled = far >= radius;
+      const x = pulled ? (px * radius) / far : px;
+      const y = pulled ? (py * radius) / far : py;
+      const d = pulled ? radius : fishEyeArcDepth(x, y, radius);
+      if (!best || d > best.d || (d === best.d && far > best.far)) {
+        best = {x, y, d, far};
+      }
+    }
+    qx = best!.x;
+    qy = best!.y;
+    d0 = best!.d;
   }
-  const step = acrossStep(count);
-  const tan0 = Math.tan(alpha0);
-  const ds: number[] = [];
-  for (let j = 0; j < MAX_FISH_EYE_ARCS; j++) {
-    const d = radius * Math.tan(Math.atan(tan0 / (1 + j * step)) / 2);
-    if (j > 0 && ds[j - 1] - d < ACROSS_MIN_GAP_PX) {
+  const cot0 = fishEyeCot(d0, radius);
+  const d1 = fishEyeArcDepth(qx, qy / (1 + step), radius);
+  const sigma = fishEyeCot(d1, radius) - cot0;
+  const ds: number[] = [d1];
+  for (let j = 2; j < MAX_FISH_EYE_ARCS && sigma > 0; j++) {
+    const d = fishEyeDepthFromCot(cot0 + j * sigma, radius);
+    if (ds[ds.length - 1] - d < ACROSS_MIN_GAP_PX) {
       break; // this arc, and every later one, crowds the one before
     }
     ds.push(d);
   }
-  return {alpha0, step, ceiling, ds};
+  const corner = {x: centre.x + qx, y: ceiling ? centre.y - qy : centre.y + qy};
+  return {corner, alpha0: 2 * Math.atan(d0 / radius), d0, step, sigma, ceiling, ds};
 }
 
 /**

@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import {boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeAcross, fishEyeGuides, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN, FISH_EYE_NEAREST_DEG, type CurvedLines} from '../src/guides';
+import {boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeAcross, fishEyeGuides, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN, type CurvedLines, type FishEyeAcross} from '../src/guides';
 import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {fanOverRect, fanTowardHorizon} from '../src/perspective';
 import {ACROSS_MIN_GAP_PX, acrossStep, floorGrid} from '../src/grid';
@@ -849,9 +849,10 @@ describe('guideLines with the floor grid', () => {
   });
 });
 
-// TASK-0061: "Floor grid" for fish-eye guides. Below the horizon the evenly spread arcs across give way to arcs spaced by
-// equal steps on the floor: arc j crosses the upright line through the centre at d_j = radius * tan(alpha_j / 2), with
-// tan(alpha_j) = tan(alpha_0) / (1 + j * r).
+// TASK-0061, TASK-0062: "Floor grid" for fish-eye guides. Below the horizon the evenly spread arcs across give way to arcs
+// spaced by equal steps on the floor: arc j crosses the upright line through the centre at d_j = radius * tan(alpha_j / 2),
+// with cot(alpha_j) = cot(alpha_0) + j * sigma. Arc 0 goes through the panel's far bottom corner Q and is not drawn; arc 1
+// goes through the point straight above Q at Q.y / (1 + r).
 describe('fish-eye guides with the floor grid', () => {
   /** What fishEyeGuides and curvedGuides returned before TASK-0061, saved from that code. */
   const before = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fish-eye-before-floor-grid.json'), 'utf8'));
@@ -862,19 +863,59 @@ describe('fish-eye guides with the floor grid', () => {
   const farthest = (c: Point, r: Rect) => Math.max(...[r.left, r.right].flatMap(x => [r.top, r.bottom].map(y => Math.hypot(x - c.x, y - c.y))));
   const keyOf = (k: Point[]) => k.map(p => p.x + ',' + p.y).join(' ');
 
-  /** d_j by the note's formula, walked until a gap is under ACROSS_MIN_GAP_PX; written out again here, apart from the code. */
-  function expectedDs(radius: number, alpha0: number, count: number): number[] {
+  /**
+   * The note's rule written out again here, apart from the code, with plain trigonometry: the arc through (px, py) has its
+   * centre at (0, -k) and crosses the upright line at sqrt(R^2 + k^2) - k; alpha = 2 * atan(d / R); arc j has
+   * cot(alpha_j) = cot(alpha_0) + j * sigma; the walk stops at the first arc after arc 1 closer than 8 px to the one before.
+   * (qx, qy) is Q relative to the centre, qy measured away from the horizon.
+   */
+  function expectedAcross(radius: number, qx: number, qy: number, count: number) {
     const r = Math.min(12 / count, 1);
-    const ds: number[] = [];
-    for (let j = 0; j < 1000; j++) {
-      const alpha = Math.atan(Math.tan(alpha0) / (1 + j * r));
-      const d = radius * Math.tan(alpha / 2);
-      if (j > 0 && ds[j - 1] - d < 8) {
+    const through = (px: number, py: number) => {
+      const k = (radius * radius - px * px - py * py) / (2 * py);
+      return Math.sqrt(radius * radius + k * k) - k;
+    };
+    const cot = (d: number) => 1 / Math.tan(2 * Math.atan(d / radius));
+    const onCircle = Math.abs(Math.hypot(qx, qy) - radius) < 1e-6;
+    const d0 = onCircle ? radius : through(qx, qy);
+    const cot0 = onCircle ? 0 : cot(d0);
+    const ds = [through(qx, qy / (1 + r))];
+    const sigma = cot(ds[0]) - cot0;
+    for (let j = 2; j < 1000; j++) {
+      const d = radius * Math.tan(Math.atan2(1, cot0 + j * sigma) / 2);
+      if (ds[ds.length - 1] - d < 8) {
         break;
       }
       ds.push(d);
     }
-    return ds;
+    return {d0, cot0, sigma, ds};
+  }
+  /** cot of the angle a crossing d stands for. */
+  const cotAt = (d: number, radius: number) => 1 / Math.tan(2 * Math.atan(d / radius));
+  /** Checks d_j against the expected walk, the equal steps in cot(alpha), the shrinking gaps and the 8 px stop. */
+  function expectWalk(across: FishEyeAcross, radius: number, want: {d0: number; cot0: number; sigma: number; ds: number[]}) {
+    expect(across.d0).toBeCloseTo(want.d0, 9);
+    expect(across.sigma).toBeCloseTo(want.sigma, 9);
+    expect(across.ds).toHaveLength(want.ds.length);
+    across.ds.forEach((d, i) => expect(d).toBeCloseTo(want.ds[i], 8));
+    // Arc j = i + 1: equal steps on the floor.
+    across.ds.forEach((d, i) => expect(cotAt(d, radius) - want.cot0).toBeCloseTo((i + 1) * want.sigma, 9));
+    const gaps = across.ds.slice(1).map((d, i) => across.ds[i] - d);
+    for (let i = 1; i < gaps.length; i++) {
+      expect(gaps[i]).toBeLessThan(gaps[i - 1]);
+    }
+    if (gaps.length > 0) {
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(ACROSS_MIN_GAP_PX);
+    }
+    // The next arc would be closer than 8 px to the last one drawn.
+    const n = across.ds.length;
+    const next = radius * Math.tan(Math.atan2(1, want.cot0 + (n + 1) * want.sigma) / 2);
+    expect(across.ds[n - 1] - next).toBeLessThan(ACROSS_MIN_GAP_PX);
+  }
+  /** True when `p` lies on the arc through the circle's far left and right points that crosses the upright line at d. */
+  function onAcrossArc(c: Point, radius: number, d: number, p: Point, tol: number): boolean {
+    const k = (radius * radius - d * d) / (2 * d);
+    return Math.abs(Math.hypot(p.x - c.x, p.y - c.y + k) - Math.sqrt(radius * radius + k * k)) < tol;
   }
 
   /** The arcs across through the circle's far left and right points, crossing the upright line at y + m for each m. */
@@ -898,9 +939,12 @@ describe('fish-eye guides with the floor grid', () => {
       keys.splice(i, 1);
     }
     expect(on.others.map(keyOf).sort()).toEqual([...keys, ...added.map(keyOf)].sort());
+    // A removed arc is gone unless an added one happens to fall in the same place (at 12 lines, arc 1 of the grid without a
+    // panel crosses halfway down, as one of the evenly spread arcs did).
     const onKeys = new Set(on.others.map(keyOf));
+    const addedKeys = new Set(added.map(keyOf));
     for (const k of removed.map(keyOf)) {
-      expect(onKeys.has(k)).toBe(false);
+      expect(onKeys.has(k)).toBe(addedKeys.has(k));
     }
   }
 
@@ -913,18 +957,17 @@ describe('fish-eye guides with the floor grid', () => {
     expect(fishEyeGuides({x: 700, y: 800}, 400, 12, 'straight', undefined, false)).toEqual(before.unclipped);
   });
 
-  it('without a panel: arc 0 is at the 75 degree limit, arc j crosses the upright line at d_j, and only the arcs below are replaced', () => {
+  it('without a panel: Q is the circle\'s lowest point, arc 1 crosses halfway at 12 lines, and only the arcs below are replaced', () => {
     const c = {x: 700, y: 800};
     const across = fishEyeAcross(c, 400, 12)!;
-    expect(FISH_EYE_NEAREST_DEG).toBe(75);
-    expect(across.alpha0).toBeCloseTo(rad(75), 12);
+    expect(across.corner).toEqual({x: 700, y: 1200});
+    expect(across.alpha0).toBeCloseTo(rad(90), 12);
     expect(across.ceiling).toBe(false);
     expect(across.step).toBe(1);
-    const want = expectedDs(400, rad(75), 12);
-    expect(across.ds).toHaveLength(want.length);
-    across.ds.forEach((d, j) => expect(d).toBeCloseTo(want[j], 9));
+    expect(across.ds[0]).toBeCloseTo(200, 9);
+    expectWalk(across, 400, expectedAcross(400, 0, 400, 12));
     const on = fishEyeGuides(c, 400, 12, 'straight', undefined, true);
-    // Each new arc runs from the far left point to the far right point through (x, y + d_j).
+    // Each new arc runs from the far left point to the far right point through (x, y + d_j); arc 0 (the circle) is not drawn.
     const added = on.others.filter(k => k.length === 33 && k[0].x === 300 && k[0].y === 800 && k[32].x === 1100 && k[16].y > 800);
     expect(added).toHaveLength(across.ds.length);
     added.forEach((k, j) => expect(k[16].y - 800).toBeCloseTo(across.ds[j], 9));
@@ -932,67 +975,107 @@ describe('fish-eye guides with the floor grid', () => {
   });
 
   for (const spokes of ['straight', 'bent'] as const) {
-    it(`in a panel with ${spokes} spokes: arc 0 touches the bottom edge below the centre, the gaps only shrink, and the walk stops at the 8 px gap`, () => {
+    it(`the note's worked example with ${spokes} spokes: arc 0 through the far bottom corner, arc 1 through the point above it, 17 arcs`, () => {
       const radius = farthest(point, fishPanel);
+      expect(radius).toBeCloseTo(1039.42, 2);
       const across = fishEyeAcross(point, radius, 24, fishPanel)!;
       expect(across.ceiling).toBe(false);
       expect(across.step).toBe(acrossStep(24));
-      expect(across.alpha0).toBeCloseTo(2 * Math.atan(520 / radius), 12);
-      expect(across.alpha0).toBeLessThan(rad(75));
-      expect(across.ds[0]).toBeCloseTo(fishPanel.bottom - point.y, 9);
-      const want = expectedDs(radius, across.alpha0, 24);
-      expect(across.ds).toHaveLength(want.length);
-      across.ds.forEach((d, j) => expect(d).toBeCloseTo(want[j], 9));
-      const gaps = across.ds.slice(1).map((d, j) => across.ds[j] - d);
-      for (let j = 1; j < gaps.length; j++) {
-        expect(gaps[j]).toBeLessThan(gaps[j - 1]);
-      }
-      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(ACROSS_MIN_GAP_PX);
-      // The next arc would be closer than 8 px to the last one drawn.
-      const n = across.ds.length;
-      const next = radius * Math.tan(Math.atan(Math.tan(across.alpha0) / (1 + n * across.step)) / 2);
-      expect(across.ds[n - 1] - next).toBeLessThan(ACROSS_MIN_GAP_PX);
+      // Q is the bottom left corner, on the circle: 90 degrees below the horizon, cot 0.
+      expect(across.corner.x).toBeCloseTo(140, 9);
+      expect(across.corner.y).toBeCloseTo(900, 9);
+      expect(across.alpha0).toBeCloseTo(rad(90), 9);
+      expect(across.d0).toBeCloseTo(radius, 9);
+      // Arc 1 goes through (-900, 520 / 1.5) from the centre: d_1 about 845, sigma about 0.208.
+      const want = expectedAcross(radius, -900, 520, 24);
+      expect(across.ds[0]).toBeCloseTo(845.1, 1);
+      expect(across.sigma).toBeCloseTo(0.2084, 4);
+      expect(onAcrossArc(point, radius, across.ds[0], {x: 140, y: 380 + 520 / 1.5}, 1e-6)).toBe(true);
+      expectWalk(across, radius, want);
+      expect(across.ds).toHaveLength(17);
 
       const off = curvedGuides([point], fishPanel, 24, {spokes})!;
       const on = curvedGuides([point], fishPanel, 24, {spokes, floorGrid: true})!;
-      expect(on.others.some(k => k.some(p => p.x === 1040 && p.y === 900))).toBe(true);
       const clip = (ks: Point[][]) => ks.flatMap(k => clipCurve(k, fishPanel));
       expectSwapped(off, on, clip(evenArcs(point, radius, 24, 1)), clip(acrossArcs(point, radius, across.ds)));
     });
   }
 
-  it('keeps arc 0 at the 75 degree limit for a tall panel and for a drawn circle smaller than the panel', () => {
-    // A point near the top of a tall page: 2 * atan(1700 / 1838) is about 85 degrees.
-    const high = {x: 700, y: 100};
-    const tallRadius = farthest(high, fishPage);
-    expect(2 * Math.atan(1700 / tallRadius)).toBeGreaterThan(rad(80));
-    const tall = fishEyeAcross(high, tallRadius, 24, fishPage)!;
-    expect(tall.alpha0).toBeCloseTo(rad(75), 12);
-    expect(tall.ds[0]).toBeCloseTo(tallRadius * Math.tan(rad(37.5)), 9);
-    expect(tall.ds[0]).toBeLessThan(1700);
-    // A drawn circle of radius 300 at (600, 800): the page's bottom edge is 1000 px below, 2 * atan(1000 / 300) is 147 degrees.
-    const small = fishEyeAcross({x: 600, y: 800}, 300, 24, fishPage)!;
-    expect(small.alpha0).toBeCloseTo(rad(75), 12);
-    expect(small.ds[0]).toBeCloseTo(300 * Math.tan(rad(37.5)), 9);
-    const on = curvedGuides([{x: 700, y: 900}], fishPage, 24, {circle: {centre: {x: 600, y: 800}, radius: 300}, floorGrid: true})!;
-    const clip = (ks: Point[][]) => ks.flatMap(k => clipCurve(k, fishPage));
-    expectSwapped(before.smallCircle, on, clip(evenArcs({x: 600, y: 800}, 300, 24, 1)), clip(acrossArcs({x: 600, y: 800}, 300, small.ds)));
+  it('in the worked example an arc piece crosses the panel\'s left edge within the lower third of the floor height', () => {
+    const radius = farthest(point, fishPanel);
+    const across = fishEyeAcross(point, radius, 24, fishPanel)!;
+    const lowerThird = fishPanel.bottom - (fishPanel.bottom - point.y) / 3; // 726.67
+    const on = curvedGuides([point], fishPanel, 24, {floorGrid: true})!;
+    const added = acrossArcs(point, radius, across.ds).flatMap(k => clipCurve(k, fishPanel));
+    const leftEnds = added.flatMap(k => [k[0], k[k.length - 1]]).filter(p => p.x === fishPanel.left);
+    // Arc 1 ends on the left edge at 520 / 3 px above the bottom corner, give or take rounding; the corner is filled.
+    expect(leftEnds.some(p => p.y >= lowerThird - 1 && p.y < fishPanel.bottom)).toBe(true);
+    expect(leftEnds.some(p => Math.abs(p.y - lowerThird) <= 1)).toBe(true);
+    // The pieces are drawn.
+    const keys = new Set(on.others.map(keyOf));
+    added.forEach(k => expect(keys.has(keyOf(k))).toBe(true));
   });
 
-  it('a panel wholly above the centre gets the same arcs above the horizon, mirrored, in place of the evenly spread arcs above', () => {
+  it('a drawn circle smaller than the panel: both bottom corners lie outside, and Q is the farther one pulled onto the circle', () => {
+    const c = {x: 600, y: 800};
+    // The page's bottom corners are (-600, 1000) and (800, 1000) from the centre; the right one is farther.
+    const far = Math.hypot(800, 1000);
+    const q = {x: (800 * 300) / far, y: (1000 * 300) / far};
+    const across = fishEyeAcross(c, 300, 24, fishPage)!;
+    expect(across.corner.x).toBeCloseTo(600 + q.x, 9);
+    expect(across.corner.y).toBeCloseTo(800 + q.y, 9);
+    expect(across.alpha0).toBeCloseTo(rad(90), 9);
+    expect(across.d0).toBeCloseTo(300, 9);
+    expectWalk(across, 300, expectedAcross(300, q.x, q.y, 24));
+    expect(onAcrossArc(c, 300, across.ds[0], {x: 600 + q.x, y: 800 + q.y / 1.5}, 1e-6)).toBe(true);
+    const on = curvedGuides([{x: 700, y: 900}], fishPage, 24, {circle: {centre: c, radius: 300}, floorGrid: true})!;
+    const clip = (ks: Point[][]) => ks.flatMap(k => clipCurve(k, fishPage));
+    expectSwapped(before.smallCircle, on, clip(evenArcs(c, 300, 24, 1)), clip(acrossArcs(c, 300, across.ds)));
+  });
+
+  it('with both bottom corners inside the circle, Q is the one whose arc crosses the upright line lower', () => {
+    // Centre (500, 300), radius 1100, panel to (1300, 900): the left corner is (-500, 600) from the centre, the right one (800, 600).
+    const c = {x: 500, y: 300};
+    const rect: Rect = {left: 0, top: 0, right: 1300, bottom: 900};
+    const through = (px: number, py: number) => {
+      const k = (1100 * 1100 - px * px - py * py) / (2 * py);
+      return Math.sqrt(1100 * 1100 + k * k) - k;
+    };
+    expect(through(800, 600)).toBeGreaterThan(through(-500, 600));
+    const across = fishEyeAcross(c, 1100, 24, rect)!;
+    expect(across.corner).toEqual({x: 1300, y: 900});
+    expect(across.d0).toBeCloseTo(through(800, 600), 9);
+    expect(across.alpha0).toBeLessThan(rad(90));
+    expectWalk(across, 1100, expectedAcross(1100, 800, 600, 24));
+  });
+
+  it('arc 1 is always drawn, even closer than 8 px to arc 0; later arcs stop at the 8 px gap', () => {
+    // A panel whose bottom edge is 6 px below the centre: arc 0 crosses about 6 px down, arc 1 4 px.
+    const c = {x: 700, y: 400};
+    const flat: Rect = {left: 600, top: 0, right: 800, bottom: 406};
+    const across = fishEyeAcross(c, 1000, 24, flat)!;
+    expect(across.d0 - across.ds[0]).toBeLessThan(ACROSS_MIN_GAP_PX);
+    expect(across.ds).toHaveLength(1);
+    expectWalk(across, 1000, expectedAcross(1000, -100, 6, 24));
+  });
+
+  it('a panel wholly above the centre gets the same arcs above the horizon, mirrored, from its top corners', () => {
     const above: Rect = {left: 0, top: 0, right: 1400, bottom: 700};
     const c = {x: 700, y: 900};
     const radius = 1200;
     const across = fishEyeAcross(c, radius, 24, above)!;
     expect(across.ceiling).toBe(true);
-    expect(across.alpha0).toBeCloseTo(2 * Math.atan(900 / radius), 12);
-    expect(across.ds[0]).toBeCloseTo(900, 9);
-    const want = expectedDs(radius, across.alpha0, 24);
-    across.ds.forEach((d, j) => expect(d).toBeCloseTo(want[j], 9));
+    // The top corners are (-700, 900) and (700, 900) from the centre, measured up, both inside the circle; they tie.
+    expect(across.corner.y).toBeCloseTo(0, 9);
+    expect(Math.abs(across.corner.x - 700)).toBeCloseTo(700, 9);
+    const want = expectedAcross(radius, -700, 900, 24);
+    expect(across.alpha0).toBeCloseTo(2 * Math.atan(want.d0 / radius), 12);
+    expectWalk(across, radius, want);
     const off = fishEyeGuides(c, radius, 24, 'straight', above);
     const on = fishEyeGuides(c, radius, 24, 'straight', above, true);
     const clip = (ks: Point[][]) => ks.flatMap(k => clipCurve(k, above));
-    expect(on.others.some(k => k.some(p => p.x === 700 && p.y === 0))).toBe(true);
+    // Arc 1 reaches the panel's top corners' upright lines a third of the way down from the top edge.
+    expect(onAcrossArc(c, radius, -across.ds[0], {x: 0, y: 900 - 900 / 1.5}, 1e-6)).toBe(true);
     expectSwapped(off, on, clip(evenArcs(c, radius, 24, -1)), clip(acrossArcs(c, radius, across.ds.map(d => -d))));
   });
 
