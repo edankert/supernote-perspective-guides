@@ -167,6 +167,25 @@ export const FAN_HORIZON_CLEAR_DEG = 1.2;
 /** A fan line whose piece inside the rectangle is shorter than this many pixels is left out. */
 const FAN_MIN_PIECE_PX = 20;
 
+/**
+ * The angles from the horizon, in radians, of `n` lines in one quarter whose angles run from `lo` to `hi` (by default
+ * the whole quarter, 0 to 90 degrees), closer together near the horizon: line `i` (1 to `n`) is at
+ * `lo + (hi - lo) * ((i - 0.5) / n) ** FAN_HORIZON_POWER`. An angle under FAN_HORIZON_CLEAR_DEG is left out, so nothing
+ * is drawn on top of the horizon. The angles come from the horizon outward. The straight fan (`fanDirections`) and the
+ * curves from two points or a box (`boxCurveAngles` in guides.ts, TASK-0068) both use it.
+ */
+export function horizonQuarterAngles(n: number, lo: number = 0, hi: number = Math.PI / 2): number[] {
+  const clear = (FAN_HORIZON_CLEAR_DEG * Math.PI) / 180;
+  const angles: number[] = [];
+  for (let i = 1; i <= n; i++) {
+    const psi = lo + (hi - lo) * ((i - 0.5) / n) ** FAN_HORIZON_POWER;
+    if (psi >= clear) {
+      angles.push(psi);
+    }
+  }
+  return angles;
+}
+
 function strictlyInside(rect: Rect, p: Point): boolean {
   return p.x > rect.left && p.x < rect.right && p.y > rect.top && p.y < rect.bottom;
 }
@@ -223,15 +242,10 @@ export function fanDirections(rect: Rect | null, vp: Point, count: number, horiz
     return [];
   }
   const total = Math.round(count * FAN_LINES_FACTOR);
-  const clear = (FAN_HORIZON_CLEAR_DEG * Math.PI) / 180;
   const angles: number[] = [];
   for (const {k, lo, hi} of ranges) {
     const n = Math.max(1, Math.round((total * (hi - lo)) / totalSpan));
-    for (let i = 1; i <= n; i++) {
-      const psi = lo + (hi - lo) * ((i - 0.5) / n) ** FAN_HORIZON_POWER;
-      if (psi < clear) {
-        continue;
-      }
+    for (const psi of horizonQuarterAngles(n, lo, hi)) {
       angles.push(k % 2 === 0 ? h + k * quarter + psi : h + (k + 1) * quarter - psi);
     }
   }

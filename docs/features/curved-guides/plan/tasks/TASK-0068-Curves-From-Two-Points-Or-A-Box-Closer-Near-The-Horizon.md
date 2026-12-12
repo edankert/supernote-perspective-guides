@@ -49,7 +49,16 @@ The curves on either side of the upright mirror each other. No curve leaves a po
 - Risk scan: no new dependency, setting file, path, long-running step or credential. The number of curves per direction changes by at most one or two (the curves left out next to the horizon, and the rounding of `per / 2`); the counts go to [[RISK-0002-Line-Insert-Speed]] at close-out.
 
 ## Definition of Done
-- [ ] The curves of each level direction leave its point at the angles the rule gives (tests: the angles at the point for a known `per`; the gaps grow away from the horizon; none within 1.2 degrees of it; the two sides of the upright mirror each other; the upright direction's curves are where they were; the horizon is unchanged; the same holds for a box's three points).
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [x] The curves of each level direction leave its point at the angles the rule gives (tests: the angles at the point for a known `per`; the gaps grow away from the horizon; none within 1.2 degrees of it; the two sides of the upright mirror each other; the upright direction's curves are where they were; the horizon is unchanged; the same holds for a box's three points).
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
 - [ ] A rendering from the built code, before and after, for two points and for a box, is looked at; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version and shown the picture.
 - [ ] The README, [[FEAT-0003-Curved-Guides]], [[RISK-0002-Line-Insert-Speed]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] lists it as one more thing for Edwin to try.
+
+## Outcome
+The curves from each level point now leave it at the straight fan's angles, mirrored about the upright, and the upright point's curves keep their even spread. With 20 curves per direction the angles are 1.4, 4.3, 8.9, 15.5, 24.2, 34.9, 47.8, 62.9 and 80.4 degrees from the horizon on one side, and 180 minus those on the other; with 4 they are 4.3 and 47.8 degrees, mirrored. The first angle for 20 (0.12 degrees) is under 1.2 degrees, so it is left out.
+
+- `horizonQuarterAngles` in `src/perspective.ts` holds the formula once; `fanDirections` now calls it, and its tests pass unchanged.
+- `boxCurveAngles` in `src/guides.ts` gives each direction's angles, and `boxGuides` draws one circle per angle.
+- A direction at 24 lines has 18 curves from each level point instead of 19; the upright point keeps 20. With two points in a 1400 × 1800 panel the pieces inside rise from 34 to 37, as more curves near the horizon reach the panel; with three points they go from 58 to 57.
+- Tests in `__tests__/guides.test.ts` ("curves closer together near the horizon (TASK-0068)") measure the angle at which each drawn curve leaves its point, for two points and two boxes. They compare the horizon and the upright curves with `__tests__/fixtures/box-upright-before-closer-near-horizon.json`, saved from the code before this task.
+- `npm test`: 537 passed, 0 failed. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing.

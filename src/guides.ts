@@ -5,7 +5,7 @@
 
 import {GUIDE_WIDTH} from './marks';
 import {ACROSS_MIN_GAP_PX, acrossStep, floorGrid} from './grid';
-import {clipToPage, fanDirections, fanOverRect, fanTowardHorizon} from './perspective';
+import {clipToPage, fanDirections, fanOverRect, fanTowardHorizon, horizonQuarterAngles} from './perspective';
 import type {Point, Rect, Segment} from './perspective';
 import {MIN_PIECE_PX, polylineLength} from './pixels';
 
@@ -1026,11 +1026,33 @@ function greatCircle(d: Vec3, w: Vec3, view: BoxView): Curve[] {
 }
 
 /**
+ * The angles, in radians from 0 to 180 degrees, at which the curves of one direction of `boxGuides` leave its point,
+ * for `per` curves per direction. The picture keeps angles true at the point, so these are the angles seen on the page.
+ *
+ * A level direction (TASK-0068) measures from the horizon, which it does not include (the horizon is drawn once, on its
+ * own). The half turn is two quarters, one on each side of the upright; each gets `max(1, round(per / 2))` curves at
+ * the straight fan's angles (`horizonQuarterAngles`), closer together near the horizon and none within
+ * FAN_HORIZON_CLEAR_DEG of it. The second quarter mirrors the first: `180 - psi` for each `psi`. The angles come in
+ * increasing order.
+ *
+ * The upright direction keeps even angles, `180 * j / per` for j = 0 to per - 1, measured from the plane holding the
+ * view direction, as the straight guides' vertical lines are evenly spread.
+ */
+export function boxCurveAngles(per: number, level: boolean): number[] {
+  if (!level) {
+    return Array.from({length: Math.max(0, per)}, (_, j) => (Math.PI * j) / per);
+  }
+  const psis = horizonQuarterAngles(Math.max(1, Math.round(per / 2)));
+  return [...psis, ...psis.map(psi => Math.PI - psi).reverse()];
+}
+
+/**
  * Curved guides that meet at the marked points: for each of the three directions, the great circles through that
- * direction, turned evenly around it, plus the horizon (the great circle through the two level directions). The two
- * level directions each start their turning at the horizon, so it is one of their members and is drawn once, as the
- * horizon. Each direction has min(count, BOX_CURVES_PER_DIRECTION) circles. Takes three points, or two points read as
- * two directions at right angles (see `fitView`). Null when the points cannot be a square box's corners.
+ * direction, turned around it, plus the horizon (the great circle through the two level directions). The two level
+ * directions measure their turning from the horizon, which is drawn once, as the horizon; their circles sit closer
+ * together near it (TASK-0068). The upright direction's circles are evenly spread. `boxCurveAngles` gives the angles,
+ * for about min(count, BOX_CURVES_PER_DIRECTION) circles per direction. Takes three points, or two points read as two
+ * directions at right angles (see `fitView`). Null when the points cannot be a square box's corners.
  */
 export function boxGuides(points: Point[], rect: Rect, count: number): CurvedLines | null {
   const view = fitView(points, rect);
@@ -1067,9 +1089,7 @@ export function boxGuides(points: Point[], rect: Rect, count: number): CurvedLin
     const d = view.dirs[i];
     const e1 = reference(i);
     const e2 = cross3(d, e1);
-    const isLevel = i !== view.up;
-    for (let j = isLevel ? 1 : 0; j < per; j++) {
-      const phi = (Math.PI * j) / per;
+    for (const phi of boxCurveAngles(per, i !== view.up)) {
       const w: Vec3 = [
         Math.cos(phi) * e1[0] + Math.sin(phi) * e2[0],
         Math.cos(phi) * e1[1] + Math.sin(phi) * e2[1],

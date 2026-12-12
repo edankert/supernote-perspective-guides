@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import {boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeAcross, fishEyeGuides, fourPointAcross, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN, type CurvedLines, type FishEyeAcross} from '../src/guides';
+import {boxCurveAngles, boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeAcross, fishEyeGuides, fourPointAcross, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN, BOX_CURVES_PER_DIRECTION, type CurvedLines, type FishEyeAcross} from '../src/guides';
 import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {fanDirections, fanOverRect, fanTowardHorizon} from '../src/perspective';
 import {ACROSS_MIN_GAP_PX, acrossStep, floorGrid} from '../src/grid';
@@ -755,6 +755,128 @@ describe('guides that meet at the marked points (stereographic fit)', () => {
     expect(four).toEqual(curvedGuides(level, rect, 24, {twoPoints: 'ends', box: false}));
     expect(four.others.length).not.toBe(fit.others.length);
     expect(four).toEqual({...fourPointGuides(level[0], level[1], rect, 24)});
+  });
+
+  // TASK-0068: the curves from each level point sit closer together near the horizon, by the straight fan's rule; the
+  // upright point's curves stay evenly spread.
+  describe('curves closer together near the horizon (TASK-0068)', () => {
+    const deg = (rad: number) => (rad * 180) / Math.PI;
+    /** The circle through three points, or null when they are on one line. */
+    function circleOf(a: Point, m: Point, b: Point): {cx: number; cy: number; r: number} | null {
+      const dd = 2 * (a.x * (m.y - b.y) + m.x * (b.y - a.y) + b.x * (a.y - m.y));
+      if (Math.abs(dd) < 1e-6) {
+        return null;
+      }
+      const cx = ((a.x ** 2 + a.y ** 2) * (m.y - b.y) + (m.x ** 2 + m.y ** 2) * (b.y - a.y) + (b.x ** 2 + b.y ** 2) * (a.y - m.y)) / dd;
+      const cy = ((a.x ** 2 + a.y ** 2) * (b.x - m.x) + (m.x ** 2 + m.y ** 2) * (a.x - b.x) + (b.x ** 2 + b.y ** 2) * (m.x - a.x)) / dd;
+      return {cx, cy, r: Math.hypot(a.x - cx, a.y - cy)};
+    }
+    /**
+     * The direction, in radians, in which `curve` (a straight line or a circle arc) passes through `v`: the tangent at v
+     * of the circle through its points a third and two thirds along and its first point (not its last, which is its
+     * first again for a whole circle). Null when the curve passes more than 1 px from v.
+     */
+    function directionAt(curve: Point[], v: Point): number | null {
+      if (nearest([curve], v) >= 1) {
+        return null;
+      }
+      const a = curve[0];
+      const b = curve[curve.length - 1];
+      const n = curve.length;
+      const c = n >= 4 ? circleOf(a, curve[Math.floor(n / 3)], curve[Math.floor((2 * n) / 3)]) : n === 3 ? circleOf(a, curve[1], b) : null;
+      return c ? Math.atan2(v.y - c.cy, v.x - c.cx) + Math.PI / 2 : Math.atan2(b.y - a.y, b.x - a.x);
+    }
+    /** The angles, in degrees from 0 to 180 and in increasing order, at which the curves through `v` leave it, measured from `from`. */
+    function anglesAt(curves: Point[][], v: Point, from: number): number[] {
+      const out: number[] = [];
+      for (const curve of curves) {
+        const dir = directionAt(curve, v);
+        if (dir !== null) {
+          out.push((((deg(dir - from) % 180) + 180) % 180));
+        }
+      }
+      return out.sort((p, q) => p - q);
+    }
+    const yawed = axesOf(0.9, 0.5).map(a => landing(a));
+
+    it('the angles for 20 and for 4 curves per direction: the straight fan\'s, mirrored about the upright', () => {
+      const twenty = [1.386, 4.263, 8.937, 15.535, 24.157, 34.886, 47.794, 62.945, 80.396];
+      expect(boxCurveAngles(20, true).map(deg)).toHaveLength(18);
+      boxCurveAngles(20, true).map(deg).forEach((a, k) => expect(a).toBeCloseTo([...twenty, ...twenty.map(t => 180 - t).reverse()][k], 2));
+      const four = [4.263, 47.794, 132.206, 175.737];
+      boxCurveAngles(4, true).map(deg).forEach((a, k) => expect(a).toBeCloseTo(four[k], 2));
+      expect(boxCurveAngles(4, true)).toHaveLength(4);
+      // One curve per direction still gets one curve in each quarter.
+      expect(boxCurveAngles(1, true).map(deg).map(a => Math.round(a * 10) / 10)).toEqual([19.6, 160.4]);
+    });
+
+    it('the gaps grow away from the horizon, none is within 1.2 degrees of it, none is upright, and the sides mirror', () => {
+      for (const per of [4, 5, 12, 20]) {
+        const angles = boxCurveAngles(per, true).map(deg);
+        const half = angles.length / 2;
+        expect(Number.isInteger(half)).toBe(true);
+        const first = angles.slice(0, half);
+        first.forEach(a => {
+          expect(a).toBeGreaterThanOrEqual(1.2);
+          expect(a).toBeLessThan(90);
+        });
+        for (let k = 2; k < first.length; k++) {
+          expect(first[k] - first[k - 1]).toBeGreaterThan(first[k - 1] - first[k - 2]);
+        }
+        angles.slice(half).forEach((a, k) => expect(a).toBeCloseTo(180 - first[half - 1 - k], 9));
+        // About `per` curves: one less, or one more for an odd count, at most.
+        expect(Math.abs(angles.length - per)).toBeLessThanOrEqual(2);
+      }
+    });
+
+    it('the upright direction keeps its even angles', () => {
+      expect(boxCurveAngles(20, false).map(deg).map(a => Math.round(a * 1e9) / 1e9)).toEqual(Array.from({length: 20}, (_, j) => 9 * j));
+      expect(boxCurveAngles(4, false).map(deg).map(a => Math.round(a * 1e9) / 1e9)).toEqual([0, 45, 90, 135]);
+    });
+
+    it('the drawn curves leave each level point at those angles from the horizon, for two points and for a box', () => {
+      for (const pts of [level, three, yawed]) {
+        const view = fitView(pts, big)!;
+        const lines = boxGuides(pts, big, 24)!;
+        const want = boxCurveAngles(BOX_CURVES_PER_DIRECTION, true).map(deg);
+        [0, 1, 2]
+          .filter(i => i !== view.up)
+          .forEach(i => {
+            const v = pts[i];
+            const horizon = lines.horizons.map(h => directionAt(h, v)).find(d => d !== null)!;
+            expect(horizon).toBeDefined();
+            const got = anglesAt(lines.others, v, horizon);
+            expect(got).toHaveLength(want.length);
+            got.forEach((a, k) => expect(Math.abs(a - want[k])).toBeLessThan(0.05));
+          });
+      }
+    });
+
+    it('the drawn curves leave the upright point at even angles, from the straight one through the centre of view', () => {
+      for (const pts of [level, three, yawed]) {
+        const view = fitView(pts, big)!;
+        const lines = boxGuides(pts, big, 24)!;
+        const v = landing(view.dirs[view.up] as Vec, view.centre, view.scale);
+        const got = anglesAt(lines.others, v, Math.atan2(view.centre.y - v.y, view.centre.x - v.x));
+        expect(got).toHaveLength(BOX_CURVES_PER_DIRECTION);
+        got.forEach((a, k) => expect(Math.min(Math.abs(a - 9 * k), 180 - Math.abs(a - 9 * k))).toBeLessThan(0.05));
+      }
+    });
+
+    it('the horizon and the upright curves are exactly where they were before TASK-0068', () => {
+      /** boxGuides before TASK-0068 with the level families left out, saved from that code. */
+      const before = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'box-upright-before-closer-near-horizon.json'), 'utf8'));
+      const keyOf = (k: Point[]) => k.map(p => p.x + ',' + p.y).join(' ');
+      for (const [name, pts] of [['two', level], ['three', three]] as const) {
+        const now = boxGuides(pts, rect, 24)!;
+        expect(now.horizons).toEqual(before[name].horizons);
+        const keys = new Set(now.others.map(keyOf));
+        expect(before[name].others.length).toBeGreaterThan(5);
+        for (const curve of before[name].others) {
+          expect(keys.has(keyOf(curve))).toBe(true);
+        }
+      }
+    });
   });
 
   it('a fit draws nothing for a zero count', () => {
