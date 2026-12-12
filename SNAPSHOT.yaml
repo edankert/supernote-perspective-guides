@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 8
   REL: 2
-  TASK: 59
+  TASK: 60
   TST: 8
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0056"
+  task: "TASK-0060"
   issue: ""
   release: ""
 
@@ -126,10 +126,14 @@ items:
       title: "Floor grid in perspective, and upright lines at right angles to a tilted horizon"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056", "TASK-0057", "TASK-0058", "TASK-0059"]
+      tasks: ["TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060"]
       tests: ["TST-0008", "TST-0001"]
       risks: ["RISK-0002"]
   tasks:
+    TASK-0060:
+      file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0060-Lines-Across-Start-At-The-Same-Height-For-One-And-Two-Points.md
+      status: doing
+      parent: FEAT-0007
     TASK-0059:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0059-Lines-Across-Over-One-Fan-Denser-Near-The-Horizon.md
       status: done
@@ -468,7 +472,7 @@ metrics:
     features_done: 2
     phases_total: 1
     phases_done: 0
-    tasks_total: 59
+    tasks_total: 60
     tasks_done: 34
     tests_total: 1
     tests_passing: 0
