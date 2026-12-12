@@ -32,15 +32,15 @@ Straight guides from one vanishing point draw their fan closer together near the
 ## What changes
 - **Spokes by the straight fan's rule.** The spokes take their directions from the rule of `fanTowardHorizon` in `src/perspective.ts` ([[TASK-0059-Lines-Across-Over-One-Fan-Denser-Near-The-Horizon]]): about one and a half times "Number of lines" in total, shared over the four quarters around the horizon, closer together near the horizon (power 2.2), none within 1.2 degrees of it, and for a centre outside the panel only the directions that reach the panel. One function in `src/perspective.ts` gives these directions; `fanTowardHorizon` and the fish-eye spokes both use it, so the two cannot drift apart. A spoke still runs from the centre to the circle and is cut to the panel.
 - **A tilted horizon.** `fishEyeGuides` and `fishEyeAcross` take the horizon's tilt in radians (0 by default). The whole picture turns about the centre: the straight horizon, the arcs through the two ends of the horizon on the circle, the arcs through the two points at right angles to it, the straight upright, the spokes, and the floor arcs of "Floor grid" (measured in the tilted axes, as `fourPointAcross` does). `curvedGuides` passes `options.tilt` on for one point, and `drawCurved` passes the lean that straight guides already use. A drawn circle keeps its centre and radius. With tilt 0 every arc is where it is today.
-- **Bent spokes follow the tilt.** The bend rule itself stays as it is in this task and is measured from the tilted axes. Which way bent spokes should curve is an open question for Edwin (see below).
+- **Bent spokes follow the tilt.** In this task the bend rule stays as it was and is measured from the tilted axes. Which way bent spokes should curve was open here; Edwin settled it with "Can we have the option between A and B?", and [[TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon]] built it in build 1.1.12.
 
 ## What stays the same
 - The arcs of both families, their number, and the floor arcs for a level horizon.
 - Curved guides from two or three points. The 4-point grid already tilts with its two points.
 
 ## Open, with Edwin
-- **Which way bent spokes curve.** He gets a picture of the choices and a cockpit card; the answer gets its own task.
-- **Curved guides from two points or a box.** Their curves from each vanishing point are also spread by even angles. Whether they should crowd toward the horizon too is asked on the same card.
+- **Which way bent spokes curve.** Settled by Edwin on 2026-12-12 ("Can we have the option between A and B?"): both, as the "Bend" row of [[TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon]], built in build 1.1.12.
+- **Curved guides from two points or a box.** Their curves from each vanishing point are also spread by even angles. Whether they should crowd toward the horizon too is still open, on cockpit card c115b0319f96 (filed 2026-12-12, not answered; it replaces card 9a4e3c5166eb, withdrawn because Edwin's "Can we have the option between A and B?" settled that card's first question).
 
 ## Cost
 At 24 lines the spokes go from 20 to about 36, so a fish-eye draw has about 16 more curves, about 1 second more at 63 ms each ([[RISK-0002-Line-Insert-Speed]]). The real counts are in the Outcome.
@@ -71,4 +71,4 @@ Fish-eye guides from one point now draw their spokes by the straight fan's rule 
 
 The cost, counted and not timed: a fish-eye draw has 12 more curves than in build 1.1.10 (65 against 53 with the row off, 73 against 61 with it on), about 0.8 s at 63 ms each. Tilted 15 degrees, the counts are 65 and 80. This is recorded in [[RISK-0002-Line-Insert-Speed]].
 
-The two open questions (which way bent spokes curve, and whether curved guides from two points or a box should crowd toward the horizon) are on cockpit card 9a4e3c5166eb, filed 2026-12-12 and not answered. The picture of the choices is `/private/tmp/claude-502/s/821018871762/scratchpad/fish-eye-parity.png`. His answer gets its own task. This task is `done` on the evidence above; the device run stays with [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]].
+One of the two open questions is settled: Edwin chose both bend directions, built as the "Bend" row in build 1.1.12 ([[TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon]]). The other, whether curved guides from two points or a box should crowd toward the horizon, is on cockpit card c115b0319f96 (filed 2026-12-12, not answered; it replaces card 9a4e3c5166eb, withdrawn because Edwin's "Can we have the option between A and B?" settled that card's first question). Its answer gets its own task. This task is `done` on the evidence above; the device run stays with [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]].

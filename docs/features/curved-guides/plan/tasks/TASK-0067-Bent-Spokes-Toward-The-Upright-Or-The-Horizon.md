@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0067
 title: "Bent fish-eye spokes curve toward the upright line or toward the horizon, by choice"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -56,11 +56,11 @@ The turn is zero along the horizon and along the upright, and largest (about 14 
 - [x] Bent spokes follow the rule for both choices (tests: the turn at the circle for a spoke at a known ψ; every spoke in a quarter turns the same way; left and right, top and bottom mirror each other; "To horizon" is "To upright" with the opposite turn; a tilted horizon turns the bent picture about the centre).
 - [x] The "Bend" row shows only for Curved, one point, Spokes: Bent; it starts on "To upright" and its text is within 85 characters (tests for the rows).
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
-- [ ] A rendering from the built code is compared with the picture; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
-- [ ] The README, [[FEAT-0003-Curved-Guides]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] lists the row as one more thing for Edwin to try.
+- [x] A rendering from the built code is compared with the picture; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version. Evidence: a rendering from the built code (`/private/tmp/claude-502/s/821018871762/scratchpad/bend-row-preview.png`, made by `render8.js` beside it) was compared with the picture Edwin saw (`fish-eye-parity.png`): "To upright" matches choice A, "To horizon" matches choice B, and both turn with a 15 degree lean. The curve count is unchanged (65 at 24 lines; 80 leaning with Floor grid on). Build 1.1.12 (versionCode 71) was made with `npm run build:plugin` and installed with `npm run install:device`; the md5 on the device (`4dc3c419462bc27a41db39b23f9c4240`) matches the build. Edwin is told the version in the hand-over; he has not tried it yet, and nobody has seen on the device whether ten rows fit the screen with "Bend" showing (worked out as about 94 units a row).
+- [x] The README, [[FEAT-0003-Curved-Guides]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] lists the row as one more thing for Edwin to try. Evidence: the README has the new "Spokes" wording and a "Bend" bullet; [[FEAT-0003-Curved-Guides]] has a "Build 1.1.12" entry; [[CHG-20261212-Bend-Row-For-Bent-Spokes]] is the change note; TASK-0056 and [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]] (step 19) ask Edwin to try the row.
 
 ## Outcome
 - Bent spokes now turn by `BEND_MAX_TURN × sin(2φ) × t²`, where φ is the spoke's angle from the tilted horizon. This equals the note's rule: sin(2ψ) with the sign that raises ψ in each quarter is sin(2φ). "To horizon" flips the sign. The old nearest-diagonal rule is gone from `fishEyeGuides` in `src/guides.ts`.
 - The choice reaches the drawing as a new last parameter, `fishEyeGuides(centre, radius, count, spokes, rect?, withGrid = false, tilt = 0, bend: BendDirection = 'upright')`, and as `curvedGuides(..., {bend})`. Straight spokes ignore it.
 - The screen has a "Bend" row below "Spokes" (choices "To upright", "To horizon", starting on "To upright", kept while the plugin runs). `guidesScreenState` takes the Spokes choice as a new last parameter and returns `showBend`. The "Spokes" row's text is now "A real lens keeps these lines straight. Bent curves them, for effect only." The README has the new Spokes wording and a Bend bullet.
-- `npm test`: 10 suites, 531 tests, all passing; `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing. Boxes 4 and 5 (rendering, build, install, FEAT-0003, change note, TASK-0056) are left for close-out.
+- `npm test`: 10 suites, 531 tests, all passing; `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing. Verified on the build, not yet by Edwin on the device: see the two ticked boxes above.
