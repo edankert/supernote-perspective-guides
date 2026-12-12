@@ -96,3 +96,13 @@ Edwin tries the new guides on his Supernote and says whether they look right. A 
 > → Accept:
 > 1. Guides screen: how should the rows get smaller so that all nine fit, with "Old guides" as the first row? → One short line per row: Recommended, and what the picture shows. Each row keeps its name and one line of explanation; the long texts move to the README. Nine rows fit with about a fifth of the screen free.
 > 2. Should the "Lines" row keep its two picture buttons (Straight, Curved)? → Plain buttons: As drawn in the picture: Straight and Curved as text buttons like Thick and Thin. Every row is the same height.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-12 (user:edwin)
+> 2 questions
+> → Accept:
+> 1. Guides screen: should the thirteen replacement row texts from my review go into the next build? → Yes, all as suggested: Recommended. All thirteen texts change as listed in the review; each is at most 83 characters, inside the one-line limit of 85. — But can we remove the specific black text ???
+> 2. The row is called "Vertical lines", but other texts and the "Bend" button say "upright". Which word should the screen use throughout? → Vertical: Recommended. Matches the row name. The "Bend" button "To upright" becomes "To vertical"; the suggested texts already say "vertical".
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-12 (user:edwin)
+> Should the layer, not the pen, decide what counts as a guide wherever a note has layers, so the black warning on "Line colour" can go?
+> → Accept — option 3: Just remove the text: Nothing else changes. A cross drawn in the thinnest black pen is still ignored, with no explanation on the screen.

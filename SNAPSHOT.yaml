@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 8
   REL: 2
-  TASK: 68
+  TASK: 69
   TST: 8
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0056"
+  task: "TASK-0069"
   issue: ""
   release: ""
 
@@ -100,7 +100,7 @@ items:
       title: "Redesigned guides screen: a form, more colours and a choice of layer"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038", "TASK-0048", "TASK-0049", "TASK-0064", "TASK-0065"]
+      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038", "TASK-0048", "TASK-0049", "TASK-0064", "TASK-0065", "TASK-0069"]
       tests: ["TST-0005"]
       risks: ["RISK-0003", "RISK-0005"]
     FEAT-0005:
@@ -130,6 +130,10 @@ items:
       tests: ["TST-0008", "TST-0001"]
       risks: ["RISK-0002"]
   tasks:
+    TASK-0069:
+      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout.md
+      status: doing
+      parent: FEAT-0004
     TASK-0068:
       file: docs/features/curved-guides/plan/tasks/TASK-0068-Curves-From-Two-Points-Or-A-Box-Closer-Near-The-Horizon.md
       status: done
@@ -500,7 +504,7 @@ metrics:
     features_done: 2
     phases_total: 1
     phases_done: 0
-    tasks_total: 68
+    tasks_total: 69
     tasks_done: 43
     tests_total: 1
     tests_passing: 0
