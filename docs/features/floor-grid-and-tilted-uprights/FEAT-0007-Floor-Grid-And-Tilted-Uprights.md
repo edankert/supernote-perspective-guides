@@ -1,0 +1,125 @@
+---
+type: "[[feature]]"
+id: FEAT-0007
+title: "Floor grid in perspective, and upright lines at right angles to a tilted horizon"
+status: doing
+phase:
+owner: user:edwin
+created: 2026-12-12
+updated: 2026-12-12
+source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\""]
+goal: "The guides screen can draw a grid of equal floor tiles that shrink toward the horizon, and upright lines that stay at right angles to the horizon when the horizon tilts."
+requirements: []
+tasks: ["[[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]]", "[[TASK-0053-Floor-Grid-Maths-From-The-Vanishing-Points]]", "[[TASK-0054-Floor-Grid-Row-And-Draw]]", "[[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]]", "[[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]"]
+release: ""
+acceptance_exception: ""
+acceptance: ""
+design: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0018-Vertical-Lines-On-Off]]", "[[TASK-0020-Always-A-Horizon-Line]]", "[[RISK-0002-Line-Insert-Speed]]"]
+---
+
+# Floor grid in perspective, and upright lines at right angles to a tilted horizon
+
+## Goal
+The guides screen gets two things artists use to keep a scene in scale. First, a floor grid: equal square tiles on the ground that get smaller toward the horizon, so figures and objects can be placed at a consistent size. Second, upright lines that tilt with the horizon: when the camera is tilted, the lines for walls and door frames stay at right angles to the horizon instead of staying straight up the page.
+
+> [!quote] As reported (Edwin, 2026-12-12, answering "Which of the missing perspective features should be filed as features with tasks?")
+> I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?
+
+Edwin's "together" is read as one feature for both. His other suggestions are grouped in chat, not filed (see Out of scope).
+
+## What happens today
+- **No depth in the spacing.** Each fan's lines are spread evenly by angle (`fanOverRect` in `src/perspective.ts`), and the upright lines are spread evenly across the panel's width (`verticalLines` in `src/guides.ts`). Nothing on the page shows how far away a spot on the floor is, so two figures drawn at the same size can be at different distances.
+- **Upright lines under a tilted horizon.** With two level vanishing points at different heights, the horizon through both tilts (`horizonLine` in `src/guides.ts`). Since [[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]] (built, not yet seen on the device) the upright lines lean with it (`uprightLines`).
+- **One point cannot give a tilted horizon.** With one point, the horizon is always a level line through it (`levelLine`), so a tilted one-point shot cannot be set up.
+
+Already true, and used below: a cross (two short lines crossing, read by `takeXMarks` in `src/marks.ts`) gives one vanishing point. A box drawn in perspective gives two or three. Every guide is inserted as a straight-line element. The plugin cannot snap the pen; it can only read lassoed marks and add lines.
+
+## Scope
+In scope:
+- **Tilted uprights, two points.** With two level vanishing points at different heights and "Vertical lines: On", the upright lines are drawn at right angles to the horizon ([[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]]).
+- **Tilted horizon, one point.** When the only vanishing point comes from a cross whose flatter bar leans, the horizon leans with that bar, and the fan and upright lines follow ([[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]]).
+- **Floor grid maths.** A grid of equal square tiles on the floor, worked out from the vanishing points alone, with no drawn tile ([[TASK-0053-Floor-Grid-Maths-From-The-Vanishing-Points]]).
+- **A "Floor grid" row on the guides screen**, and the grid drawn with the other guides ([[TASK-0054-Floor-Grid-Row-And-Draw]]).
+- **The device run** with Edwin ([[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]).
+
+Out of scope:
+- A drawn tile as a mark that sets the grid's position or tile size. Edwin asked whether it is needed at all (answer 1 below).
+- Using a box's footprint as a tile. A box only supplies vanishing points (answer 2 below).
+- Grids on walls, grids with "Lines: Curved", grids for four or more points, and tilted uprights for four or more points.
+- Edwin's other suggestions, which he asked only to have grouped; they are answered in chat and not filed. `ROADMAP.md` lists them under its two "Later" headings, as Edwin sorted them on 2026-12-12: divide and repeat a face, a guide through a chosen point, ellipses, camera setups without marks, slope points (vanishing points for ramps and roofs), a distortion circle, and a shade per vanishing point.
+
+## Agreed design (2026-12-12)
+Edwin answered the three open questions on cockpit card 0ea4b8537e36. His answers are recorded word for word in [[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]] under "Decision record" and quoted under "Answered questions" below. This section has two kinds of content, and each item says which it is:
+- **Edwin's decision:** settled by his answer. Changing it needs Edwin.
+- **Planner's choice:** a reading built on his answer by the agent that planned this feature. Each is a first guess that Edwin can overrule after the device run. None of them blocks work.
+
+### Floor grid
+- **Edwin's decision: no drawn tile.** The grid is worked out from the vanishing points alone, with a default spacing.
+- **Edwin's decision: a box is only a guide.** A box supplies vanishing points like any other mark. The grid ignores the box's footprint.
+- **Edwin's decision: one grid**, on the floor side of the horizon (below it on the page, when the horizon is level).
+- **Planner's choice: the "Number of lines" row sets the tile size.** Edwin asked "how does the person specify the size?". The existing row answers that without a new control: more lines give smaller tiles. With the default of 24 lines, about 12 tiles fit across the near edge of the panel.
+- **Planner's choice: the grid replaces the fan lines on its side of the horizon.** With "Floor grid: On", the fan rays of the level points that fall on the floor side are left out, because the grid's lines already run to the same points. The fans on the other side, the vertical point's fan, the horizon and the upright lines stay.
+- **Planner's choice: a normal lens for one point.** Two vanishing points fix how deep a square tile looks. One point does not, so the one-point grid assumes the viewer stands as far from the page as the panel's diagonal is long (a normal lens, neither wide-angle nor zoom).
+- **Planner's choice: a ceiling grid when the floor is off the panel.** When the horizon is below the whole panel, there is no floor to draw on, so the grid goes on the ceiling side instead.
+- **Planner's choice: where the grid stops.** Lines are left out where they bunch toward the horizon, closer than 10 px to the previous line (`MIN_GRID_GAP_PX`, a first guess to tune on the device). Each family has at most 80 lines (`MAX_GRID_LINES`).
+- **The row:** "Floor grid", Off or On, Off by default, remembered while the plugin runs. It shows for "Lines: Straight" when the marks give one or two level points, plus at most one vertical point.
+- **The maths**, stated in full in [[TASK-0053-Floor-Grid-Maths-From-The-Vanishing-Points]]: page lines from each vanishing point through equally spaced points on a "measuring line" (a line parallel to the horizon at the panel's near edge, where ground distances show at one even scale). With two points the spacing on each side is set so the tiles come out square. With one point the lines across the view are spaced by the usual depth formula.
+
+### Tilted horizon with one point
+- **Edwin's decision: the flatter bar of the cross sets the tilt.** No third line is drawn.
+- **Edwin's decision: the exact lean, always.** In his words (2026-12-12): "On the level bar, you can see the degrees when drawing a line on the supernote, so use the exact drawn bar degrees always." There is no minimum: a bar drawn at 2 degrees tilts the horizon 2 degrees, and only a bar at 0 degrees is level.
+- **Planner's choice: the lean is rounded to whole degrees.** The Supernote shows a straight line's angle in whole degrees while it is drawn. Rounding the measured lean the same way means a bar the Supernote showed at 0 degrees stays level, even when its two ends are a pixel apart in height.
+- **Planner's choice: the 30 degree limit.** The bars of an X lean about 45 degrees, so a flatter bar leaning more than 30 degrees means an X and gives no tilt. This keeps the X marks people draw today on a level horizon. The number is a first guess, a named constant (`CROSS_TILT_MAX_DEG`) to tune on the device.
+- **Planner's choice: the screen says so.** The text above the rows adds a sentence such as "Tilted horizon: 12 degrees." so the artist sees the tilt before a 20-second draw.
+- **Planner's choice: only one point tilts this way.** The tilt applies only when the marks give exactly one vanishing point, from a cross. Two or more points keep today's horizon. Curved guides and the toolbar's fan screen ignore the tilt.
+
+## Answered questions
+1. **What tells the plugin where the floor grid goes and how big one tile is?** Edwin picked "Both: A drawn tile wins when there is one; otherwise the screen offers a tile size", and added: "Do we need this at all, can we not just assume a default spacing? Also, in the guides how does the person specify the size?" Read as: no drawn tile; a default spacing from the vanishing points; the "Number of lines" row sets the tile size (planner's choice).
+2. **When the mark is a box, which plane gets the grid?** Edwin picked "The ground under the box (proposed)", and added: "Probably but this is not really necessary, since the box is only there as a guide?" Read as: the box gives only vanishing points; one grid on the floor side of the horizon; the box's footprint is not used.
+3. **How do you mark a tilted horizon when there is only one vanishing point?** Edwin picked "A long line through the cross (proposed)", and added: "Why a third line, why not use the most horizontal line in the cross as the tilt?" Read as: no third line; the flatter bar of the cross sets the tilt. Edwin then added, on 2026-12-12: "On the level bar, you can see the degrees when drawing a line on the supernote, so use the exact drawn bar degrees always." Read as: no minimum lean; only the 30-degree limit for an X remains (planner's choice).
+
+## Assumptions
+These readings are not in Edwin's words. Each is the one the request most directly supports; the implementer builds it unless Edwin says otherwise. The planner's choices under "Agreed design" are assumptions of the same kind.
+- **The uprights follow the horizon that is drawn.** They are at right angles to the horizon line as drawn, however small the tilt. The two-point horizon is not snapped level today, so the uprights are not either.
+- **Spacing of tilted uprights.** The same number of lines as today, spread evenly along the horizon's direction so that they cover the panel, each cut at the panel's edges.
+- **The "Vertical lines" row keeps its name.** Its description says the lines lean with a tilted horizon. Renaming it to "Upright lines" is Edwin's call if the label reads wrong on the device.
+- **The grid is off by default**, so a draw without it is exactly today's draw.
+- **Three points.** With two level points and one vertical point, the grid uses the vertical point only to place the centre of view more accurately; it adds no third family.
+
+## Acceptance
+- With two level points at different heights and "Vertical lines: On", every upright line is at right angles to the drawn horizon (within half a degree), and they spread across the panel.
+- With one point from an X, from a "+" whose flatter bar is at 0 degrees, or from two long lines, and with two points at the same height, the horizon is level and the guides are the same as today's.
+- With one point from a "+" whose flatter bar leans any whole number of degrees from 1 to 30, the horizon runs through the point at that lean (within half a degree), the upright lines are at right angles to it, and the text above the rows names the tilt.
+- The "Floor grid" row shows for "Lines: Straight" with one or two level points (and at most one vertical point), and not otherwise. With the row "Off", the guides are the same as today's.
+- With the row "On", the floor grid's tiles are square in perspective: the diagonals of the tiles meet the horizon at one point. Each family of grid lines runs to its vanishing point, the tiles shrink toward the horizon, no grid line crosses the horizon or leaves the panel, and the fan rays on the grid's side of the horizon are left out.
+- A higher "Number of lines" gives smaller tiles.
+- Drawing again in the same panel replaces the old grid with the guides.
+- At the default 24 lines, a floor grid adds no more than about 3 s to a draw on the device.
+
+## Verification
+TASK-0052 is built and unit-tested; nothing else is built yet. Unit tests run under [[TST-0001-Geometry-Unit-Tests]] (`npm test`); the device check is [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]].
+
+## Impact analysis
+Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-Lines-On-Off]] and [[TASK-0020-Always-A-Horizon-Line]]; [[FEAT-0003-Curved-Guides]] (`doing`); [[FEAT-0004-Guides-Screen-Redesign]] (`doing`); [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`). No `REQ-*` or `ADR-*` exists in this repo. Tensions found:
+- **FEAT-0002's acceptance says "vertical lines"** for one and two points. Tilted uprights change what those lines look like for two points at different heights, and for one tilted cross. This is the fix Edwin asked for, not a contradiction; FEAT-0002's wording can say "upright lines" when it closes.
+- **TASK-0020 already calls a tilted horizon "right for a tilted camera"**, so tilting the uprights to match agrees with it.
+- **FEAT-0003's four-point grid already tilts** its top and bottom points with the horizon. Tilted straight uprights make the straight and curved guides agree.
+- **The cross's tilt reads a mark that already exists.** A "+" drawn slightly crooked today gives a level horizon; after [[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]] it gives a horizon tilted by the bar's lean, even 1 degree. That is a change in what existing marks draw, for one point only, and it is what Edwin asked for. The screen names the tilt before the draw, and an X (bars at about 45 degrees) stays level.
+- **The grid replaces fan rays on its side** when it is on. With the row off nothing changes, so no existing draw changes.
+- **Screen space (FEAT-0004).** One more row, shown only for straight guides with one or two level points.
+- No phase conflict: no live feature uses phases, and this feature has none either.
+
+## Risks
+- [[RISK-0002-Line-Insert-Speed]]: each grid line is one more element at about 63 ms. At the default 24 lines on a full page, the grid nets roughly 40 more lines than the fans it replaces, about 2.5 s. At 96 lines the grid can net 60 or more, about 4 s, which is over the 3 s in Acceptance; the device run records both.
+- The rest of the risk scan found nothing: no new dependency (the grid is a few lines of pure maths, no library), no new setting outside the guides screen, no new path or artifact, and no security or licence exposure.
+
+## Links
+- Plan: `docs/features/floor-grid-and-tilted-uprights/plan/PLAN.md`
+- Tasks: [[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]], [[TASK-0053-Floor-Grid-Maths-From-The-Vanishing-Points]], [[TASK-0054-Floor-Grid-Row-And-Draw]], [[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]], [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]
+- Tests: [[TST-0001-Geometry-Unit-Tests]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]]
+- Code: `src/grid.ts` (new), `src/guides.ts`, `src/perspective.ts`, `src/marks.ts`, `src/plan.ts`, `App.tsx`

@@ -5,12 +5,12 @@ title: "Drawing many lines may be too slow, or undo may remove only one"
 status: open
 owner: user:edwin
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-12
 source: ["https://docs.supernote.com/en/api-reference/supernote-plugin/plugin-comm-api/insert-geometry.md"]
 likelihood: medium
 impact: medium
 mitigation: ["[[TASK-0003-Run-On-Device]]", "[[TASK-0011-Guides-On-Own-Layer]]"]
-related: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[RISK-0003-New-SDK-Calls]]"]
+related: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]", "[[RISK-0003-New-SDK-Calls]]"]
 ---
 
 # Drawing many lines may be too slow, or undo may remove only one
@@ -22,6 +22,7 @@ The SDK has no batch insert for shapes, so each guide line is its own `insertGeo
 - Measured on a Supernote Nomad on 2026-12-09 ([[TST-0002-Fan-Draws-On-Device]]): 24 lines took 7.2 s and 48 lines 17.1 s, and one undo removes one line. Both triggers below fired.
 - Put guides on a layer of their own, so they can be hidden or deleted in one step, and use `insertElements` if it is faster ([[TASK-0011-Guides-On-Own-Layer]], after the probe in [[TASK-0007-Device-Probe-Shapes-And-Layers]]).
 - Curved guides ([[FEAT-0003-Curved-Guides]]) draw each curve as one element with many points, which the probe in [[TASK-0021-Probe-Curves-From-Straight-Pieces]] showed costs the same as one straight line (about 63 ms). Cutting at template lines splits curves into more pieces, so a fish-eye grid may reach 50 to 70 elements, about 4 to 6 s.
+- A floor grid ([[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]) adds one element per grid line. A grid of 40 lines adds about 2.5 s to a draw; the feature's acceptance allows about 3 s. Counted in [[TASK-0054-Floor-Grid-Row-And-Draw]] (not yet timed on the device), the real grid is larger: with the grid on, a full-page draw at 24 lines gains 53 to 89 lines (grid lines added, floor-side fan rays left out), which at 63 ms a line is about 3.3 to 5.6 s more, over the 3 s target. At 96 lines the gain is smaller, 33 to 64 lines, because the fans already hold many lines. `MIN_GRID_GAP_PX` (10 px, the closest two grid lines may sit) is a first guess, and Edwin tunes it on the device; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] records the real draw time at 24 and 96 lines.
 - 3-point perspective at 48 lines per point is about 144 lines, roughly 50 seconds at the measured speed. If batch insert does not help, offer fewer lines per point.
 
 ## Triggers

@@ -12,7 +12,7 @@ level: unit
 entrypoint: "__tests__/"
 command: "npm test"
 last_verified: ""
-covers: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0006-Panels-Drawn-On-The-Page]]"]
+covers: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"]
 issues: []
 tasks: ["[[TASK-0001-Scaffold-And-Fan]]"]
 artifacts: []
