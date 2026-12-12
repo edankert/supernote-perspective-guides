@@ -1,5 +1,5 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, DONE_MESSAGE, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, BLACK_COLOUR_NOTE, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, DONE_MESSAGE, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {guideLines} from '../src/guides';
 import type {Point, Segment} from '../src/perspective';
@@ -462,9 +462,16 @@ describe('row descriptions', () => {
     const keys = Object.keys(ROW_DESCRIPTIONS) as RowKey[];
     expect(keys.length).toBe(11);
     keys.forEach(k => expect(ROW_DESCRIPTIONS[k].trim()).not.toBe(''));
-    expect(rowDescription('stopAt')).toBe(
-      "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
-    );
+    expect(rowDescription('stopAt')).toBe("Guides stop at the template's boxes plus the straight lines on this layer.");
+  });
+  it('keeps every description, and the black-colour line, to one line on the device (TASK-0065)', () => {
+    expect(ROW_DESCRIPTION_MAX).toBe(85);
+    for (const k of Object.keys(ROW_DESCRIPTIONS) as RowKey[]) {
+      expect(ROW_DESCRIPTIONS[k].length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+      expect(rowDescription(k, 0).length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+      expect(ROW_DESCRIPTIONS[k]).not.toMatch(/shape tool/i);
+    }
+    expect(BLACK_COLOUR_NOTE.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
   });
   it('shows Panel edges only without a drawn frame, and the layer row only for a note', () => {
     const s = states[0];
@@ -476,8 +483,10 @@ describe('row descriptions', () => {
     // A note without layers (a real-time recognition note) shows no settings at all.
     expect(guidesRows(s, {hasPanels: false, isNote: true, noLayers: true})).toEqual([]);
   });
-  it('adds the black-guide warning to Line colour only while black is chosen', () => {
-    expect(rowDescription('colour', 0)).toContain(BLACK_COLOUR_NOTE);
+  it('shows the black-guide warning in place of the Line colour line only while black is chosen', () => {
+    expect(rowDescription('colour', 0)).toBe(BLACK_COLOUR_NOTE);
+    expect(rowDescription('colour', 157)).toBe(ROW_DESCRIPTIONS.colour);
+    expect(rowDescription('horizon', 0)).toBe(ROW_DESCRIPTIONS.horizon);
     expect(rowDescription('colour', 157)).not.toContain(BLACK_COLOUR_NOTE);
     expect(rowDescription('colour')).not.toContain(BLACK_COLOUR_NOTE);
   });
@@ -672,9 +681,7 @@ describe('the "Floor grid" row', () => {
     expect(rows([])).not.toContain('grid');
   });
   it('has a description in plain words', () => {
-    expect(ROW_DESCRIPTIONS.grid).toBe(
-      'Adds lines across the floor below the horizon. They get closer together toward the horizon, the way equal steps on a floor do, so figures standing on one line are the same size. A higher number of lines puts them closer together. With curved guides the lines across are arcs.',
-    );
+    expect(ROW_DESCRIPTIONS.grid).toBe('Adds lines across the floor that get closer together toward the horizon.');
     expect(rowDescription('grid')).toBe(ROW_DESCRIPTIONS.grid);
   });
 });
@@ -729,19 +736,22 @@ describe('cutGuides with floor grid lines', () => {
 // TASK-0064: the "Old guides" row (Replace or Keep) and what a draw does with old guides.
 describe('the "Old guides" row', () => {
   const s: GuidesScreenState = {showSpokes: false, showTwoPoints: false, showVerticals: true, showGrid: true, canDraw: true, message: null};
-  it('shows on the guides screen in a note, right after the Layer row, with or without a drawn frame', () => {
+  it('is the first row of the guides screen in a note, with or without a drawn frame; the other rows keep their order (TASK-0065)', () => {
     for (const hasPanels of [true, false]) {
       const keys = guidesRows(s, {hasPanels, isNote: true});
-      expect(keys).toContain('oldGuides');
-      expect(keys.indexOf('oldGuides')).toBe(keys.indexOf('layer') + 1);
+      expect(keys[0]).toBe('oldGuides');
+      expect(keys.filter(k => k === 'oldGuides')).toHaveLength(1);
     }
+    expect(guidesRows(s, {hasPanels: false, isNote: true})).toEqual(['oldGuides', 'count', 'colour', 'horizon', 'lines', 'verticals', 'grid', 'stopAt', 'layer']);
+    expect(guidesRows(s, {hasPanels: true, isNote: true})).toEqual(['oldGuides', 'count', 'colour', 'horizon', 'lines', 'verticals', 'grid', 'layer']);
+    expect(guidesRows(s, {hasPanels: false, isNote: false})).toEqual(['count', 'colour', 'horizon', 'lines', 'verticals', 'grid']);
   });
   it('is hidden on the guides screen for a PDF and a note without layers', () => {
     expect(guidesRows(s, {hasPanels: false, isNote: false})).not.toContain('oldGuides');
     expect(guidesRows(s, {hasPanels: false, isNote: true, noLayers: true})).not.toContain('oldGuides');
   });
-  it('is the last row of the fan screen in a note, and hidden for a PDF and a note without layers', () => {
-    expect(fanRows({isNote: true})).toEqual(['count', 'colour', 'horizon', 'oldGuides']);
+  it('is the first row of the fan screen in a note, and hidden for a PDF and a note without layers (TASK-0065)', () => {
+    expect(fanRows({isNote: true})).toEqual(['oldGuides', 'count', 'colour', 'horizon']);
     expect(fanRows({isNote: false})).toEqual(['count', 'colour', 'horizon']);
     expect(fanRows({isNote: true, noLayers: true})).toEqual([]);
     expect(FAN_ROWS).toEqual(['count', 'colour', 'horizon']);
@@ -751,12 +761,9 @@ describe('the "Old guides" row', () => {
     expect(OLD_GUIDES_DEFAULT).toBe('replace');
     expect(OLD_GUIDES_CHOICES[0].value).toBe(OLD_GUIDES_DEFAULT);
   });
-  it('has a description in plain words, and the Layer row no longer says drawing again always replaces', () => {
-    expect(rowDescription('oldGuides')).toBe(
-      "Replace removes the plugin's old guides in the same area on the layer first. Keep adds the new guides to them, to combine guides from several sets of marks. A later draw with Replace removes all of them at once, so put a set you want to redraw alone on its own layer.",
-    );
-    expect(rowDescription('layer')).toContain('With Old guides: Replace');
-    expect(rowDescription('layer')).not.toMatch(/^The layer the guides go on\. Drawing again replaces/);
+  it('has a one-line description in plain words, and the Layer row does not say drawing again always replaces', () => {
+    expect(rowDescription('oldGuides')).toBe("Replace removes the plugin's earlier guides in this area first. Keep adds to them.");
+    expect(rowDescription('layer')).toBe('The layer the guides go on. Hide it in the Layers panel to see your drawing alone.');
   });
 });
 
@@ -806,5 +813,29 @@ describe('the line after a draw that kept the old guides', () => {
     expect(afterDrawMessage({...ok, kept: false}, true)).toBe(DONE_MESSAGE);
     const failed = {...ok, inserted: 0, failed: 10, firstError: 'x', kept: true};
     expect(afterDrawMessage(failed)).toBe(drawFailure({requested: 10, failed: 10, firstError: 'x'}));
+  });
+});
+
+describe('the "More below" line under a list (TASK-0065)', () => {
+  it('shows while the list is longer than its window and not scrolled to the end', () => {
+    expect(showsMoreBelow(1600, 1100, 0)).toBe(true);
+    expect(showsMoreBelow(1600, 1100, 400)).toBe(true);
+    expect(showsMoreBelow(1600, 1100, 500 - MORE_BELOW_TOLERANCE - 1)).toBe(true);
+  });
+  it('hides when the list fits its window', () => {
+    expect(showsMoreBelow(900, 1100, 0)).toBe(false);
+    expect(showsMoreBelow(1100, 1100, 0)).toBe(false);
+    expect(showsMoreBelow(1100 + MORE_BELOW_TOLERANCE, 1100, 0)).toBe(false);
+  });
+  it('hides when the list is scrolled to its end, give or take a few pixels', () => {
+    expect(showsMoreBelow(1600, 1100, 500)).toBe(false);
+    expect(showsMoreBelow(1600, 1100, 500 - MORE_BELOW_TOLERANCE)).toBe(false);
+    // An overscroll past the end on the device.
+    expect(showsMoreBelow(1600, 1100, 540)).toBe(false);
+  });
+  it('hides before the heights are known, and treats a negative scroll (a bounce at the top) as the top', () => {
+    expect(showsMoreBelow(0, 1100, 0)).toBe(false);
+    expect(showsMoreBelow(1600, 0, 0)).toBe(false);
+    expect(showsMoreBelow(1600, 1100, -30)).toBe(true);
   });
 });

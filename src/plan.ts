@@ -423,41 +423,40 @@ export function guidesScreenState(
 /** The rows of the guides and fan screens. The "stopAt" key is the "Panel edges" row; "oldGuides" is the "Old guides" row. */
 export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'type' | 'verticals' | 'grid' | 'stopAt' | 'layer' | 'oldGuides';
 
-/** The extra sentence under "Line colour" while black is chosen (a black guide is told from a user's line only by its pen width). */
-export const BLACK_COLOUR_NOTE =
-  'Draw your own marks with another pen: a black line in the thinnest pen width is taken for a guide.';
+/** The longest row description, in characters, that still fits on one line on the device (lines broke at 88 to 94, TASK-0065). */
+export const ROW_DESCRIPTION_MAX = 85;
 
-/** The text under each row's name, checked against the code (TASK-0032). */
+/**
+ * The line under "Line colour" while black is chosen, in place of the usual one (a black guide is told from a user's line
+ * only by its pen width).
+ */
+export const BLACK_COLOUR_NOTE = 'Black: draw your own marks with another pen, or they are taken for guides.';
+
+/**
+ * The one line under each row's name, at most `ROW_DESCRIPTION_MAX` characters (TASK-0065). The full explanation of each
+ * row is its bullet in README.md, "The guides screen".
+ */
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
-  count: 'Sets how many guide lines fan out from each vanishing point. A point on the horizon gets about one and a half times this number, closer together near the horizon. More lines make a denser grid. The upright lines use this number.',
-  colour: 'The colour of the guide lines. Light grey is easiest to draw over.',
-  horizon:
-    'The horizon is the level line through your vanishing points. It is drawn one shade darker than the guides (black when the guides are dark grey or black). Thick also draws it wider, so it stands out.',
-  lines:
-    'Straight: ordinary perspective, every guide is a ruler line. Curved: fish-eye perspective, guides bend like a wide-angle lens and meet at your vanishing points.',
-  spokes:
-    'Straight keeps the lines through the vanishing point straight, as a real lens does. Bent curves them too, for a livelier look.',
-  type:
-    '2-point: the curves meet at your two vanishing points, as the two sides of a box do. 4-point: the two points are read as the far left and right of the view, and two more are added above and below the middle, so arcs run through all four.',
-  verticals:
-    'Adds straight upright lines, evenly spaced, for walls and posts. When the horizon tilts, they lean with it. With three vanishing points the third point has its own lines, so none are added.',
-  grid: 'Adds lines across the floor below the horizon. They get closer together toward the horizon, the way equal steps on a floor do, so figures standing on one line are the same size. A higher number of lines puts them closer together. With curved guides the lines across are arcs.',
-  stopAt:
-    "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
-  layer:
-    "The layer the guides go on. With Old guides: Replace, drawing again removes the plugin's old guides in the same area on that layer; your own lines always stay. Hide the layer in the Layers panel to see your drawing alone.",
-  oldGuides:
-    "Replace removes the plugin's old guides in the same area on the layer first. Keep adds the new guides to them, to combine guides from several sets of marks. A later draw with Replace removes all of them at once, so put a set you want to redraw alone on its own layer.",
+  oldGuides: "Replace removes the plugin's earlier guides in this area first. Keep adds to them.",
+  count: 'How many guide lines fan out from each vanishing point.',
+  colour: 'Light grey is easiest to draw over.',
+  horizon: 'The level line through your vanishing points, one shade darker than the guides.',
+  lines: 'Straight: ruler lines. Curved: fish-eye, guides bend like a wide-angle lens.',
+  spokes: 'Straight keeps the lines through the point straight. Bent curves them too.',
+  type: '2-point: curves meet at your two points. 4-point: adds points above and below.',
+  verticals: 'Adds upright lines for walls and posts. They lean with a tilted horizon.',
+  grid: 'Adds lines across the floor that get closer together toward the horizon.',
+  stopAt: "Guides stop at the template's boxes plus the straight lines on this layer.",
+  layer: 'The layer the guides go on. Hide it in the Layers panel to see your drawing alone.',
 };
 
-/** The description under a row; "Line colour" adds a sentence while black is chosen. */
+/** The line under a row's name; "Line colour" shows `BLACK_COLOUR_NOTE` instead while black is chosen. */
 export function rowDescription(key: RowKey, penColor?: number): string {
-  const text = ROW_DESCRIPTIONS[key];
-  return key === 'colour' && penColor === 0 ? text + ' ' + BLACK_COLOUR_NOTE : text;
+  return key === 'colour' && penColor === 0 ? BLACK_COLOUR_NOTE : ROW_DESCRIPTIONS[key];
 }
 
 /**
- * Which described rows the guides screen shows, top to bottom. `hasPanels` is true when the lasso held a drawn frame (then
+ * Which described rows the guides screen shows, top to bottom: "Old guides" first in a note (TASK-0065). `hasPanels` is true when the lasso held a drawn frame (then
  * "Panel edges" is hidden); `isNote` is false for a PDF, which has no layer row and no template lines, so no "Panel edges"
  * either. `noLayers` is true for a note the plugin cannot draw in: no settings rows show at all.
  */
@@ -465,7 +464,8 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
   if (opts.noLayers) {
     return [];
   }
-  const rows: RowKey[] = ['count', 'colour', 'horizon', 'lines'];
+  const rows: RowKey[] = opts.isNote ? ['oldGuides'] : [];
+  rows.push('count', 'colour', 'horizon', 'lines');
   if (screen.showSpokes) {
     rows.push('spokes');
   }
@@ -482,7 +482,7 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
     rows.push('stopAt');
   }
   if (opts.isNote) {
-    rows.push('layer', 'oldGuides');
+    rows.push('layer');
   }
   return rows;
 }
@@ -491,14 +491,29 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
 export const FAN_ROWS: RowKey[] = ['count', 'colour', 'horizon'];
 
 /**
- * The rows the fan screen shows: `FAN_ROWS`, then "Old guides" in a note. A PDF has no layers, so nothing is removed
+ * The rows the fan screen shows: "Old guides" first in a note (TASK-0065), then `FAN_ROWS`. A PDF has no layers, so nothing is removed
  * there and the row is hidden; a note without layers shows no rows at all, as the guides screen does.
  */
 export function fanRows(opts: {isNote: boolean; noLayers?: boolean}): RowKey[] {
   if (opts.noLayers) {
     return [];
   }
-  return opts.isNote ? [...FAN_ROWS, 'oldGuides'] : [...FAN_ROWS];
+  return opts.isNote ? ['oldGuides', ...FAN_ROWS] : [...FAN_ROWS];
+}
+
+/** How many pixels short of the end of a list still count as the end, so a list scrolled to its last row hides the marker. */
+export const MORE_BELOW_TOLERANCE = 4;
+
+/**
+ * Whether the "▼ More below" line shows under a list (TASK-0065): true while the list (`contentHeight`) is taller than its
+ * window (`windowHeight`) and is not scrolled to the end; `scrollY` is how far it is scrolled. False when it fits, and
+ * false before the heights are known (zero).
+ */
+export function showsMoreBelow(contentHeight: number, windowHeight: number, scrollY: number, tolerance: number = MORE_BELOW_TOLERANCE): boolean {
+  if (contentHeight <= 0 || windowHeight <= 0) {
+    return false;
+  }
+  return contentHeight - (Math.max(0, scrollY) + windowHeight) > tolerance;
 }
 
 /** The "Old guides" choice: remove the plugin's old guides before drawing (as before TASK-0064), or keep them. */

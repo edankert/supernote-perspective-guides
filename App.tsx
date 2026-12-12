@@ -4,7 +4,7 @@
  */
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import {Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
 import {BUTTON_GUIDES} from './src/buttons';
 import {curvedGuides, fanWithHorizon, guideLines, paintCurves, paintGuides, type CurvedLines, type GuideLines, type TwoPointsChoice} from './src/guides';
@@ -59,6 +59,7 @@ import {
   afterDrawMessage,
   fanRows,
   type OldGuidesChoice,
+  showsMoreBelow,
 } from './src/plan';
 import {
   PEN_COLOR,
@@ -79,11 +80,6 @@ import type {Point} from './src/perspective';
 
 /** Dark grey is the colour the screen opens with, since the first device run (light grey was too faint). */
 const DEFAULT_SHADE = LINE_COLOURS.find(c => c.penColor === PEN_COLOR.darkGray) ?? LINE_COLOURS[0];
-/** The two pictures on the "Lines" buttons: black lines on a see-through background (PNGs in assets/, drawn from the SVG files beside them), tinted white on the chosen button. */
-const LINES_PICTURES = {
-  straight: require('./assets/lines-straight.png'),
-  curved: require('./assets/lines-curved.png'),
-};
 /** Where the vanishing point sits, as a fraction of the page: centred, a little above the middle. */
 const VP_FRACTION = {x: 0.5, y: 0.4};
 /** The last "Panel edges" choice (a layer by name), kept for as long as the plugin runs (the screen is rebuilt on each button press). */
@@ -154,6 +150,42 @@ function SettingRow({
     </Pressable>
   ) : (
     <View style={styles.setting}>{inner}</View>
+  );
+}
+
+/**
+ * A scrolling list that fills the space above the footer. While the list is longer than its window and not scrolled to the
+ * end, "▼ More below" shows over its bottom edge (`showsMoreBelow`, TASK-0065), so a row below the Draw button is not missed.
+ */
+function ListWindow({children}: {children: React.ReactNode}): React.JSX.Element {
+  const sizes = useRef({content: 0, window: 0, y: 0});
+  const [more, setMore] = useState(false);
+  const update = () => setMore(showsMoreBelow(sizes.current.content, sizes.current.window, sizes.current.y));
+  return (
+    <View style={styles.scroll}>
+      <ScrollView
+        style={styles.scroll}
+        scrollEventThrottle={100}
+        onLayout={e => {
+          sizes.current.window = e.nativeEvent.layout.height;
+          update();
+        }}
+        onContentSizeChange={(_w, h) => {
+          sizes.current.content = h;
+          update();
+        }}
+        onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          sizes.current.y = e.nativeEvent.contentOffset.y;
+          update();
+        }}>
+        {children}
+      </ScrollView>
+      {more && (
+        <View style={styles.moreBelow} pointerEvents="none">
+          <Text style={styles.moreBelowText}>▼ More below</Text>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -601,7 +633,7 @@ function App(): React.JSX.Element {
       <TitleBar title={title} onBack={onLayerPage || onEdgesPage ? () => setSubPage('main') : undefined} />
 
       {mode === 'guides' && onEdgesPage ? (
-        <ScrollView style={styles.scroll}>
+        <ListWindow>
           {stopChoices.map((c, i) => (
             <SettingRow
               key={i}
@@ -614,9 +646,9 @@ function App(): React.JSX.Element {
               {sameStopAt(c.value, stopAt) && <Tick />}
             </SettingRow>
           ))}
-        </ScrollView>
+        </ListWindow>
       ) : mode === 'guides' && onLayerPage ? (
-        <ScrollView style={styles.scroll}>
+        <ListWindow>
           {layersTopFirst(layers ?? []).map(l => (
             <SettingRow
               key={l.layerId}
@@ -644,10 +676,10 @@ function App(): React.JSX.Element {
               />
             </View>
           )}
-        </ScrollView>
+        </ListWindow>
       ) : mode === 'guides' ? (
         <>
-          <ScrollView style={styles.scroll}>
+          <ListWindow>
             <Text style={styles.found}>
               {marks ? describeMarks(marks, page?.size) : message !== '' ? '' : 'Reading the selection…'}
             </Text>
@@ -658,6 +690,7 @@ function App(): React.JSX.Element {
               </Text>
             )}
 
+            {settingsShown && showRow('oldGuides') && oldGuidesRow}
             {settingsShown && countRow}
             {settingsShown && colourRow}
             {settingsShown && horizonRow}
@@ -667,20 +700,7 @@ function App(): React.JSX.Element {
                 'lines',
                 'Lines',
                 <View style={styles.choiceGroup}>
-                  {LINES_CHOICES.map(c => (
-                    <Pressable
-                      key={c.value}
-                      accessibilityLabel={c.label}
-                      style={[styles.choice, c.value === linesChoice && styles.choiceOn]}
-                      onPress={() => setLinesChoice(c.value)}>
-                      <Image
-                        source={LINES_PICTURES[c.value]}
-                        style={[styles.pictureImage, c.value === linesChoice && styles.pictureImageOn]}
-                        resizeMode="contain"
-                      />
-                      <Text style={[styles.choiceText, c.value === linesChoice && styles.choiceOnText]}>{c.label}</Text>
-                    </Pressable>
-                  ))}
+                  {LINES_CHOICES.map(c => choiceButton(c.value, c.label, c.value === linesChoice, () => setLinesChoice(c.value)))}
                 </View>,
               )}
 
@@ -738,24 +758,23 @@ function App(): React.JSX.Element {
                 </View>,
                 () => setSubPage('layer'),
               )}
-            {input && layers && showRow('oldGuides') && oldGuidesRow}
             {layerVerdict.message && (input || (page && isNote)) && <Text style={styles.found}>{layerVerdict.message}</Text>}
 
-          </ScrollView>
+          </ListWindow>
           {footer('Draw', canDraw, drawGuides)}
         </>
       ) : (
         <>
-          <ScrollView style={styles.scroll}>
+          <ListWindow>
             <Text style={styles.found}>
               {page ? `Page ${page.page + 1}: ${page.size.width} × ${page.size.height} px` : 'Reading the current page…'}
             </Text>
+            {fanShown.includes('oldGuides') && oldGuidesRow}
             {!noLayers && countRow}
             {!noLayers && colourRow}
             {!noLayers && horizonRow}
-            {fanShown.includes('oldGuides') && oldGuidesRow}
             {noLayers && <Text style={styles.found}>{layerVerdict.message}</Text>}
-          </ScrollView>
+          </ListWindow>
           {footer('Draw fan', !!page && !busy && !noLayers, draw)}
         </>
       )}
@@ -773,15 +792,17 @@ const styles = StyleSheet.create({
   barButton: {paddingHorizontal: 20, height: 72, justifyContent: 'center'},
   barIcon: {fontSize: 34, color: '#ffffff'},
   scroll: {flex: 1},
+  moreBelow: {position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 28, paddingVertical: 6, backgroundColor: '#ffffff'},
+  moreBelowText: {fontSize: 20, color: '#000000'},
   found: {fontSize: 20, color: '#000000', marginHorizontal: 28, marginTop: 16},
-  setting: {marginHorizontal: 28, paddingVertical: 22, borderBottomWidth: 2, borderBottomColor: '#000000', flexDirection: 'row', alignItems: 'flex-start'},
+  setting: {marginHorizontal: 28, paddingVertical: 16, borderBottomWidth: 2, borderBottomColor: '#000000', flexDirection: 'row', alignItems: 'flex-start'},
   settingText: {flex: 1, marginRight: 24, minHeight: 44, justifyContent: 'center'},
   settingControl: {alignSelf: 'center', width: CONTROL_WIDTH, alignItems: 'flex-end'},
   choiceGroup: {flexDirection: 'row', alignSelf: 'stretch', gap: 10},
   spread: {flexDirection: 'row', alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between'},
   settingName: {fontSize: 24, color: '#000000'},
   settingNameBold: {fontWeight: '600'},
-  settingDescription: {fontSize: 19, lineHeight: 26, color: '#000000', marginTop: 8},
+  settingDescription: {fontSize: 19, lineHeight: 26, color: '#000000', marginTop: 6},
   controls: {flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexShrink: 1, flexWrap: 'wrap', gap: 10},
   value: {fontSize: 22, color: '#000000'},
   chevron: {fontSize: 40, color: '#000000', marginTop: -6},
@@ -791,8 +812,6 @@ const styles = StyleSheet.create({
   swatchFrame: {padding: 4, borderWidth: 4, borderColor: '#ffffff'},
   swatchFrameOn: {borderColor: '#000000'},
   swatch: {width: 44, height: 44, borderWidth: 1, borderColor: '#000000'},
-  pictureImage: {width: 80, height: 60, marginBottom: 4, tintColor: '#000000'},
-  pictureImageOn: {tintColor: '#ffffff'},
   track: {width: 76, height: 40, borderRadius: 20, borderWidth: 3, borderColor: '#000000', justifyContent: 'center'},
   trackOn: {backgroundColor: '#000000'},
   knob: {width: 26, height: 26, borderRadius: 13},

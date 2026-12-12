@@ -67,10 +67,21 @@ Nothing here can be seen on the device until Edwin installs the build and opens 
 - Risk scan: no new dependency, setting file, path, long-running step or credential.
 
 ## Definition of Done
-- [ ] "Old guides" is the first row on both screens (tests for the row order).
-- [ ] Every row description, and the black-colour line, is at most 85 characters (a test over all rows); the README holds the facts the long texts stated.
-- [ ] The "Lines" row uses text buttons; no unused image, import or style is left.
-- [ ] The "More below" decision is tested: shown when the list is longer than the window and not at its end; hidden when it fits or is scrolled to the end.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [x] "Old guides" is the first row on both screens (tests for the row order).
+- [x] Every row description, and the black-colour line, is at most 85 characters (a test over all rows); the README holds the facts the long texts stated.
+- [x] The "Lines" row uses text buttons; no unused image, import or style is left.
+- [x] The "More below" decision is tested: shown when the list is longer than the window and not at its end; hidden when it fits or is scrolled to the end.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
 - [ ] A new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
 - [ ] [[FEAT-0004-Guides-Screen-Redesign]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] lists what Edwin should look at.
+
+## Outcome
+The code is done and tested; the build, the install and the close-out notes (the last two boxes) are still to do.
+
+- "Old guides" is the first row on the guides screen and on the fan screen, in `guidesRows`, `fanRows` and the JSX in `App.tsx`.
+- Every row has one line of at most 85 characters (`ROW_DESCRIPTION_MAX`). The drafts above are used as written, except "Old guides": "in this panel" became "in this area", because the fan screen has no panel and clears its whole layer. While black is chosen, the black-colour line replaces the "Line colour" line instead of being added to it.
+- The README bullets now hold the two facts only the old screen texts stated: the black-colour warning (under "Line colour") and "the edges of the panel around your marks" (under "Panel edges"). The "Old guides" bullet moved to the top of the list.
+- Row padding is 16 and the name-to-text gap 6. A row works out at about 94: 16 + 60 (name 28, gap 6, text 26) + 16 + the 2 px line. Nine rows take about 850 of the 1365.
+- "Lines" uses the same text buttons as "Horizon". The `Image` import, `LINES_PICTURES`, the `pictureImage` styles and the eight `assets/lines-*` files (PNG, @2x, @3x and SVG) are gone.
+- "▼ More below" shows over the bottom of the list, just above the footer, while `showsMoreBelow` says the list is longer than its window and not at its end (4 px tolerance). One `ListWindow` component draws every list, so the Layer and Panel edges sub-pages have the marker too.
+- `npm test`: 504 passed, 0 failed. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing.
