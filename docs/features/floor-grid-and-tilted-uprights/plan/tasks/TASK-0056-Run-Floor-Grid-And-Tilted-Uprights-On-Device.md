@@ -74,3 +74,7 @@ Edwin tries the new guides on his Supernote and says whether they look right. A 
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-12 (user:edwin)
 > Build 1.1.4: the first line across sits higher with two vanishing points (about half way from the panel edge to the horizon) than with one (about a third of the way). Should it start at the same height for both?
 > → Accept — option 1: Same height for both: Recommended. The first line sits about a third of the way to the horizon at 24 lines, set only by "Number of lines". Still true perspective: the size of one floor step is a free choice.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-12 (user:edwin)
+> Should "Floor grid" also show for the 4-point curved grid, spacing its arcs across below the horizon by equal floor steps as the fish-eye guides now do?
+> → Accept — option 1: Yes, add it: Recommended. Same rule as fish-eye, including a tilted pair of points. Where a panel reaches below the circle through the two points, the arcs there stay evenly spread, because the floor rule ends at the viewer's feet.
