@@ -6,7 +6,7 @@ status: backlog
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-12
+updated: "2026-12-12"
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\"", "Edwin, 2026-12-12, cockpit card 0ea4b8537e36 (verbatim in TASK-0052, Decision record)"]
 parent: "[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"
 effort: "S"
@@ -56,3 +56,12 @@ Edwin tries the new guides on his Supernote and says whether they look right. A 
 - **Edwin's report on 1.1.3 and his proposal, in his words (2026-12-12).** "I really don't understand that looks terrible, can you have a look? there are no lines near the horizon at all and the fan out lines are also not going close to the horizon. Is there any way we can keep the fan out lines the same for each of the options (we can discuss if the angle should get smaller closer to the horizon in general, which I think we should do and can we then have the horizontal lines independently of the fan out lines go from wide to smaller to the horizon? Can you draw a picture of this to ensure you have understood. Feel free to push back if this does not make sense."
 - **Edwin's report on 1.1.2, in his words (2026-12-12).** "That looks crazy, can we make the boxes significantly bigger closer to the viewer and I don't think we should start changing the distance for the boxes further away. Also, I think the fan-out is wrong it seems to be denser in some places then others?"
 - **Edwin's decisions, in his words (2026-12-12).** On the tile: "Do we need this at all, can we not just assume a default spacing? Also, in the guides how does the person specify the size?" On the box: "Probably but this is not really necessary, since the box is only there as a guide?" On the one-point tilt: "Why a third line, why not use the most horizontal line in the cross as the tilt?" On the lean: "On the level bar, you can see the degrees when drawing a line on the supernote, so use the exact drawn bar degrees always."
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-12 (user:edwin)
+> 3 questions
+> → Accept:
+> 1. Floor grid proposal (picture: /private/tmp/claude-502/s/821018871762/scratchpad/floor-grid-proposal.png, sections 1 and 2): how should the fan lines from a vanishing point be spread, for every option? → B. Closer toward the horizon: Looks more like a receding floor. Lines on walls get crowded near eye level and sparse higher up; real wall edges do the opposite. — This is to provide the extra guidance near the horizon ... but to be sure can you research to see what other products do and what the artist guidelines tell us?
+> 2. Same picture, section 3: how should the lines across the view be spaced? → Equal steps on the floor: Recommended. True perspective: each line is one step farther away. The lines run out about a quarter of the floor height below the horizon; the fan goes on.
+> 3. Same picture, section 2: with two vanishing points, should "Floor grid" add the lines across too? → Yes, add them: Recommended. They are not tile edges there; they mark equal distance, so figures standing on one line are the same size.
