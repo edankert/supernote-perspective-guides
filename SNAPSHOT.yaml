@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0059"
+  task: "TASK-0056"
   issue: ""
   release: ""
 
@@ -132,7 +132,7 @@ items:
   tasks:
     TASK-0059:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0059-Lines-Across-Over-One-Fan-Denser-Near-The-Horizon.md
-      status: doing
+      status: done
       parent: FEAT-0007
     TASK-0057:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0057-Floor-Grid-Lines-Reach-The-Horizon.md
@@ -469,7 +469,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 59
-    tasks_done: 33
+    tasks_done: 34
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

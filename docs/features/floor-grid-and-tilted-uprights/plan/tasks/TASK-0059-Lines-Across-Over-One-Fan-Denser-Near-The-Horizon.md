@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0059
 title: "Floor grid as lines across, over one fan that has more lines near the horizon"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -78,8 +78,8 @@ The 1.5 factor and the power 2.2 are the values of the picture Edwin saw. Each i
 - [x] `fanFamily`, `replaces` and `withinLimit` are gone, and no test refers to them.
 - [x] The row text and the README are updated.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
-- [ ] A rendering of one point and of two points from the built code matches the second picture; then build with `npm run build:plugin`, install with `npm run install:device`, and tell Edwin the version.
-- [ ] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] (line counts) and the change note say what the build now does.
+- [x] A rendering of one point and of two points from the built code matches the second picture; then build with `npm run build:plugin`, install with `npm run install:device`, and tell Edwin the version. Evidence: a rendering from the built code (one point, two points outside and inside a panel, a tilted one-point panel, three points) matched the picture Edwin approved. Build 1.1.4 (versionCode 63) was made with `npm run build:plugin` and installed with `npm run install:device`; the md5 on the device (`8a7276e0…`) matches the build.
+- [x] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] (line counts) and the change note say what the build now does.
 
 ## Research Edwin asked for (2026-12-12)
 He asked what other products and artists' guidelines do before settling the fan spacing.
@@ -91,7 +91,10 @@ He asked what other products and artists' guidelines do before settling the fan 
 - Adobe (Illustrator, Fresco), Affinity and Lazy Nezumi pages could not be read (refused or empty).
 
 ## Outcome
-The code and tests are done; the device build, the install and the notes in the last two boxes are still to do.
+The code, the tests, build 1.1.4 and the notes are done. Edwin has not tried 1.1.4 on the device yet; that is [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]. The linked test is [[TST-0001-Geometry-Unit-Tests]], as for TASK-0057 and TASK-0058.
+
+- Build 1.1.4 (versionCode 63) is installed in `MyStyle`; the md5 on the device is `8a7276e0ecc5c0d1a6cf44632a8febca`, the same as the build.
+- Lines on a full 1920 x 2560 page, counted and not timed (grid off, then on): one point in the middle, 24 lines 57 and 77, 96 lines 221 and 257; two points on the page, 24 lines 89 and 102, 96 lines 345 and 363; two points off the page, 24 lines 85 and 99, 96 lines 335 and 363. The numbers are in [[RISK-0002-Line-Insert-Speed]].
 
 - Every level point's fan now comes from `fanTowardHorizon` in `src/perspective.ts`. That covers straight guides in `src/guides.ts` and the toolbar fan in `App.tsx`, which had its own `onePointFan` call. A vertical point keeps `fanOverRect`.
 - `src/grid.ts` now only builds lines across (`floorGridAcross`, `floorGrid`, `acrossStep`, `ACROSS_MIN_GAP_PX = 8`). `fanFamily`, `withinLimit`, `nearestToAnchor`, `reachOnMeasuringLine`, `bunched`, `MIN_GRID_GAP_PX` and `MAX_GRID_LINES` are gone. `floorGridFor` in `src/guides.ts` returns only lines, and the fans are no longer filtered.
