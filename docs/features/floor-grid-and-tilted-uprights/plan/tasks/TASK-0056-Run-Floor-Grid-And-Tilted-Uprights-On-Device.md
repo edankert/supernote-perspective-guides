@@ -78,3 +78,9 @@ Edwin tries the new guides on his Supernote and says whether they look right. A 
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-12 (user:edwin)
 > Should "Floor grid" also show for the 4-point curved grid, spacing its arcs across below the horizon by equal floor steps as the fish-eye guides now do?
 > → Accept — option 1: Yes, add it: Recommended. Same rule as fish-eye, including a tilted pair of points. Where a panel reaches below the circle through the two points, the arcs there stay evenly spread, because the floor rule ends at the viewer's feet.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-12 (user:edwin)
+> 2 questions
+> → Accept:
+> 1. How should the plugin let you keep the old guides in a panel when you draw a second set there? → New row "Old guides": Recommended. A row with Replace (as today, the start value) and Keep. With Keep the new guides are added on the same layer and nothing is removed. A later draw with Replace removes every set in that panel at once.
+> 2. If the row is added, should "Keep" stay chosen for the next draw? → Stay while the plugin runs: Recommended. Same as "Floor grid": handy when stacking several sets. The line after a draw says "Kept the old guides", so a forgotten Keep shows. Drawing the same marks twice with Keep doubles the lines.
