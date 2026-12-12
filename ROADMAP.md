@@ -10,13 +10,16 @@ tags: [roadmap]
 
 # Roadmap
 
-## Now
-- Draw a floor grid in perspective, and upright lines that lean with a tilted horizon ([[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]).
-- Publish the plugin for other Supernote owners: the first public release, 1.0.0 on GitHub ([[FEAT-0005-First-Public-Release]]).
-- Run the one-point prototype on a Supernote and record how lines are stored, how fast they insert, and how undo behaves ([[FEAT-0001-One-Point-Prototype]]).
+## Released
+- **1.0.0, 2026-12-10** ([[REL-0001-v1.0.0]]). The first public release, on GitHub. Guides from marks the user draws and lassoes: straight guides for one, two or three vanishing points, curved guides for fish-eye and four-point views, the guides screen, and guides on their own layer.
+- **1.1.0, 2026-12-11** ([[REL-0002-v1.1.0]]). Guides fill the panel as the page looks: a line drawn across a template box splits it, and white pen over a template line merges two boxes ([[FEAT-0006-Panels-Drawn-On-The-Page]]). The guides screen got its present layout.
 
-## Next
-- Let the user place vanishing points and draw 1-, 2- and 3-point perspective ([[FEAT-0002-Two-And-Three-Point]]).
+## Now
+- A floor grid in perspective, and upright lines that lean with a tilted horizon ([[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]). It is built, as build 1.1.14, and waits for a run on the Supernote with Edwin ([[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]).- The listing in InkHub, the plugin directory on the Supernote. Edwin, 2026-12-10: "the intention is for it to be available using the supernote plugin directory in inkhub." The form is filled in; sending it is Edwin's step ([[TASK-0036-Publish-On-GitHub]]).
+- Checks on the Supernote that are still open for parts already released: guides from marks ([[FEAT-0002-Two-And-Three-Point]]), curved guides ([[FEAT-0003-Curved-Guides]]) and the guides screen ([[FEAT-0004-Guides-Screen-Redesign]]).
+
+## Set aside
+- Saving the page as a custom template ([[TASK-0042-Probe-Saving-The-Page-As-A-Template]]). Edwin, 2026-12-11: "Let's park the template saving for now, this works satisfactory."
 
 ## Later: working inside a scene that is already set up
 Edwin, 2026-12-12: these need something already drawn, or a known place for things, beyond setting up the first perspective, so they belong to a different phase. None is filed yet.

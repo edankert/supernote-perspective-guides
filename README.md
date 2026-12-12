@@ -108,6 +108,14 @@ Where things are:
 
 `sn-plugin-lib` is pinned to 0.2.5. Versions 0.1.65 and earlier use digitiser (EMR) coordinates instead of page pixels, and this code assumes pixels. The plugin asks the device for file read and write permission, to read the page and the lasso selection and to add the guides; it has no internet access (see `SECURITY.md`).
 
+## Versions
+
+Each release is listed on the [releases page](https://github.com/edankert/supernote-perspective-guides/releases) with what changed in it. `ROADMAP.md` says what is being worked on and what may come later.
+
+## Problems and ideas
+
+Report a problem or suggest something on the [issues page](https://github.com/edankert/supernote-perspective-guides/issues). It helps to say which version of the plugin you have and what you lassoed.
+
 ## Licence
 
 MIT. See `LICENSE`. Copyright (c) 2026 Edwin Dankert.

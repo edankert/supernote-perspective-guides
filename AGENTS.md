@@ -24,7 +24,10 @@ Every documentation type is considered on a behaviour or path change; the list i
 - If note files and `SNAPSHOT.yaml` disagree, the notes are authored and the snapshot is derived: run the sync script and report what it changed.
 
 ## Primary Work Entrypoints
-- Replace with project-specific commands after initialization.
+- Unit tests: `npm test`.
+- Build the plugin package: `npm run build:plugin`. It raises the version first; never run `./buildPlugin.sh` alone.
+- Copy the package to a Supernote connected by USB: `npm run install:device`.
+- What the code does and where: `docs/ARCHITECTURE.md`. What the plugin does for its user: `README.md`.
 - Optional docs cockpit: `bash tools/cockpit/run.sh docs --bind 127.0.0.1 --port 8765`.
 
 ## Edit Boundaries

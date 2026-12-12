@@ -28,7 +28,7 @@ const rect = (l: number, t: number, r: number, b: number): MarkShape => ({
   ],
 });
 
-// The line Edwin drew with the shape tool, TST-0002 Evidence.
+// The straight line Edwin drew on the Supernote, TST-0002 Evidence.
 const handDrawn: MarkShape = {
   ellipseMajorAxisRadius: 0,
   ellipseMinorAxisRadius: 0,

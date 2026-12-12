@@ -4,6 +4,23 @@
   "description": "Supernote plugin that draws straight and curved perspective guide lines from vanishing points you mark",
   "license": "MIT",
   "author": "Edwin Dankert",
+  "homepage": "https://github.com/edankert/supernote-perspective-guides#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/edankert/supernote-perspective-guides.git"
+  },
+  "bugs": {
+    "url": "https://github.com/edankert/supernote-perspective-guides/issues"
+  },
+  "keywords": [
+    "supernote",
+    "supernote-plugin",
+    "perspective",
+    "vanishing-point",
+    "drawing",
+    "comics",
+    "react-native"
+  ],
   "private": true,
   "scripts": {
     "android": "react-native run-android",

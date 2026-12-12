@@ -4,13 +4,27 @@ id: INDEX
 status: active
 owner: team:docs
 created: 2026-01-26
-updated: 2026-05-08
+updated: 2026-12-12
 tags: [index]
 ---
 
 # Index
 
 Primary entrypoints for this documentation system.
+
+## This project
+- User guide, with pictures: `../README.md`
+- What is released, what is being worked on, and what may come later: `../ROADMAP.md`
+- How the code is put together: `ARCHITECTURE.md`
+- The words the notes and the code use: `GLOSSARY.md`
+- Permissions the plugin asks for: `../SECURITY.md`
+- Features, each with its plan, tasks and tests: `features/`
+- Releases: `releases/` ([[REL-0001-v1.0.0]], [[REL-0002-v1.1.0]])
+- Checks run on a Supernote: `tests/acceptance/`
+- Risks: `risks/`. Change notes: `changes/`. Open issues: `issues/`
+- Pictures used by the README: `images/`
+
+## The documentation system
 
 - Agent startup contract: `../AGENTS.md`
 - LLM brief: `../LLM_BRIEF.md`

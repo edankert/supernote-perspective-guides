@@ -3,7 +3,7 @@
  * Pure maths and types; nothing here imports sn-plugin-lib, so it can be unit-tested.
  * Coordinates are page pixels: origin top-left, x to the right, y down.
  *
- * The Supernote's shape tool draws only straight lines, so every mark is made of lines. Rules, in order:
+ * The only shapes a Supernote user draws are straight lines (its "Smart Straight Line"), so every mark is made of lines. Rules, in order:
  * 1. Lines the plugin drew (pen width 100 or 200, colour 0, 157 or 201) are ignored, so a frame with guides can be lassoed again.
  * 2. A face is four lines joined end to end in a loop (ends within FRAME_CORNER_GAP). A level rectangle sharing no line with
  *    another face is a panel (its bounding box). Every other face is part of a box: the opposite sides of a face share a direction,

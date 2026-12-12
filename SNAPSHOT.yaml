@@ -6,7 +6,7 @@ template:
 
 project:
   name: "supernote-perspective-guides"
-  summary: "Supernote plugin (React Native, sn-plugin-lib) that draws 1-, 2- and 3-point perspective guide lines on the open page. Currently a one-point prototype."
+  summary: "Supernote plugin (React Native, sn-plugin-lib) that draws perspective guide lines on the open page from vanishing points the user marks and lassoes: straight guides for one, two or three points, curved guides for fish-eye and four-point views, and a floor grid. Public on GitHub since 1.0.0; 1.1.0 is the latest release."
   repo_root: "."
 
 # Optional team model for multi-user/multi-agent projects. Descriptive only:
