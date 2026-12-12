@@ -225,8 +225,8 @@ describe('guidesScreenState', () => {
   it('curved with no points: message, no Draw', () => {
     expect(guidesScreenState([], rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: false, message: CURVED_NEEDS_MESSAGE});
   });
-  it('curved with one point: fish-eye, Spokes shown', () => {
-    expect(guidesScreenState([level(700)], rect, 'curved')).toEqual({showSpokes: true, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null});
+  it('curved with one point: fish-eye, Spokes and Floor grid shown', () => {
+    expect(guidesScreenState([level(700)], rect, 'curved')).toEqual({showSpokes: true, showTwoPoints: false, showVerticals: false, showGrid: true, canDraw: true, message: null});
   });
   it('curved with two level points not from a box: Two points shown, no Spokes', () => {
     expect(guidesScreenState([level(200), level(1200)], rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: true, showVerticals: false, showGrid: false, canDraw: true, message: null});
@@ -637,9 +637,18 @@ describe('the "Floor grid" row', () => {
       expect(after(keys)).toBe(true);
     }
   });
-  it('is hidden for curved lines, a single vertical point, three level points, two vertical points and no points', () => {
-    expect(rows([level(700)], 'curved')).not.toContain('grid');
+  it('shows for curved lines from one point (fish-eye), after "Spokes" (TASK-0061)', () => {
+    const keys = rows([level(700)], 'curved');
+    expect(keys).toContain('grid');
+    expect(keys.indexOf('grid')).toBe(keys.indexOf('spokes') + 1);
+  });
+  it('is hidden for the other curved guides: two level points (2-point or 4-point, crosses or a box) and three points of a box', () => {
     expect(rows([level(200), level(1200)], 'curved')).not.toContain('grid');
+    expect(guidesRows(guidesScreenState([level(200), level(1200)], rect, 'curved', true), {hasPanels: false, isNote: true})).not.toContain('grid');
+    expect(rows([{x: -3000, y: 1500}, {x: 4000, y: 1700}, {x: 700, y: -2500}], 'curved')).not.toContain('grid');
+    expect(rows([], 'curved')).not.toContain('grid');
+  });
+  it('is hidden for a single vertical point, three level points, two vertical points and no points', () => {
     expect(rows([vertical])).not.toContain('grid');
     expect(rows([level(200), level(700), level(1200)])).not.toContain('grid');
     expect(rows([level(700), vertical, {x: 700, y: 6000}])).not.toContain('grid');
@@ -647,7 +656,7 @@ describe('the "Floor grid" row', () => {
   });
   it('has a description in plain words', () => {
     expect(ROW_DESCRIPTIONS.grid).toBe(
-      'Adds lines across the floor below the horizon. They get closer together toward the horizon, the way equal steps on a floor do, so figures standing on one line are the same size. A higher number of lines puts them closer together.',
+      'Adds lines across the floor below the horizon. They get closer together toward the horizon, the way equal steps on a floor do, so figures standing on one line are the same size. A higher number of lines puts them closer together. With curved guides the lines across are arcs.',
     );
     expect(rowDescription('grid')).toBe(ROW_DESCRIPTIONS.grid);
   });

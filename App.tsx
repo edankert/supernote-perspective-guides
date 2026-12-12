@@ -351,7 +351,7 @@ function App(): React.JSX.Element {
 
   /** "Lines: Curved": fish-eye for one point, four-point for two level points; each curve is one element. */
   const drawCurved = useCallback(async (p: PageInfo, points: Point[], panels: Rect[], circle: {centre: Point; radius: number} | null, box: boolean) => {
-    const opts = {spokes, circle, box, twoPoints};
+    const opts = {spokes, circle, box, twoPoints, floorGrid: grid};
     const curves: CurvedLines = {horizons: [], others: []};
     let removeIn: Rect[] = panels.length > 0 ? panels : [pageRect(p.size)];
     let found: Awaited<ReturnType<typeof prepareTemplateRegion>> | null = null;
@@ -398,7 +398,7 @@ function App(): React.JSX.Element {
       {widths: painted.map(c => c.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed},
     );
     await finishDraw(drawn);
-  }, [count, spokes, twoPoints, shade, horizon, lasso, stopAt, layerChoice]);
+  }, [count, spokes, twoPoints, grid, shade, horizon, lasso, stopAt, layerChoice]);
 
   const drawGuides = useCallback(async () => {
     const input = marks ? guidesInput(marks, linesChoice) : null;

@@ -373,7 +373,7 @@ export type GuidesScreenState = {showSpokes: boolean; showTwoPoints: boolean; sh
  * The screen's state. `rect` is the panel (or the page) the guides will fill; it tells a level point from a vertical one.
  * "Two points" shows for Curved with exactly two level points, from crosses or from a box (Edwin, 2026-12-10); "Both ends" is
  * the four-point grid. "Floor grid" shows for Straight with one or two level points plus at most one vertical point
- * (`floorGridApplies`).
+ * (`floorGridApplies`), and for Curved with one point (fish-eye, TASK-0061).
  */
 export function guidesScreenState(points: Point[], rect: Rect, lines: LinesChoice, fromBox: boolean = false): GuidesScreenState {
   if (lines === 'straight') {
@@ -386,7 +386,7 @@ export function guidesScreenState(points: Point[], rect: Rect, lines: LinesChoic
   const fishEye = points.length === 1;
   const twoLevel = points.length === 2 && points.every(q => !isVerticalPoint(rect, q));
   const ok = fishEye || (twoLevel && (!fromBox || fitView(points, rect) !== null));
-  return {showSpokes: fishEye, showTwoPoints: twoLevel, showVerticals: false, showGrid: false, canDraw: ok, message: ok ? null : CURVED_NEEDS_MESSAGE};
+  return {showSpokes: fishEye, showTwoPoints: twoLevel, showVerticals: false, showGrid: fishEye, canDraw: ok, message: ok ? null : CURVED_NEEDS_MESSAGE};
 }
 
 
@@ -411,7 +411,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
     '2-point: the curves meet at your two vanishing points, as the two sides of a box do. 4-point: the two points are read as the far left and right of the view, and two more are added above and below the middle, so arcs run through all four.',
   verticals:
     'Adds straight upright lines, evenly spaced, for walls and posts. When the horizon tilts, they lean with it. With three vanishing points the third point has its own lines, so none are added.',
-  grid: 'Adds lines across the floor below the horizon. They get closer together toward the horizon, the way equal steps on a floor do, so figures standing on one line are the same size. A higher number of lines puts them closer together.',
+  grid: 'Adds lines across the floor below the horizon. They get closer together toward the horizon, the way equal steps on a floor do, so figures standing on one line are the same size. A higher number of lines puts them closer together. With curved guides the lines across are arcs.',
   stopAt:
     "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
   layer:

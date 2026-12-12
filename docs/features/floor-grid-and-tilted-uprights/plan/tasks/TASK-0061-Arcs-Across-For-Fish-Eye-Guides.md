@@ -47,8 +47,21 @@ He saw this as section 4 of the picture `/private/tmp/claude-502/s/821018871762/
 - The 4-point grid, and curved guides from a box or from two directions. The 4-point grid has the same kind of arcs and could take the same rule; Edwin asked for fish-eye.
 
 ## Definition of Done
-- [ ] The row shows for Curved with one point and not for the other curved guides (`plan.test.ts`).
-- [ ] With the flag on: no evenly spread arc across below the horizon is left; arc `j` crosses the upright line at the stated `d_j`; arc 0 touches the panel's bottom edge below the centre; the gaps only shrink; the 8 px stop; the 75-degree limit with a tall panel and with a small drawn circle; the mirrored case. With the flag off the output is identical to today's.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [x] The row shows for Curved with one point and not for the other curved guides (`plan.test.ts`).
+- [x] With the flag on: no evenly spread arc across below the horizon is left; arc `j` crosses the upright line at the stated `d_j`; arc 0 touches the panel's bottom edge below the centre; the gaps only shrink; the 8 px stop; the 75-degree limit with a tall panel and with a small drawn circle; the mirrored case. With the flag off the output is identical to today's.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
 - [ ] A rendering is compared with section 4 of the picture; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
 - [ ] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] and the change note say what the build now does.
+
+## Outcome
+The "Floor grid" row now shows for fish-eye guides (Curved, one point) and for no other curved guides. Turned on, the arcs across below the horizon are spaced by equal steps on the floor. In the panel {left 140, top 80, right 1580, bottom 900} with the point at (1040, 380) and 24 lines, 12 arcs replace the 6 evenly spread ones: the first crosses the upright line through the centre 520 px below it, on the panel's bottom edge, then 395.5, 315.0 and 260.1 px, and the last is 105.6 px below. The guides go from 44 curves to 49.
+
+- `src/guides.ts`: `fishEyeAcross` works out the d_j values; `fishEyeGuides` takes the flag as its sixth argument; `curvedGuides` passes `options.floorGrid` to fish-eye only. `FISH_EYE_NEAREST_DEG = 75` is exported.
+- `src/plan.ts`: `showGrid` is on for Curved with one point; the row text has the extra sentence.
+- `App.tsx`: `drawCurved` passes the "Floor grid" choice and lists `grid` among its dependencies.
+- `README.md`: the "Floor grid" bullet says the row also shows for fish-eye guides.
+- Tests: `__tests__/guides.test.ts` ("fish-eye guides with the floor grid") and `__tests__/plan.test.ts`. The flag-off output is compared with `__tests__/fixtures/fish-eye-before-floor-grid.json`, saved from the code before this change.
+
+`npm test`: 474 passed, 0 failed. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing.
+
+Not done here: the rendering compared with the picture, the build and install, and the notes in the last box.

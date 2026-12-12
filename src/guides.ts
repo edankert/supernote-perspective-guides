@@ -4,7 +4,7 @@
  */
 
 import {GUIDE_WIDTH} from './marks';
-import {floorGrid} from './grid';
+import {ACROSS_MIN_GAP_PX, acrossStep, floorGrid} from './grid';
 import {clipToPage, fanOverRect, fanTowardHorizon} from './perspective';
 import type {Point, Rect, Segment} from './perspective';
 import {MIN_PIECE_PX, polylineLength} from './pixels';
@@ -429,15 +429,74 @@ function clipAll(lines: CurvedLines, rect: Rect | undefined): CurvedLines {
 }
 
 /**
+ * The angle below the horizon, in degrees, of the nearest floor line the fish-eye floor grid draws (TASK-0061). Arc 0 of
+ * the grid sits where the panel's bottom edge crosses the upright line through the centre, but never lower than this: a
+ * tall panel, or a drawn circle smaller than the panel, would otherwise put the first floor line under the viewer's feet.
+ */
+export const FISH_EYE_NEAREST_DEG = 75;
+
+/** Safety limit on how many fish-eye arcs across one floor grid may try. */
+const MAX_FISH_EYE_ARCS = 4000;
+
+/**
+ * Where the arcs across of a fish-eye floor grid cross the upright line through the centre, before rounding, so tests
+ * can check the geometry exactly.
+ * - `alpha0`: the angle below the horizon (radians) at which the viewer sees floor line 0.
+ * - `step`: r (`acrossStep`), so tan(alpha_j) = tan(alpha0) / (1 + j * r).
+ * - `ceiling`: true when the panel lies wholly above the centre, and the arcs go above the horizon instead.
+ * - `ds`: d_j = radius * tan(alpha_j / 2), each arc's distance from the centre, nearest the viewer first.
+ */
+export type FishEyeAcross = {alpha0: number; step: number; ceiling: boolean; ds: number[]};
+
+/**
+ * The arcs across of a fish-eye floor grid (TASK-0061). The picture is read as a stereographic fish-eye whose circle is
+ * 90 degrees from the centre: a floor line seen at angle alpha below the horizon is the arc through the circle's far left
+ * and right points that crosses the upright line through the centre at radius * tan(alpha / 2). Lines at tan(alpha_j) =
+ * tan(alpha0) / (1 + j * r) are equal steps on the floor. Arc 0 touches the panel's bottom edge below the centre (at most
+ * FISH_EYE_NEAREST_DEG; without `rect`, exactly that); the walk stops at the first arc closer than ACROSS_MIN_GAP_PX to
+ * the one before. A panel wholly above the centre gets the same arcs above the horizon, measured from its top edge.
+ * Null when there is nothing to draw (a zero radius or count, or a panel of no height at the centre).
+ */
+export function fishEyeAcross(centre: Point, radius: number, count: number, rect?: Rect): FishEyeAcross | null {
+  if (!(radius >= 1) || !(count >= 1)) {
+    return null;
+  }
+  const limit = (FISH_EYE_NEAREST_DEG * Math.PI) / 180;
+  let ceiling = false;
+  let alpha0 = limit;
+  if (rect) {
+    ceiling = rect.bottom <= centre.y;
+    const d0 = ceiling ? centre.y - rect.top : rect.bottom - centre.y;
+    if (!(d0 > 0)) {
+      return null;
+    }
+    alpha0 = Math.min(2 * Math.atan(d0 / radius), limit);
+  }
+  const step = acrossStep(count);
+  const tan0 = Math.tan(alpha0);
+  const ds: number[] = [];
+  for (let j = 0; j < MAX_FISH_EYE_ARCS; j++) {
+    const d = radius * Math.tan(Math.atan(tan0 / (1 + j * step)) / 2);
+    if (j > 0 && ds[j - 1] - d < ACROSS_MIN_GAP_PX) {
+      break; // this arc, and every later one, crowds the one before
+    }
+    ds.push(d);
+  }
+  return {alpha0, step, ceiling, ds};
+}
+
+/**
  * Fish-eye guides around `centre`, inside the circle of `radius`: `count` spokes, one family of arcs through the circle's
  * left and right points, and one through its top and bottom points. The member of each family through the centre is
  * straight; the level one is the horizon. Spokes along the axes would repeat those two lines, so they are left out.
  * With "bent" spokes each spoke leaves the centre at its own angle and turns gradually toward the nearer 45 degree
  * diagonal, by BEND_MAX_TURN times |sin(4 x angle)| times (distance / radius) squared: straight along the axes and at 45
  * degrees, and evenly spread at the centre (an arc through the centre would leave it at the wrong angle and bunch the
- * spokes, seen in a rendering on 2026-12-10). With `rect`, the curves are cut to it.
+ * spokes, seen in a rendering on 2026-12-10). With `rect`, the curves are cut to it. With `withGrid` ("Floor grid"), the evenly spread
+ * arcs across below the horizon give way to arcs spaced by equal steps on the floor (`fishEyeAcross`); above the horizon
+ * instead when the panel is wholly above the centre. Without it the guides are as they were before TASK-0061.
  */
-export function fishEyeGuides(centre: Point, radius: number, count: number, spokes: SpokeStyle, rect?: Rect): CurvedLines {
+export function fishEyeGuides(centre: Point, radius: number, count: number, spokes: SpokeStyle, rect?: Rect, withGrid: boolean = false): CurvedLines {
   if (radius < 1 || count < 1) {
     return {horizons: [], others: []};
   }
@@ -448,11 +507,21 @@ export function fishEyeGuides(centre: Point, radius: number, count: number, spok
   const bottom = {x, y: y + radius};
   const horizons: Curve[] = [];
   const others: Curve[] = [];
+  const across = withGrid ? fishEyeAcross(centre, radius, count, rect) : null;
   const h = (arcsPerFamily(count) - 1) / 2;
   for (let j = -h; j <= h; j++) {
     const m = (radius * j) / (h + 1);
-    (j === 0 ? horizons : others).push(arcThrough(left, {x, y: y + m}, right));
+    // With the floor grid, the evenly spread arcs across on the floor side (below, or above for a ceiling) are replaced.
+    const replaced = across !== null && (across.ceiling ? j < 0 : j > 0);
+    if (!replaced) {
+      (j === 0 ? horizons : others).push(arcThrough(left, {x, y: y + m}, right));
+    }
     others.push(arcThrough(top, {x: x + m, y}, bottom));
+  }
+  if (across) {
+    for (const d of across.ds) {
+      others.push(arcThrough(left, {x, y: across.ceiling ? y - d : y + d}, right));
+    }
   }
   for (let k = 0; k < count; k++) {
     const theta = (2 * Math.PI * k) / count;
@@ -840,14 +909,14 @@ export type TwoPointsChoice = 'directions' | 'ends';
  * The curved guides the marks give inside `rect`: fish-eye for one point (the circle defaults to reach the rectangle's
  * corner farthest from the point, so the guides fill it; `circle` replaces both), curves that meet at the points for any three points (`boxGuides`),
  * and for two level points either those same two-direction curves (the default) or, with `twoPoints: 'ends'`, the
- * four-point grid, whether the points came from crosses or from a box. Null for any other marks, or when three points
- * cannot be a square box's corners.
+ * four-point grid, whether the points came from crosses or from a box. `floorGrid` applies to the fish-eye guides only
+ * (TASK-0061). Null for any other marks, or when three points cannot be a square box's corners.
  */
 export function curvedGuides(
   points: Point[],
   rect: Rect,
   count: number,
-  options: {spokes?: SpokeStyle; circle?: {centre: Point; radius: number} | null; box?: boolean; twoPoints?: TwoPointsChoice} = {},
+  options: {spokes?: SpokeStyle; circle?: {centre: Point; radius: number} | null; box?: boolean; twoPoints?: TwoPointsChoice; floorGrid?: boolean} = {},
 ): CurvedLines | null {
   if (points.length === 3) {
     return boxGuides(points, rect, count);
@@ -860,7 +929,7 @@ export function curvedGuides(
       Math.max(
         ...[rect.left, rect.right].flatMap(x => [rect.top, rect.bottom].map(y => Math.hypot(x - centre.x, y - centre.y))),
       );
-    return fishEyeGuides(centre, radius, count, options.spokes ?? 'straight', rect);
+    return fishEyeGuides(centre, radius, count, options.spokes ?? 'straight', rect, options.floorGrid ?? false);
   }
   if (points.length === 2 && points.every(pt => !isVerticalPoint(rect, pt))) {
     if (options.twoPoints !== 'ends') {
