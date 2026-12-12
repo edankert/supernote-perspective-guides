@@ -35,7 +35,7 @@ Shows three things on the device. Upright lines stay at right angles to a tilted
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
 ## Setup
-The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.5 or later) is installed (`npm run install:device`). Note pages with the 4-horizontal-panels comic template; each step uses a fresh, empty panel unless it says "again". Marks are drawn with the Smart Straight Line feature, which shows each line's angle in degrees while it is drawn. "Lines" is "Straight" and "Number of lines" is 24 unless a step says otherwise.
+The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.6 or later) is installed (`npm run install:device`). Note pages with the 4-horizontal-panels comic template; each step uses a fresh, empty panel unless it says "again". Marks are drawn with the Smart Straight Line feature, which shows each line's angle in degrees while it is drawn. "Lines" is "Straight" and "Number of lines" is 24 unless a step says otherwise.
 
 ## Steps
 1. **Two points at different heights.** Draw two Xs, the right one clearly higher than the left. Lasso them, tap "Draw guides", leave "Vertical lines: On", and tap "Draw".
@@ -53,6 +53,7 @@ The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.5 or later) is
 13. **Grid under a tilted cross.** Draw one "+" leaning about 15 degrees, above the panel's middle. Lasso it, turn "Floor grid" on, and draw.
 14. **Horizon below the panel.** Draw a panel frame (four straight lines), and two Xs at the same height below its bottom edge. Lasso the frame and the Xs, turn "Floor grid" on and draw.
 15. **Grid off again.** Draw again in the panel of step 9 with "Floor grid" off.
+16. **Fish-eye guides with "Floor grid" on.** Draw one X above the panel's middle. Lasso it, open "Draw guides", switch to "Lines: Curved", and look for the "Floor grid" row. Turn it on and draw; then draw again in the same panel with it off.
 
 ## Expect
 - Step 1: the dark grey horizon runs through both Xs and tilts; every upright line is at right angles to it, and the upright lines cover the panel.
@@ -70,6 +71,7 @@ The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.5 or later) is
 - Step 13: the lines across follow the tilted horizon: they are parallel to it. The fan is the same as with the row off.
 - Step 14: the lines across are drawn above the horizon, on the ceiling side.
 - Step 15: the lines across are gone; the fans and horizon are the same as in step 9.
+- Step 16: with "Lines: Curved" and one cross, the "Floor grid" row shows. With it on, the arcs across below the horizon are wide apart near the viewer and close up toward the horizon, and the first one touches the panel's bottom edge below the centre. With it off, the guides are as before: arcs across spread evenly. The row does not show for curved guides from a box or from two crosses.
 - Every straight guide, with the grid on or off: the lines from a point on the horizon are closer together near the horizon, and there are about one and a half times "Number of lines" of them.
 - At 24 lines, a draw with the grid takes no more than about 3 s longer than the same draw without it. Record the times from steps 9 and 10 in Evidence for [[RISK-0002-Line-Insert-Speed]].
 

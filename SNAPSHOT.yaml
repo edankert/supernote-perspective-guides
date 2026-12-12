@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0061"
+  task: "TASK-0056"
   issue: ""
   release: ""
 
@@ -132,7 +132,7 @@ items:
   tasks:
     TASK-0061:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0061-Arcs-Across-For-Fish-Eye-Guides.md
-      status: doing
+      status: done
       parent: FEAT-0007
     TASK-0060:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0060-Lines-Across-Start-At-The-Same-Height-For-One-And-Two-Points.md
@@ -473,7 +473,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 61
-    tasks_done: 35
+    tasks_done: 36
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

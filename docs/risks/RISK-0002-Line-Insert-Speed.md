@@ -38,7 +38,9 @@ The SDK has no batch insert for shapes, so each guide line is its own `insertGeo
   | Two points on the page | 89, 106 | 345, 375 |
   | Two points off the page | 85, 102 | 335, 365 |
 
-  The grid now adds 17 lines at 24 lines (about 1.1 s) and 30 at 96 lines (about 1.9 s), both inside the 3 s target. The build 1.1.4 figures that follow are kept for the denser fan.
+  Since [[TASK-0061-Arcs-Across-For-Fish-Eye-Guides]] (build 1.1.6) the "Floor grid" row also shows for fish-eye guides (Lines: Curved, one point), where the arcs across below the horizon are spaced by equal floor steps. Each curve is one element. Counted, not timed (row off, then on): a comic panel 1440 x 820 at 24 lines, 44 and 49 curves; the same panel with bent spokes at 48 lines, 91 and 92; a full 1920 x 2560 page at 24 lines, 44 and 67. The tall page adds 23 curves, about 1.5 s at 63 ms each, inside the 3 s target.
+
+  The straight grid now adds 17 lines at 24 lines (about 1.1 s) and 30 at 96 lines (about 1.9 s), both inside the 3 s target. The build 1.1.4 figures that follow are kept for the denser fan.
   At about 63 ms a line, the denser fan adds roughly 0.6 s per vanishing point at 24 lines with the grid off, compared with build 1.1.3. The grid itself adds 13 to 20 lines at 24 lines (about 0.8 to 1.3 s), inside the 3 s target, and 18 to 36 at 96 lines (about 1.1 to 2.3 s). `ACROSS_MIN_GAP_PX` (8 px) and the factor 1.5 are first guesses, and Edwin tunes them on the device; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] records the real draw time at 24 and 96 lines.
 - 3-point perspective at 48 lines per point is about 144 lines, roughly 50 seconds at the measured speed. If batch insert does not help, offer fewer lines per point.
 
