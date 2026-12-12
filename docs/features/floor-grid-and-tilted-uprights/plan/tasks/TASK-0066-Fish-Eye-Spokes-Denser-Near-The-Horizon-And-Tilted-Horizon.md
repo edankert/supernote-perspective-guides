@@ -50,10 +50,21 @@ At 24 lines the spokes go from 20 to about 36, so a fish-eye draw has about 16 m
 - Risk scan: no new dependency, setting file, path or credential. The draw gets about a second longer.
 
 ## Definition of Done
-- [ ] One function gives the fan's directions; `fanTowardHorizon` uses it and its tests pass unchanged.
-- [ ] Fish-eye spokes follow those directions (tests: the number of spokes at 24 lines, closer together near the horizon than near the upright, none within 1.2 degrees of the horizon, mirror images left and right for a centred point).
-- [ ] With a tilt, every curve equals the level picture turned about the centre by that angle, before cutting to the panel (a test with no panel), and the floor arcs follow the tilted axes (a test with a panel). With tilt 0 the arcs equal the saved fixture.
-- [ ] `curvedGuides` passes the tilt for one point and ignores it for two or three; `drawCurved` passes the lean.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [x] One function gives the fan's directions; `fanTowardHorizon` uses it and its tests pass unchanged.
+- [x] Fish-eye spokes follow those directions (tests: the number of spokes at 24 lines, closer together near the horizon than near the upright, none within 1.2 degrees of the horizon, mirror images left and right for a centred point).
+- [x] With a tilt, every curve equals the level picture turned about the centre by that angle, before cutting to the panel (a test with no panel), and the floor arcs follow the tilted axes (a test with a panel). With tilt 0 the arcs equal the saved fixture.
+- [x] `curvedGuides` passes the tilt for one point and ignores it for two or three; `drawCurved` passes the lean.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
 - [ ] A rendering is looked at; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
 - [ ] The README, [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] and the change note say what the build now does.
+
+## Outcome
+Fish-eye guides from one point now draw their spokes by the straight fan's rule and turn with a leaning cross. Not yet built, installed or looked at on the device (boxes 6 and 7 are open).
+
+- `fanDirections(rect: Rect | null, vp: Point, count: number, horizonAngle = 0): number[]` in `src/perspective.ts` gives the fan's directions in radians. `fanTowardHorizon` draws one line per direction, and its tests pass unchanged. With `rect` null (the fish-eye's whole circle) all four quarters are used.
+- `fishEyeGuides` takes `tilt` as a seventh argument and `fishEyeAcross` as a fifth, both 0 by default. `fishEyeAcross` and `fourPointAcross` now share one helper that measures the panel corners in tilted axes. The four-point grid's output is unchanged.
+- The bend rule is unchanged, but the spoke's angle is now measured from the tilted horizon.
+- `curvedGuides` passes `options.tilt` on for one point only. `drawCurved` in `App.tsx` gets the lean of the cross from `drawGuides`.
+- The saved fixture `fish-eye-before-floor-grid.json` is compared on its arcs only (every curve not starting at the centre); its old spokes are left out, and the fixture file is unchanged.
+- Curve counts at 24 lines, fish-eye centred at (860, 420) in the panel 140, 80 to 1580, 900. Before this task there were 53 curves with "Floor grid" off and 61 with it on, whether tilted or not. Now there are 65 off (level or tilted 15 degrees), 73 on when level, and 80 on when tilted 15 degrees. The spokes go from 20 to 32. With the tilt, Q (the corner the floor arcs start from) moves to the bottom-right corner, which lies deeper below the tilted horizon, so there are 19 floor arcs instead of 15.
+- `npm test`: 520 passed, 0 failed (10 suites). `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` are clean.

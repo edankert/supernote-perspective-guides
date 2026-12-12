@@ -392,9 +392,12 @@ function App(): React.JSX.Element {
     setMessage(afterDrawMessage(drawn));
   };
 
-  /** "Lines: Curved": fish-eye for one point, four-point for two level points; each curve is one element. */
-  const drawCurved = useCallback(async (p: PageInfo, points: Point[], panels: Rect[], circle: {centre: Point; radius: number} | null, box: boolean) => {
-    const opts = {spokes, circle, box, twoPoints, floorGrid: grid};
+  /**
+   * "Lines: Curved": fish-eye for one point, four-point for two level points; each curve is one element. `tilt` is the
+   * lean of a lone cross (radians); the fish-eye guides turn with it, the others ignore it (TASK-0066).
+   */
+  const drawCurved = useCallback(async (p: PageInfo, points: Point[], panels: Rect[], circle: {centre: Point; radius: number} | null, box: boolean, tilt: number | undefined) => {
+    const opts = {spokes, circle, box, twoPoints, floorGrid: grid, tilt};
     const curves: CurvedLines = {horizons: [], others: []};
     let removeIn: Rect[] = panels.length > 0 ? panels : [pageRect(p.size)];
     let found: Awaited<ReturnType<typeof prepareTemplateRegion>> | null = null;
@@ -451,13 +454,13 @@ function App(): React.JSX.Element {
     const points = input.points;
     const panels = input.panels;
     const curved = linesChoice === 'curved';
-    // A lone cross whose flatter bar leans tilts the one-point horizon (straight guides only).
+    // A lone cross whose flatter bar leans tilts the one-point horizon, straight or fish-eye (TASK-0066).
     const tilt = input.tilt;
     setBusy(true);
     setMessage('Drawing…');
     try {
       if (curved) {
-        await drawCurved(page, points, panels, input.circle, input.fromBox);
+        await drawCurved(page, points, panels, input.circle, input.fromBox, tilt);
         return;
       }
       let lines: GuideLines = {horizons: [], others: []};

@@ -562,7 +562,8 @@ export function keptSentence(count: number | null, inPanel: boolean): string {
 
 /**
  * What the guides are drawn from: the points, the panels, a large circle if the selection held one, and the tilt of a
- * one-point horizon in radians when a lone cross leans (`readMarks`). Curved guides ignore the tilt.
+ * one-point horizon in radians when a lone cross leans (`readMarks`). Straight guides and fish-eye guides (Curved, one
+ * point) turn with the tilt; the other curved guides ignore it.
  */
 export type GuidesInput = {points: Point[]; panels: Rect[]; circle: {centre: Point; radius: number} | null; fromBox: boolean; tilt?: number};
 

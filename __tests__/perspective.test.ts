@@ -1,4 +1,4 @@
-import {clipToPage, fanTowardHorizon, onePointFan, pageRect, FAN_HORIZON_CLEAR_DEG, FAN_HORIZON_POWER, FAN_LINES_FACTOR} from '../src/perspective';
+import {clipToPage, fanDirections, fanTowardHorizon, onePointFan, pageRect, FAN_HORIZON_CLEAR_DEG, FAN_HORIZON_POWER, FAN_LINES_FACTOR} from '../src/perspective';
 import type {Point, Segment} from '../src/perspective';
 
 const page = {width: 1404, height: 1872};
@@ -201,5 +201,57 @@ describe('fanTowardHorizon', () => {
   it('gives nothing for a count of 0 or an empty panel', () => {
     expect(fanTowardHorizon(rect, {x: 100, y: 100}, 0)).toEqual([]);
     expect(fanTowardHorizon({left: 5, top: 5, right: 5, bottom: 50}, {x: 0, y: 0}, 24)).toEqual([]);
+  });
+});
+
+// TASK-0066: the fan's directions on their own, shared by fanTowardHorizon and the fish-eye spokes.
+describe('fanDirections', () => {
+  const deg = Math.PI / 180;
+  const comic = {left: 0, top: 0, right: 1440, bottom: 820};
+  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+  it('with no rectangle uses the whole circle: the same directions as for a point inside a rectangle, 32 at 24 lines', () => {
+    const vp = {x: 702, y: 749};
+    const all = fanDirections(null, vp, 24);
+    expect(all).toHaveLength(32);
+    expect(fanDirections(pageRect(page), vp, 24)).toEqual(all);
+    expect(fanDirections(null, vp, 24, 12 * deg)).toHaveLength(32);
+    fanDirections(null, vp, 24, 12 * deg).forEach((a, i) => expect(wrap(a - all[i] - 12 * deg)).toBeCloseTo(0, 12));
+  });
+
+  it('fanTowardHorizon draws one line in each direction, less those whose piece is under 20 px', () => {
+    const cases: Array<[{x: number; y: number}, number]> = [
+      [{x: 900, y: 300}, 0],
+      [{x: -300, y: 250}, 0],
+      [{x: 1900, y: 250}, 0],
+      [{x: 600, y: 400}, 12 * deg],
+      [{x: -800, y: 200}, -8 * deg],
+    ];
+    for (const [vp, angle] of cases) {
+      const dirs = fanDirections(comic, vp, 24, angle);
+      const lines = fanTowardHorizon(comic, vp, 24, angle);
+      expect(lines.length).toBeLessThanOrEqual(dirs.length);
+      expect(lines.length).toBeGreaterThan(dirs.length - 4);
+      for (const s of lines) {
+        const a = Math.atan2(s.b.y - vp.y, s.b.x - vp.x);
+        expect(Math.min(...dirs.map(d => Math.abs(wrap(a - d))))).toBeLessThan(0.2 * deg);
+      }
+    }
+  });
+
+  it('a point outside gives only directions that reach the rectangle', () => {
+    const vp = {x: -400, y: -300};
+    const dirs = fanDirections(comic, vp, 24);
+    expect(dirs.length).toBeGreaterThan(0);
+    for (const a of dirs) {
+      // Down and to the right: the only quarter that reaches the panel from above its left corner.
+      expect(Math.cos(a)).toBeGreaterThan(0);
+      expect(Math.sin(a)).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives nothing for a zero count or an empty rectangle', () => {
+    expect(fanDirections(null, {x: 0, y: 0}, 0)).toEqual([]);
+    expect(fanDirections({left: 5, top: 5, right: 5, bottom: 50}, {x: 0, y: 0}, 24)).toEqual([]);
   });
 });

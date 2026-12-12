@@ -172,8 +172,9 @@ function strictlyInside(rect: Rect, p: Point): boolean {
 }
 
 /**
- * The fan of a level vanishing point (one on the horizon), with its lines closer together near the horizon (TASK-0059).
- * `horizonAngle` is the horizon's direction in radians (page coordinates, y down; 0 for a level horizon).
+ * The directions of a level vanishing point's fan, closer together near the horizon (TASK-0059, TASK-0066). Angles are
+ * in radians, page coordinates (y down). `horizonAngle` is the horizon's direction (0 for a level horizon). With no
+ * `rect` (the fish-eye guides' whole circle) the point counts as inside, and all four quarters are used.
  *
  * The horizon through the point and the line at right angles to it split the directions into four quarters. In each
  * quarter a direction is named by its angle from the horizon, 0 to 90 degrees. A point inside the rectangle uses the
@@ -182,12 +183,11 @@ function strictlyInside(rect: Rect, p: Point): boolean {
  *
  * The fan has `Math.round(count * FAN_LINES_FACTOR)` lines, shared between the quarters in proportion to their range of
  * angles, at least 1 each. In a quarter with `n` lines and angles `lo` to `hi`, line `i` (1 to `n`) is at
- * `lo + (hi - lo) * ((i - 0.5) / n) ** FAN_HORIZON_POWER`, so the gaps grow away from the horizon. A line within
- * FAN_HORIZON_CLEAR_DEG of the horizon, or whose piece inside the rectangle is under 20 px, is left out. Each line is
- * cut to the rectangle and rounded to whole pixels, as in `fanOverRect`.
+ * `lo + (hi - lo) * ((i - 0.5) / n) ** FAN_HORIZON_POWER`, so the gaps grow away from the horizon. A direction within
+ * FAN_HORIZON_CLEAR_DEG of the horizon is left out. The directions come quarter by quarter, each from the horizon outward.
  */
-export function fanTowardHorizon(rect: Rect, vp: Point, count: number, horizonAngle: number = 0): Segment[] {
-  if (!(count > 0) || rect.right <= rect.left || rect.bottom <= rect.top) {
+export function fanDirections(rect: Rect | null, vp: Point, count: number, horizonAngle: number = 0): number[] {
+  if (!(count > 0) || (rect !== null && (rect.right <= rect.left || rect.bottom <= rect.top))) {
     return [];
   }
   const h = Number.isFinite(horizonAngle) ? horizonAngle : 0;
@@ -195,7 +195,7 @@ export function fanTowardHorizon(rect: Rect, vp: Point, count: number, horizonAn
   // Quarter k covers directions h + k * 90 to h + (k + 1) * 90 degrees. Its angle from the horizon is measured from
   // the horizon edge of the quarter: the start for quarters 0 and 2, the end for quarters 1 and 3.
   const ranges: Array<{k: number; lo: number; hi: number}> = [];
-  if (strictlyInside(rect, vp)) {
+  if (rect === null || strictlyInside(rect, vp)) {
     for (let k = 0; k < 4; k++) {
       ranges.push({k, lo: 0, hi: quarter});
     }
@@ -224,8 +224,7 @@ export function fanTowardHorizon(rect: Rect, vp: Point, count: number, horizonAn
   }
   const total = Math.round(count * FAN_LINES_FACTOR);
   const clear = (FAN_HORIZON_CLEAR_DEG * Math.PI) / 180;
-  const reach = 2 * (rect.right - rect.left + rect.bottom - rect.top) + Math.abs(vp.x) + Math.abs(vp.y);
-  const segments: Segment[] = [];
+  const angles: number[] = [];
   for (const {k, lo, hi} of ranges) {
     const n = Math.max(1, Math.round((total * (hi - lo)) / totalSpan));
     for (let i = 1; i <= n; i++) {
@@ -233,12 +232,27 @@ export function fanTowardHorizon(rect: Rect, vp: Point, count: number, horizonAn
       if (psi < clear) {
         continue;
       }
-      const angle = k % 2 === 0 ? h + k * quarter + psi : h + (k + 1) * quarter - psi;
-      const end = {x: vp.x + reach * Math.cos(angle), y: vp.y + reach * Math.sin(angle)};
-      const clipped = clipToPage(vp, end, rect);
-      if (clipped && length(clipped) >= FAN_MIN_PIECE_PX) {
-        segments.push(roundSegment(clipped));
-      }
+      angles.push(k % 2 === 0 ? h + k * quarter + psi : h + (k + 1) * quarter - psi);
+    }
+  }
+  return angles;
+}
+
+/**
+ * The fan of a level vanishing point (one on the horizon), with its lines closer together near the horizon (TASK-0059):
+ * one line in each direction of `fanDirections`. `horizonAngle` is the horizon's direction in radians (page coordinates,
+ * y down; 0 for a level horizon). A line whose piece inside the rectangle is under 20 px is left out. Each line is cut to
+ * the rectangle and rounded to whole pixels, as in `fanOverRect`.
+ */
+export function fanTowardHorizon(rect: Rect, vp: Point, count: number, horizonAngle: number = 0): Segment[] {
+  const angles = fanDirections(rect, vp, count, horizonAngle);
+  const reach = 2 * (rect.right - rect.left + rect.bottom - rect.top) + Math.abs(vp.x) + Math.abs(vp.y);
+  const segments: Segment[] = [];
+  for (const angle of angles) {
+    const end = {x: vp.x + reach * Math.cos(angle), y: vp.y + reach * Math.sin(angle)};
+    const clipped = clipToPage(vp, end, rect);
+    if (clipped && length(clipped) >= FAN_MIN_PIECE_PX) {
+      segments.push(roundSegment(clipped));
     }
   }
   return segments;

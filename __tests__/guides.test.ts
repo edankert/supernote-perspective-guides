@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeAcross, fishEyeGuides, fourPointAcross, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN, type CurvedLines, type FishEyeAcross} from '../src/guides';
 import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
-import {fanOverRect, fanTowardHorizon} from '../src/perspective';
+import {fanDirections, fanOverRect, fanTowardHorizon} from '../src/perspective';
 import {ACROSS_MIN_GAP_PX, acrossStep, floorGrid} from '../src/grid';
 import type {Point, Rect, Segment} from '../src/perspective';
 
@@ -375,9 +375,9 @@ describe('curved guides', () => {
   describe('fishEyeGuides', () => {
     const lines = fishEyeGuides(centre, R, 24, 'straight');
     const all = [...lines.horizons, ...lines.others];
-    it('draws 24 spokes (less the four on the axes) and two families of 13 arcs, 33 points each', () => {
+    it('draws 32 spokes at 24 lines (the straight fan\'s rule, TASK-0066) and two families of 13 arcs, 33 points each', () => {
       const spokes = lines.others.filter(c => c.length === 2 && dist(c[0], centre) < 1e-9);
-      expect(spokes).toHaveLength(20);
+      expect(spokes).toHaveLength(32);
       const arcs = all.filter(c => c.length === 33);
       expect(arcs).toHaveLength(24);
       expect(all.filter(c => c.length === 2 && !(dist(c[0], centre) < 1e-9))).toHaveLength(2);
@@ -397,29 +397,35 @@ describe('curved guides', () => {
       expect(lines.horizons[0]).toEqual([{x: 300, y: 800}, {x: 1100, y: 800}]);
       expect(lines.others).toContainEqual([{x: 700, y: 400}, {x: 700, y: 1200}]);
     });
-    it('a bent spoke leaves the centre at its own angle, stays straight at 45 degrees and turns most at 22.5 degrees', () => {
+    it('a bent spoke leaves the centre along its own direction and turns toward the nearer 45 degree diagonal by BEND_MAX_TURN x |sin(4 x angle)|', () => {
       const bent = fishEyeGuides(centre, R, 16, 'bent');
       const spokes = bent.others.filter(c => dist(c[0], centre) < 1e-9);
-      expect(spokes).toHaveLength(12);
+      const dirs = fanDirections(null, centre, 16);
+      expect(dirs).toHaveLength(20);
+      expect(spokes).toHaveLength(dirs.length);
       const angle = (p: {x: number; y: number}) => Math.atan2(p.y - centre.y, p.x - centre.x);
-      // Spokes are found by the direction they leave the centre in, which is their own angle (no bunching).
-      const at = (deg: number) => spokes.find(c => Math.abs(angle(c[1]) - (deg * Math.PI) / 180) < 0.01)!;
-      const rad = (deg: number) => (deg * Math.PI) / 180;
-      for (const deg of [22.5, 45, 67.5]) {
-        expect(at(deg)).toBeDefined();
-      }
-      // Along 45 degrees there is no turn.
-      expect(angle(at(45)[at(45).length - 1])).toBeCloseTo(rad(45), 6);
-      // At 22.5 and 67.5 degrees the far end is turned by BEND_MAX_TURN toward the 45 degree diagonal.
-      const end22 = at(22.5)[at(22.5).length - 1];
-      expect(angle(end22)).toBeCloseTo(rad(22.5) + BEND_MAX_TURN, 6);
-      expect(dist(end22, centre)).toBeCloseTo(R, 6);
-      const end67 = at(67.5)[at(67.5).length - 1];
-      expect(angle(end67)).toBeCloseTo(rad(67.5) - BEND_MAX_TURN, 6);
+      const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+      spokes.forEach((s, i) => {
+        const theta = dirs[i];
+        // It leaves the centre in its own direction (no bunching): the first step turns by at most BEND_MAX_TURN / 256.
+        expect(Math.abs(wrap(angle(s[1]) - theta))).toBeLessThan(BEND_MAX_TURN / 256 + 1e-9);
+        // The far end is on the circle, turned toward the nearest diagonal (45 + k x 90 degrees).
+        const diagonal = Math.PI / 4 + Math.round((theta - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2);
+        const want = theta + Math.sign(wrap(diagonal - theta)) * BEND_MAX_TURN * Math.abs(Math.sin(4 * theta));
+        const end = s[s.length - 1];
+        expect(dist(end, centre)).toBeCloseTo(R, 6);
+        expect(wrap(angle(end) - want)).toBeCloseTo(0, 9);
+      });
     });
-    it('has no spoke along an axis in the bent style either', () => {
+    it('has no spoke along an axis or within 1.2 degrees of the horizon in the bent style either', () => {
       const bent = fishEyeGuides(centre, R, 24, 'bent');
-      expect(bent.others.filter(c => dist(c[0], centre) < 1e-9)).toHaveLength(20);
+      const spokes = bent.others.filter(c => dist(c[0], centre) < 1e-9);
+      expect(spokes).toHaveLength(32);
+      for (const s of spokes) {
+        const a = Math.atan2(s[1].y - centre.y, s[1].x - centre.x);
+        expect(Math.abs(Math.sin(a))).toBeGreaterThan(Math.sin((1.2 * Math.PI) / 180) - 1e-3);
+        expect(Math.abs(Math.cos(a))).toBeGreaterThan(1e-3);
+      }
     });
     it('cuts to a rectangle and rounds', () => {
       const cut = fishEyeGuides(centre, R, 24, 'straight', {left: 500, top: 600, right: 900, bottom: 1000});
@@ -862,6 +868,17 @@ describe('fish-eye guides with the floor grid', () => {
   const rad = (deg: number) => (deg * Math.PI) / 180;
   const farthest = (c: Point, r: Rect) => Math.max(...[r.left, r.right].flatMap(x => [r.top, r.bottom].map(y => Math.hypot(x - c.x, y - c.y))));
   const keyOf = (k: Point[]) => k.map(p => p.x + ',' + p.y).join(' ');
+  /**
+   * The saved fixture holds the old evenly spread spokes; TASK-0066 changed only the spokes, so the comparisons below use
+   * its arcs: every curve that does not start at the centre `c` (all spokes start there; no arc does).
+   */
+  const startsAt = (k: Point[], c: Point) => k[0].x === c.x && k[0].y === c.y;
+  const arcsOnly = (lines: CurvedLines, c: Point): CurvedLines => ({horizons: lines.horizons, others: lines.others.filter(k => !startsAt(k, c))});
+  /** The fixture's arcs with today's spokes (those of `now`) in place of the old ones. */
+  const withSpokesOf = (old: CurvedLines, now: CurvedLines, c: Point): CurvedLines => ({
+    horizons: old.horizons,
+    others: [...arcsOnly(old, c).others, ...now.others.filter(k => startsAt(k, c))],
+  });
 
   /**
    * The note's rule written out again here, apart from the code, with plain trigonometry: the arc through (px, py) has its
@@ -948,13 +965,18 @@ describe('fish-eye guides with the floor grid', () => {
     }
   }
 
-  it('with the flag off, the guides are exactly those drawn before TASK-0061', () => {
-    expect(curvedGuides([point], fishPanel, 24)).toEqual(before.panelStraight);
-    expect(curvedGuides([point], fishPanel, 24, {spokes: 'straight', floorGrid: false})).toEqual(before.panelStraight);
-    expect(curvedGuides([point], fishPanel, 24, {spokes: 'bent', floorGrid: false})).toEqual(before.panelBent);
-    expect(curvedGuides([{x: 700, y: 900}], fishPage, 24, {circle: {centre: {x: 600, y: 800}, radius: 300}, floorGrid: false})).toEqual(before.smallCircle);
-    expect(fishEyeGuides({x: 700, y: 800}, 400, 12, 'straight')).toEqual(before.unclipped);
-    expect(fishEyeGuides({x: 700, y: 800}, 400, 12, 'straight', undefined, false)).toEqual(before.unclipped);
+  it('with the flag off (and tilt 0), the arcs are exactly those drawn before TASK-0061', () => {
+    const c = {x: 700, y: 800};
+    const small = {x: 600, y: 800};
+    // The fixture's old spokes are left out of the comparison: TASK-0066 replaced them.
+    expect(arcsOnly(before.panelStraight, point).others.length).toBe(before.panelStraight.others.length - 20);
+    expect(arcsOnly(curvedGuides([point], fishPanel, 24)!, point)).toEqual(arcsOnly(before.panelStraight, point));
+    expect(arcsOnly(curvedGuides([point], fishPanel, 24, {spokes: 'straight', floorGrid: false})!, point)).toEqual(arcsOnly(before.panelStraight, point));
+    expect(arcsOnly(curvedGuides([point], fishPanel, 24, {spokes: 'straight', floorGrid: false, tilt: 0})!, point)).toEqual(arcsOnly(before.panelStraight, point));
+    expect(arcsOnly(curvedGuides([point], fishPanel, 24, {spokes: 'bent', floorGrid: false})!, point)).toEqual(arcsOnly(before.panelBent, point));
+    expect(arcsOnly(curvedGuides([{x: 700, y: 900}], fishPage, 24, {circle: {centre: small, radius: 300}, floorGrid: false})!, small)).toEqual(arcsOnly(before.smallCircle, small));
+    expect(arcsOnly(fishEyeGuides(c, 400, 12, 'straight'), c)).toEqual(arcsOnly(before.unclipped, c));
+    expect(arcsOnly(fishEyeGuides(c, 400, 12, 'straight', undefined, false, 0), c)).toEqual(arcsOnly(before.unclipped, c));
   });
 
   it('without a panel: Q is the circle\'s lowest point, arc 1 crosses halfway at 12 lines, and only the arcs below are replaced', () => {
@@ -971,7 +993,7 @@ describe('fish-eye guides with the floor grid', () => {
     const added = on.others.filter(k => k.length === 33 && k[0].x === 300 && k[0].y === 800 && k[32].x === 1100 && k[16].y > 800);
     expect(added).toHaveLength(across.ds.length);
     added.forEach((k, j) => expect(k[16].y - 800).toBeCloseTo(across.ds[j], 9));
-    expectSwapped(before.unclipped, on, evenArcs(c, 400, 12, 1), acrossArcs(c, 400, across.ds));
+    expectSwapped(withSpokesOf(before.unclipped, fishEyeGuides(c, 400, 12, 'straight'), c), on, evenArcs(c, 400, 12, 1), acrossArcs(c, 400, across.ds));
   });
 
   for (const spokes of ['straight', 'bent'] as const) {
@@ -1030,7 +1052,8 @@ describe('fish-eye guides with the floor grid', () => {
     expect(onAcrossArc(c, 300, across.ds[0], {x: 600 + q.x, y: 800 + q.y / 1.5}, 1e-6)).toBe(true);
     const on = curvedGuides([{x: 700, y: 900}], fishPage, 24, {circle: {centre: c, radius: 300}, floorGrid: true})!;
     const clip = (ks: Point[][]) => ks.flatMap(k => clipCurve(k, fishPage));
-    expectSwapped(before.smallCircle, on, clip(evenArcs(c, 300, 24, 1)), clip(acrossArcs(c, 300, across.ds)));
+    const off = curvedGuides([{x: 700, y: 900}], fishPage, 24, {circle: {centre: c, radius: 300}})!;
+    expectSwapped(withSpokesOf(before.smallCircle, off, c), on, clip(evenArcs(c, 300, 24, 1)), clip(acrossArcs(c, 300, across.ds)));
   });
 
   it('with both bottom corners inside the circle, Q is the one whose arc crosses the upright line lower', () => {
@@ -1355,5 +1378,198 @@ describe('the 4-point grid with the floor grid (TASK-0063)', () => {
     expect(fourPointAcross({x: 500, y: 500}, {x: 501, y: 500}, fpPage, 24)).toBeNull();
     expect(fourPointAcross({x: 200, y: 900}, {x: 1200, y: 900}, fpPage, 0)).toBeNull();
     expect(fourPointGuides({x: 500, y: 500}, {x: 500, y: 500}, fpPage, 24, true)).toEqual({horizons: [], others: []});
+  });
+});
+
+// TASK-0066: fish-eye spokes follow the straight fan's rule (fanDirections), and the whole fish-eye picture turns with a
+// tilted one-point horizon.
+describe('fish-eye spokes closer near the horizon, and a tilted fish-eye horizon (TASK-0066)', () => {
+  const deg = Math.PI / 180;
+  const comic: Rect = {left: 140, top: 80, right: 1580, bottom: 900};
+  const page2: Rect = {left: 0, top: 0, right: 1400, bottom: 1800};
+  const c = {x: 700, y: 800};
+  const radius = 400;
+  const keyOf = (k: Point[]) => k.map(p => p.x + ',' + p.y).join(' ');
+  const farthest = (o: Point, r: Rect) => Math.max(...[r.left, r.right].flatMap(x => [r.top, r.bottom].map(y => Math.hypot(x - o.x, y - o.y))));
+  const spokesFrom = (lines: CurvedLines, o: Point) => lines.others.filter(k => k[0].x === o.x && k[0].y === o.y);
+  const dirFrom = (o: Point, p: Point) => Math.atan2(p.y - o.y, p.x - o.x);
+  /** Directions sorted into quarters around the horizon at `h`, each named by its angle from the horizon in degrees, sorted. */
+  function quarters(angles: number[], h = 0): Map<string, number[]> {
+    const out = new Map<string, number[]>();
+    for (const a of angles) {
+      const along = Math.cos(a - h);
+      const away = Math.sin(a - h);
+      const key = (along >= 0 ? 'R' : 'L') + (away >= 0 ? 'D' : 'U');
+      out.set(key, [...(out.get(key) ?? []), Math.atan2(Math.abs(away), Math.abs(along)) / deg]);
+    }
+    for (const list of out.values()) {
+      list.sort((p, q) => p - q);
+    }
+    return out;
+  }
+  /** `p` turned about `o` by `t` radians (page coordinates, y down). */
+  const turned = (p: Point, o: Point, t: number): Point => ({
+    x: o.x + (p.x - o.x) * Math.cos(t) - (p.y - o.y) * Math.sin(t),
+    y: o.y + (p.x - o.x) * Math.sin(t) + (p.y - o.y) * Math.cos(t),
+  });
+
+  it('at 24 lines, 32 spokes: 8 per quarter, none within 1.2 degrees of the horizon, the gaps growing toward the upright line', () => {
+    const lines = fishEyeGuides(c, radius, 24, 'straight');
+    const spokes = spokesFrom(lines, c);
+    expect(spokes).toHaveLength(32);
+    for (const s of spokes) {
+      expect(Math.hypot(s[1].x - c.x, s[1].y - c.y)).toBeCloseTo(radius, 9);
+    }
+    const q = quarters(spokes.map(s => dirFrom(c, s[1])));
+    expect([...q.keys()].sort()).toEqual(['LD', 'LU', 'RD', 'RU']);
+    for (const list of q.values()) {
+      expect(list).toHaveLength(8);
+      expect(list[0]).toBeGreaterThan(1.2);
+      expect(list[0]).toBeLessThan(2.5);
+      for (let i = 2; i < list.length; i++) {
+        expect(list[i] - list[i - 1]).toBeGreaterThan(list[i - 1] - list[i - 2]);
+      }
+      // Near the horizon the gap is under 4 degrees, less than a quarter of the gap next to the upright line (over 15).
+      expect(list[1] - list[0]).toBeLessThan(4);
+      expect(list[7] - list[6]).toBeGreaterThan(15);
+      expect(list[1] - list[0]).toBeLessThan((list[7] - list[6]) / 4);
+    }
+    // The spokes go in the directions fanDirections gives, which fanTowardHorizon uses too.
+    expect(spokes.map(s => dirFrom(c, s[1]))).toEqual(fanDirections(null, c, 24).map(a => dirFrom(c, {x: c.x + radius * Math.cos(a), y: c.y + radius * Math.sin(a)})));
+  });
+
+  it('a centre inside a panel keeps all 32 spokes at 24 lines, cut to the panel', () => {
+    const p = {x: 860, y: 420};
+    const lines = curvedGuides([p], comic, 24)!;
+    expect(spokesFrom(lines, p)).toHaveLength(32);
+  });
+
+  for (const spokes of ['straight', 'bent'] as const) {
+    it(`${spokes} spokes of a centred point are mirror images left and right, and above and below`, () => {
+      const mid = {x: (comic.left + comic.right) / 2, y: (comic.top + comic.bottom) / 2};
+      const lines = curvedGuides([mid], comic, 24, {spokes})!;
+      const found = spokesFrom(lines, mid);
+      expect(found).toHaveLength(32);
+      const matches = (k: Point[], list: Point[][]) =>
+        list.some(m => m.length === k.length && m.every((p, i) => Math.abs(p.x - k[i].x) <= 1 && Math.abs(p.y - k[i].y) <= 1));
+      for (const k of found) {
+        expect(matches(k.map(p => ({x: 2 * mid.x - p.x, y: p.y})), found)).toBe(true);
+        expect(matches(k.map(p => ({x: p.x, y: 2 * mid.y - p.y})), found)).toBe(true);
+      }
+    });
+  }
+
+  it('a centre outside the panel gets only the directions that reach the panel', () => {
+    const p = {x: -200, y: 420};
+    const lines = fishEyeGuides(p, farthest(p, comic), 24, 'straight', comic);
+    const dirs = fanDirections(comic, p, 24);
+    // Every spoke piece is a straight line through p in one of those directions (the upright line through p is the
+    // only other two-point curve; it lies outside the panel here).
+    const pieces = lines.others.filter(k => k.length === 2);
+    expect(pieces.length).toBeGreaterThan(20);
+    expect(pieces.length).toBeLessThanOrEqual(dirs.length);
+    for (const k of pieces) {
+      const a = dirFrom(p, k[1]);
+      expect(Math.min(...dirs.map(d => Math.abs(Math.atan2(Math.sin(a - d), Math.cos(a - d)))))).toBeLessThan(0.2 * deg);
+    }
+  });
+
+  for (const withGrid of [false, true]) {
+    for (const spokes of ['straight', 'bent'] as const) {
+      it(`with no panel, a tilted picture is the level one turned about the centre (${spokes} spokes, floor grid ${withGrid ? 'on' : 'off'})`, () => {
+        for (const t of [15 * deg, -8 * deg]) {
+          const level = fishEyeGuides(c, radius, 24, spokes, undefined, withGrid);
+          const tilted = fishEyeGuides(c, radius, 24, spokes, undefined, withGrid, t);
+          expect(tilted.horizons).toHaveLength(level.horizons.length);
+          expect(tilted.others).toHaveLength(level.others.length);
+          const pairs: Array<[Point[], Point[]]> = [
+            ...level.horizons.map((k, i): [Point[], Point[]] => [k, tilted.horizons[i]]),
+            ...level.others.map((k, i): [Point[], Point[]] => [k, tilted.others[i]]),
+          ];
+          for (const [a, b] of pairs) {
+            expect(b).toHaveLength(a.length);
+            a.forEach((p, i) => expect(Math.hypot(turned(p, c, t).x - b[i].x, turned(p, c, t).y - b[i].y)).toBeLessThan(1e-6));
+          }
+          // The horizon runs at the tilt; the circle keeps its centre and radius.
+          const h = tilted.horizons[0];
+          expect(dirFrom(h[0], h[h.length - 1])).toBeCloseTo(t, 9);
+          for (const k of tilted.others) {
+            for (const p of k) {
+              expect(Math.hypot(p.x - c.x, p.y - c.y)).toBeLessThanOrEqual(radius + 1e-6);
+            }
+          }
+        }
+      });
+    }
+  }
+
+  it('with a panel, the floor arcs follow the tilted axes: Q and the steps are those of the 4-point rule along the tilted horizon', () => {
+    const p = {x: 860, y: 420};
+    const R = farthest(p, comic);
+    const t = 15 * deg;
+    const u = {x: Math.cos(t), y: Math.sin(t)};
+    const down = {x: -u.y, y: u.x};
+    const across = fishEyeAcross(p, R, 24, comic, t)!;
+    const four = fourPointAcross({x: p.x - R * u.x, y: p.y - R * u.y}, {x: p.x + R * u.x, y: p.y + R * u.y}, comic, 24)!;
+    expect(across.ceiling).toBe(false);
+    expect(across.ceiling).toBe(four.ceiling);
+    expect(across.corner.x).toBeCloseTo(four.corner.x, 6);
+    expect(across.corner.y).toBeCloseTo(four.corner.y, 6);
+    expect(across.d0).toBeCloseTo(four.d0, 6);
+    expect(across.sigma).toBeCloseTo(four.sigma, 9);
+    expect(across.ds).toHaveLength(four.ds.length);
+    across.ds.forEach((d, i) => expect(d).toBeCloseTo(four.ds[i], 6));
+    // Q is a panel corner on the floor side of the tilted horizon, and differs from the level picture's.
+    expect((across.corner.x - p.x) * down.x + (across.corner.y - p.y) * down.y).toBeGreaterThan(0);
+    const level = fishEyeAcross(p, R, 24, comic)!;
+    expect(level.ds).not.toEqual(across.ds);
+    // The drawn floor arcs run from one end of the tilted horizon to the other through p + d * down, and replace the
+    // evenly spread arcs on the floor side; nothing else changes.
+    const left = {x: p.x - R * u.x, y: p.y - R * u.y};
+    const right = {x: p.x + R * u.x, y: p.y + R * u.y};
+    const at = (m: number) => ({x: p.x + u.x * 0 + down.x * m, y: p.y + u.y * 0 + down.y * m});
+    const clip = (ks: Point[][]) => ks.flatMap(k => clipCurve(k, comic));
+    const added = clip(across.ds.map(d => arcThrough(left, at(d), right)));
+    const h = (arcsPerFamily(24) - 1) / 2;
+    const removed = clip(Array.from({length: h}, (_, i) => arcThrough(left, at((R * (i + 1)) / (h + 1)), right)));
+    const off = fishEyeGuides(p, R, 24, 'straight', comic, false, t);
+    const on = fishEyeGuides(p, R, 24, 'straight', comic, true, t);
+    expect(on.horizons).toEqual(off.horizons);
+    const want = off.others.map(keyOf);
+    for (const k of removed.map(keyOf)) {
+      const i = want.indexOf(k);
+      expect(i).toBeGreaterThanOrEqual(0);
+      want.splice(i, 1);
+    }
+    expect(on.others.map(keyOf).sort()).toEqual([...want, ...added.map(keyOf)].sort());
+  });
+
+  it('a tilt of 0 gives the guides with no tilt', () => {
+    for (const withGrid of [false, true]) {
+      for (const spokes of ['straight', 'bent'] as const) {
+        expect(fishEyeGuides({x: 860, y: 420}, 900, 24, spokes, comic, withGrid, 0)).toEqual(fishEyeGuides({x: 860, y: 420}, 900, 24, spokes, comic, withGrid));
+      }
+    }
+    expect(fishEyeAcross({x: 860, y: 420}, 900, 24, comic, 0)).toEqual(fishEyeAcross({x: 860, y: 420}, 900, 24, comic));
+  });
+
+  it('curvedGuides passes the tilt on for one point, and ignores it for two or three', () => {
+    const p = {x: 860, y: 420};
+    const t = 15 * deg;
+    for (const spokes of ['straight', 'bent'] as const) {
+      expect(curvedGuides([p], comic, 24, {spokes, floorGrid: true, tilt: t})).toEqual(fishEyeGuides(p, farthest(p, comic), 24, spokes, comic, true, t));
+    }
+    const h = curvedGuides([p], comic, 24, {tilt: t})!.horizons[0];
+    expect(Math.abs(dirFrom(h[0], h[h.length - 1]) - t)).toBeLessThan(0.005);
+    // A drawn circle keeps its centre and radius: the tilted horizon still runs through the centre, ending on the circle.
+    const small = curvedGuides([p], page2, 24, {circle: {centre: {x: 600, y: 800}, radius: 300}, tilt: t})!.horizons[0];
+    expect(Math.hypot(small[0].x - 600, small[0].y - 800)).toBeCloseTo(300, 0);
+    expect(Math.hypot(small[small.length - 1].x - 600, small[small.length - 1].y - 800)).toBeCloseTo(300, 0);
+    const level = [{x: 200, y: 900}, {x: 1200, y: 900}];
+    for (const twoPoints of ['directions', 'ends'] as const) {
+      expect(curvedGuides(level, page2, 24, {twoPoints, tilt: t})).toEqual(curvedGuides(level, page2, 24, {twoPoints}));
+    }
+    const three = [{x: -3000, y: 1500}, {x: 4000, y: 1700}, {x: 700, y: -2500}];
+    expect(curvedGuides(three, page2, 24, {tilt: t})).toEqual(curvedGuides(three, page2, 24));
   });
 });
