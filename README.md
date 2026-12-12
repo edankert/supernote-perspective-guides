@@ -30,7 +30,7 @@ Every mark is made of straight lines, because straight lines are the only shapes
 - **A horizon line with lines across it.** If you select more than two loose lines, the flat line that the most others cross is the horizon, and each line that crosses it gives a vanishing point. Lines that fit no mark are left out, and the screen says how many.
 - **A frame (a panel).** Draw a level rectangle from four lines joined in a loop, or use a panel from your template. The guides are drawn inside the frame only. A frame you draw yourself wins over a template box.
 
-Do not draw your own marks in black with the thinnest pen width. The plugin takes such a line for one of its own guides and ignores it. Use another pen or a wider width.
+Do not draw your own marks with the thinnest pen width in black, dark grey or light grey. The plugin takes such a line for one of its own guides and ignores it. Use another pen or a wider width.
 
 The plugin draws its guides in the thinnest pen width and in black, dark grey or light grey. That is how it recognises its own lines when you select a frame that already has guides in it.
 
