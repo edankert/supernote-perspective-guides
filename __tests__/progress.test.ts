@@ -28,6 +28,15 @@ describe('progressBar and drawShare (TASK-0046)', () => {
     const shares = steps.map(([stage, seconds]) => drawShare(stage, undefined, seconds / 2, seconds, false));
     shares.forEach((s, i) => i > 0 && expect(s).toBeGreaterThan(shares[i - 1]));
   });
+  it('leaves out the removing step when "Old guides: Keep" skips it (TASK-0064)', () => {
+    // Without the template and without removing: strokes 6.5, panel 1, save 0.5, draw 8 = 16 s.
+    expect(drawShare('draw', undefined, 0, 8, false, false)).toBeCloseTo(8 / 16);
+    expect(drawShare('draw', undefined, 4, 8, false, false)).toBeCloseTo(12 / 16);
+    expect(drawShare('draw', undefined, 0, 8, true, false)).toBeCloseTo(34 / 42);
+    // With Replace (the default) the step still counts, as before.
+    expect(drawShare('draw', undefined, 4, 8, false, true)).toBeCloseTo(15 / 19);
+    expect(drawShare('draw', undefined, 4, 8, false)).toBeCloseTo(15 / 19);
+  });
 });
 
 describe('inkMapRows', () => {

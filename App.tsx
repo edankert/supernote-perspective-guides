@@ -27,7 +27,6 @@ import {
   guidesInput,
   guidesScreenState,
   closesAfterDraw,
-  drawFailure,
   defaultLayerChoice,
   horizonColour,
   horizonWidth,
@@ -55,6 +54,11 @@ import {
   progressBar,
   drawShare,
   type DrawStage,
+  OLD_GUIDES_CHOICES,
+  OLD_GUIDES_DEFAULT,
+  afterDrawMessage,
+  fanRows,
+  type OldGuidesChoice,
 } from './src/plan';
 import {
   PEN_COLOR,
@@ -95,6 +99,8 @@ let spokesMemory: SpokesChoice = 'straight';
 let twoPointsMemory: TwoPointsChoice = 'directions';
 /** The last "Horizon" choice, kept the same way. */
 let horizonMemory: HorizonChoice = 'thick';
+/** The last "Old guides" choice (Replace or Keep), kept the same way; Replace until the user chooses Keep (TASK-0064). */
+let oldGuidesMemory: OldGuidesChoice = OLD_GUIDES_DEFAULT;
 
 /** The black bar across the top of every screen: ✕ closes the plugin, ‹ (on a sub-page) goes back, the title is centred. */
 function TitleBar({title, onBack}: {title: string; onBack?: () => void}): React.JSX.Element {
@@ -243,6 +249,11 @@ function App(): React.JSX.Element {
     gridMemory = v;
     setGridState(v);
   };
+  const [oldGuides, setOldGuidesState] = useState<OldGuidesChoice>(oldGuidesMemory);
+  const setOldGuides = (v: OldGuidesChoice) => {
+    oldGuidesMemory = v;
+    setOldGuidesState(v);
+  };
 
   useEffect(() => {
     const sub = PluginManager.registerButtonListener({
@@ -311,15 +322,15 @@ function App(): React.JSX.Element {
         null,
         {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
         painted.map(p => p.penColor),
-        {widths: painted.map(p => p.penWidth)},
+        {widths: painted.map(p => p.penWidth), oldGuides},
       );
-      setMessage(drawFailure(drawn) ?? 'Done. Close this screen to see the lines.');
+      setMessage(afterDrawMessage(drawn, true));
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
       setBusy(false);
     }
-  }, [page, count, shade, horizon]);
+  }, [page, count, shade, horizon, oldGuides]);
 
   /** The layer the guides screen draws on, as chosen in the layer row. */
   const layerChoice: LayerChoice = useMemo(
@@ -346,7 +357,7 @@ function App(): React.JSX.Element {
       closeScreen();
       return;
     }
-    setMessage(drawFailure(drawn) ?? drawn.note);
+    setMessage(afterDrawMessage(drawn));
   };
 
   /** "Lines: Curved": fish-eye for one point, four-point for two level points; each curve is one element. */
@@ -395,10 +406,10 @@ function App(): React.JSX.Element {
       removeIn,
       {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
       painted.map(c => c.penColor),
-      {widths: painted.map(c => c.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed},
+      {widths: painted.map(c => c.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
     );
     await finishDraw(drawn);
-  }, [count, spokes, twoPoints, grid, shade, horizon, lasso, stopAt, layerChoice]);
+  }, [count, spokes, twoPoints, grid, shade, horizon, lasso, stopAt, layerChoice, oldGuides]);
 
   const drawGuides = useCallback(async () => {
     const input = marks ? guidesInput(marks, linesChoice) : null;
@@ -453,7 +464,7 @@ function App(): React.JSX.Element {
         removeIn,
         {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
         painted.map(p => p.penColor),
-        {widths: painted.map(p => p.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed},
+        {widths: painted.map(p => p.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
       );
       await finishDraw(drawn);
     } catch (e) {
@@ -461,7 +472,7 @@ function App(): React.JSX.Element {
     } finally {
       setBusy(false);
     }
-  }, [page, marks, count, shade, horizon, lasso, stopAt, verticals, grid, linesChoice, drawCurved, layerChoice]);
+  }, [page, marks, count, shade, horizon, lasso, stopAt, verticals, grid, linesChoice, drawCurved, layerChoice, oldGuides]);
 
   const input = marks ? guidesInput(marks, linesChoice) : null;
   const screen = input
@@ -527,12 +538,22 @@ function App(): React.JSX.Element {
       {HORIZON_CHOICES.map(c => choiceButton(c.value, c.label, c.value === horizon, () => setHorizon(c.value)))}
     </View>,
   );
+  // "Old guides", shared by the fan and the guides screens; only in a note with layers.
+  const oldGuidesRow = described(
+    'oldGuides',
+    'Old guides',
+    <View style={styles.choiceGroup}>
+      {OLD_GUIDES_CHOICES.map(c => choiceButton(c.value, c.label, c.value === oldGuides, () => setOldGuides(c.value)))}
+    </View>,
+  );
 
   const noLayers = isNote && layers !== null && !layerVerdict.canDraw;
   const rows = screen ? guidesRows(screen, {hasPanels: (input?.panels.length ?? 0) > 0, isNote, noLayers}) : [];
   const showRow = (key: RowKey) => rows.includes(key);
   /** The settings show once the marks are read, unless the note has no layers to draw on. */
   const settingsShown = !!input && !noLayers;
+  /** The fan screen's rows once the page is read: "Old guides" only in a note with layers. */
+  const fanShown = page ? fanRows({isNote, noLayers}) : [];
   const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : (layerTarget?.name ?? '');
   const onLayerPage = mode === 'guides' && subPage === 'layer';
   const onEdgesPage = mode === 'guides' && subPage === 'edges';
@@ -547,7 +568,7 @@ function App(): React.JSX.Element {
       drawRun.current.withTemplate = true;
     }
     const share = step
-      ? drawShare(step.stage, step.fraction, (Date.now() - step.since) / 1000, step.expected ?? 1, drawRun.current.withTemplate)
+      ? drawShare(step.stage, step.fraction, (Date.now() - step.since) / 1000, step.expected ?? 1, drawRun.current.withTemplate, oldGuides !== 'keep')
       : 0;
     drawRun.current.peak = Math.max(drawRun.current.peak, share);
     return progressBar(drawRun.current.peak);
@@ -717,6 +738,7 @@ function App(): React.JSX.Element {
                 </View>,
                 () => setSubPage('layer'),
               )}
+            {input && layers && showRow('oldGuides') && oldGuidesRow}
             {layerVerdict.message && (input || (page && isNote)) && <Text style={styles.found}>{layerVerdict.message}</Text>}
 
           </ScrollView>
@@ -731,6 +753,7 @@ function App(): React.JSX.Element {
             {!noLayers && countRow}
             {!noLayers && colourRow}
             {!noLayers && horizonRow}
+            {fanShown.includes('oldGuides') && oldGuidesRow}
             {noLayers && <Text style={styles.found}>{layerVerdict.message}</Text>}
           </ScrollView>
           {footer('Draw fan', !!page && !busy && !noLayers, draw)}

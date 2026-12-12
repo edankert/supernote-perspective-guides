@@ -131,9 +131,31 @@ export function horizonWidth(choice: HorizonChoice): number {
   return choice === 'thick' ? HORIZON_WIDTH_THICK : GUIDE_WIDTH;
 }
 
-/** True when the screen should close by itself: every line went in and the report has nothing the user must read. */
-export function closesAfterDraw(report: {requested: number; inserted: number; failed: number; note: string}): boolean {
-  return report.requested > 0 && report.failed === 0 && report.inserted === report.requested && !/could not/i.test(report.note);
+/**
+ * True when the screen should close by itself: every line went in and the report has nothing the user must read. A draw
+ * that kept the old guides (`kept`) stays open, so the line saying so shows and a forgotten "Old guides: Keep" is seen.
+ */
+export function closesAfterDraw(report: {requested: number; inserted: number; failed: number; note: string; kept?: boolean}): boolean {
+  return report.requested > 0 && report.failed === 0 && report.inserted === report.requested && !/could not/i.test(report.note) && !report.kept;
+}
+
+/** What the fan screen says after a draw that went well. */
+export const DONE_MESSAGE = 'Done. Close this screen to see the lines.';
+
+/**
+ * The line under the screen after a draw that left it open: the failure when lines were not drawn; for a draw that kept
+ * the old guides, "Done." with the sentence saying so (TASK-0064); otherwise the guides screen shows the report's note
+ * and the fan screen (`fan`) shows `DONE_MESSAGE`.
+ */
+export function afterDrawMessage(report: {requested: number; failed: number; firstError?: string | null; note: string; kept?: boolean}, fan: boolean = false): string {
+  const failure = drawFailure(report);
+  if (failure) {
+    return failure;
+  }
+  if (report.kept) {
+    return /could not/i.test(report.note) ? `Done. ${report.note}` : `Done. ${report.note} Close this screen to see the lines.`;
+  }
+  return fan ? DONE_MESSAGE : report.note;
 }
 
 /** One plain sentence for a draw that put in fewer lines than asked (no times, no ids); null when every line went in. */
@@ -398,8 +420,8 @@ export function guidesScreenState(
 }
 
 
-/** The rows of the guides and fan screens. The "stopAt" key is the "Panel edges" row. */
-export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'type' | 'verticals' | 'grid' | 'stopAt' | 'layer';
+/** The rows of the guides and fan screens. The "stopAt" key is the "Panel edges" row; "oldGuides" is the "Old guides" row. */
+export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'type' | 'verticals' | 'grid' | 'stopAt' | 'layer' | 'oldGuides';
 
 /** The extra sentence under "Line colour" while black is chosen (a black guide is told from a user's line only by its pen width). */
 export const BLACK_COLOUR_NOTE =
@@ -423,7 +445,9 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   stopAt:
     "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
   layer:
-    "The layer the guides go on. Drawing again replaces the plugin's old guides in the same area on that layer; your own lines stay. Hide the layer in the Layers panel to see your drawing alone.",
+    "The layer the guides go on. With Old guides: Replace, drawing again removes the plugin's old guides in the same area on that layer; your own lines always stay. Hide the layer in the Layers panel to see your drawing alone.",
+  oldGuides:
+    "Replace removes the plugin's old guides in the same area on the layer first. Keep adds the new guides to them, to combine guides from several sets of marks. A later draw with Replace removes all of them at once, so put a set you want to redraw alone on its own layer.",
 };
 
 /** The description under a row; "Line colour" adds a sentence while black is chosen. */
@@ -458,13 +482,68 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
     rows.push('stopAt');
   }
   if (opts.isNote) {
-    rows.push('layer');
+    rows.push('layer', 'oldGuides');
   }
   return rows;
 }
 
-/** The rows of the fan screen. */
+/** The rows of the fan screen in every file. */
 export const FAN_ROWS: RowKey[] = ['count', 'colour', 'horizon'];
+
+/**
+ * The rows the fan screen shows: `FAN_ROWS`, then "Old guides" in a note. A PDF has no layers, so nothing is removed
+ * there and the row is hidden; a note without layers shows no rows at all, as the guides screen does.
+ */
+export function fanRows(opts: {isNote: boolean; noLayers?: boolean}): RowKey[] {
+  if (opts.noLayers) {
+    return [];
+  }
+  return opts.isNote ? [...FAN_ROWS, 'oldGuides'] : [...FAN_ROWS];
+}
+
+/** The "Old guides" choice: remove the plugin's old guides before drawing (as before TASK-0064), or keep them. */
+export type OldGuidesChoice = 'replace' | 'keep';
+export const OLD_GUIDES_CHOICES: {value: OldGuidesChoice; label: string}[] = [
+  {value: 'replace', label: 'Replace'},
+  {value: 'keep', label: 'Keep'},
+];
+/** The value the row starts with until the user chooses otherwise. */
+export const OLD_GUIDES_DEFAULT: OldGuidesChoice = 'replace';
+
+/**
+ * What a draw in a note does with old guides before it draws (TASK-0064). 'make-layer': the layer is new, so it is made
+ * and there is nothing to remove. 'keep': nothing is removed and the layer is not cleared. 'remove-in-panel': the guides
+ * screen deletes the plugin's own guides inside the panel (`guideElementsToRemove`). 'clear-layer': the fan screen
+ * (`inPanel` false) clears its whole layer.
+ */
+export type OldGuidesAction = 'make-layer' | 'keep' | 'remove-in-panel' | 'clear-layer';
+export function oldGuidesAction(layerExists: boolean, inPanel: boolean, choice: OldGuidesChoice = OLD_GUIDES_DEFAULT): OldGuidesAction {
+  if (!layerExists) {
+    return 'make-layer';
+  }
+  if (choice === 'keep') {
+    return 'keep';
+  }
+  return inPanel ? 'remove-in-panel' : 'clear-layer';
+}
+
+/**
+ * The line after a draw that kept the old guides. `count` is the number of the plugin's guides in the panel when the page's
+ * elements were already read (null when they were not; no extra read is made to count). `inPanel` is false for the fan
+ * screen, which draws on the whole layer.
+ */
+export function keptSentence(count: number | null, inPanel: boolean): string {
+  if (!inPanel) {
+    return 'Kept the old guides on this layer.';
+  }
+  if (count === null) {
+    return 'Kept the old guides in this panel.';
+  }
+  if (count === 0) {
+    return 'No old guides in this panel.';
+  }
+  return count === 1 ? 'Kept 1 old guide in this panel.' : `Kept ${count} old guides in this panel.`;
+}
 
 /**
  * What the guides are drawn from: the points, the panels, a large circle if the selection held one, and the tilt of a
@@ -608,10 +687,20 @@ export const DRAW_STAGES: {stage: DrawStage; seconds: number}[] = [
  * at 90 % of its share until the next step starts. The template's share counts only when the template is read in this
  * draw (`withTemplate`); it is cached after the first draw. The result never reaches 1, as the screen closes when
  * the draw ends. Edwin, 2026-12-11: "can we have all the blocks visible when starting and increase throughout and have
- * the text then achored to the right?"
+ * the text then achored to the right?" The removing step counts only when old guides are removed (`withRemove`;
+ * "Old guides: Keep" skips it, TASK-0064).
  */
-export function drawShare(stage: DrawStage, fraction: number | undefined, elapsed: number, stepSeconds: number, withTemplate: boolean): number {
-  const counted = DRAW_STAGES.filter(s => s.stage !== 'template' || withTemplate || stage === 'template');
+export function drawShare(
+  stage: DrawStage,
+  fraction: number | undefined,
+  elapsed: number,
+  stepSeconds: number,
+  withTemplate: boolean,
+  withRemove: boolean = true,
+): number {
+  const counted = DRAW_STAGES.filter(
+    s => (s.stage !== 'template' || withTemplate || stage === 'template') && (s.stage !== 'remove' || withRemove || stage === 'remove'),
+  );
   const index = counted.findIndex(s => s.stage === stage);
   const own = Math.max(0.1, stepSeconds);
   const total = counted.reduce((sum, s, i) => sum + (i === index ? own : s.seconds), 0);

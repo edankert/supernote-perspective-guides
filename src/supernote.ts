@@ -5,7 +5,7 @@ import {Inflate} from 'pako';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
-import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, WHITE_PEN, type DrawStage, chooseGuidesLayer, guideElementsToRemove, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type StopAt} from './plan';
+import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, WHITE_PEN, type DrawStage, chooseGuidesLayer, guideElementsToRemove, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 
 /** Pen colours the SDK accepts. */
@@ -76,7 +76,9 @@ export type DrawReport = {
   layerCreated: boolean;
   /** How many old guides were removed from the layer before drawing. */
   removed: number;
-  /** One plain sentence about the layer: made, cleared, or what could not be removed. */
+  /** True when "Old guides: Keep" left the old guides on an existing layer (nothing removed, nothing cleared). */
+  kept: boolean;
+  /** One plain sentence about the layer: made, cleared, kept, or what could not be removed. */
   note: string;
   /** Set by the caller when the guides were cut at a template box: how long each step of reading the template took. */
   template?: TemplateTimings;
@@ -265,9 +267,10 @@ export async function makeElements(
  * Draws every segment on the chosen layer of the current page (`extra.layer`; default: the layer called "Guides") in one
  * `insertElements` batch (measured 2026-12-09: 48 lines in 4.2 s against 17.1 s one by one). A new layer is made with
  * `insertLayer` under the typed name; if that fails, nothing is drawn and the error is thrown. On a layer the page has,
- * old guides are removed first so they never pile up. `panels` is the area drawn: only the plugin's own guides
- * (`isPluginGuide`) lying inside it are removed, so the user's strokes on the layer stay. `panels` null is the fan
- * screen's draw on its own "Guides" layer: the whole layer is cleared.
+ * old guides are removed first so they never pile up, unless `extra.oldGuides` is 'keep' (TASK-0064): then nothing is
+ * removed and the new guides are added to the old ones. `oldGuidesAction` in plan.ts makes this decision. `panels` is
+ * the area drawn: only the plugin's own guides (`isPluginGuide`) lying inside it are removed, so the user's strokes on
+ * the layer stay. `panels` null is the fan screen's draw on its own "Guides" layer: the whole layer is cleared.
  *
  * The open note is saved before any file call and reloaded after the writes, so the app's page and the file agree
  * (the SDK asks for this; without it the page showed stale strokes on 2026-12-10). A file that is not a .note (a PDF)
@@ -282,11 +285,12 @@ export async function drawSegments(
   panels: Rect[] | null,
   style: {penColor: number; penWidth: number} = {penColor: PEN_COLOR.lightGray, penWidth: PEN_WIDTH_MIN},
   colours?: number[],
-  extra: {widths?: number[]; layer?: LayerChoice; region?: CellGrid | null; listed?: LayerElement[]} = {},
+  extra: {widths?: number[]; layer?: LayerChoice; region?: CellGrid | null; listed?: LayerElement[]; oldGuides?: OldGuidesChoice} = {},
 ): Promise<DrawReport> {
   await ensurePermission(FILE_WRITE);
   const started = Date.now();
   let layerName = GUIDES_LAYER_NAME;
+  let kept = false;
   const report = (inserted: boolean, error: string | null, layerId: number, created: boolean, removed: number, note: string): DrawReport => ({
     requested: segments.length,
     inserted: inserted ? segments.length : 0,
@@ -297,6 +301,7 @@ export async function drawSegments(
     layerId,
     layerCreated: created,
     removed,
+    kept,
     note,
   });
 
@@ -325,13 +330,19 @@ export async function drawSegments(
   layerName = target.name;
   let removed = 0;
   let note = exists ? 'Cleared the old guides first.' : 'Made the layer.';
-  if (exists && !panels) {
+  const action = oldGuidesAction(exists, panels !== null, extra.oldGuides);
+  if (action === 'keep') {
+    // Nothing is removed. The guides in the panel are counted only from a list already read for the panel.
+    kept = true;
+    const count = panels && extra.listed ? guideElementsToRemove(extra.listed, layerId, panels, undefined, extra.region).length : null;
+    note = keptSentence(count, panels !== null);
+  } else if (action === 'clear-layer') {
     say('remove', 'Removing the old guides', undefined, 2);
     const cleared = (await PluginFileAPI.clearLayerElements(page.filePath, page.page, layerId)) as ApiResponse<boolean>;
     if (!cleared?.success) {
       throw new Error('clearLayerElements failed: ' + describeError(cleared));
     }
-  } else if (exists && panels) {
+  } else if (action === 'remove-in-panel' && panels) {
     // getElements and deleteElements had not run on the device when this was written; a failure must not stop the draw.
     note = 'Could not remove the old guides in this panel.';
     try {
@@ -355,7 +366,7 @@ export async function drawSegments(
     } catch {
       // keep the sentence above
     }
-  } else {
+  } else if (action === 'make-layer') {
     const made = (await PluginFileAPI.insertLayer(page.filePath, page.page, {
       layerId,
       name: target.name,

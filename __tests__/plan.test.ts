@@ -1,5 +1,5 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
+import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, DONE_MESSAGE, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {guideLines} from '../src/guides';
 import type {Point, Segment} from '../src/perspective';
@@ -453,14 +453,14 @@ describe('row descriptions', () => {
         }
       }
     }
-    for (const key of FAN_ROWS) {
+    for (const key of [...FAN_ROWS, ...fanRows({isNote: true})]) {
       expect(rowDescription(key).length).toBeGreaterThan(20);
     }
     expect(guidesRows(guidesScreenState([{x: 500, y: 400}], rect, 'curved'), {hasPanels: false, isNote: true})).toContain('spokes');
   });
   it('has a text for every row key and no empty one', () => {
     const keys = Object.keys(ROW_DESCRIPTIONS) as RowKey[];
-    expect(keys.length).toBe(10);
+    expect(keys.length).toBe(11);
     keys.forEach(k => expect(ROW_DESCRIPTIONS[k].trim()).not.toBe(''));
     expect(rowDescription('stopAt')).toBe(
       "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
@@ -723,5 +723,88 @@ describe('cutGuides with floor grid lines', () => {
       const xs = [s.a.x, s.b.x].sort((p, q) => p - q);
       expect(xs[1] <= 300 || xs[0] >= 310).toBe(true);
     }
+  });
+});
+
+// TASK-0064: the "Old guides" row (Replace or Keep) and what a draw does with old guides.
+describe('the "Old guides" row', () => {
+  const s: GuidesScreenState = {showSpokes: false, showTwoPoints: false, showVerticals: true, showGrid: true, canDraw: true, message: null};
+  it('shows on the guides screen in a note, right after the Layer row, with or without a drawn frame', () => {
+    for (const hasPanels of [true, false]) {
+      const keys = guidesRows(s, {hasPanels, isNote: true});
+      expect(keys).toContain('oldGuides');
+      expect(keys.indexOf('oldGuides')).toBe(keys.indexOf('layer') + 1);
+    }
+  });
+  it('is hidden on the guides screen for a PDF and a note without layers', () => {
+    expect(guidesRows(s, {hasPanels: false, isNote: false})).not.toContain('oldGuides');
+    expect(guidesRows(s, {hasPanels: false, isNote: true, noLayers: true})).not.toContain('oldGuides');
+  });
+  it('is the last row of the fan screen in a note, and hidden for a PDF and a note without layers', () => {
+    expect(fanRows({isNote: true})).toEqual(['count', 'colour', 'horizon', 'oldGuides']);
+    expect(fanRows({isNote: false})).toEqual(['count', 'colour', 'horizon']);
+    expect(fanRows({isNote: true, noLayers: true})).toEqual([]);
+    expect(FAN_ROWS).toEqual(['count', 'colour', 'horizon']);
+  });
+  it('offers Replace and Keep, and starts on Replace', () => {
+    expect(OLD_GUIDES_CHOICES.map(c => c.label)).toEqual(['Replace', 'Keep']);
+    expect(OLD_GUIDES_DEFAULT).toBe('replace');
+    expect(OLD_GUIDES_CHOICES[0].value).toBe(OLD_GUIDES_DEFAULT);
+  });
+  it('has a description in plain words, and the Layer row no longer says drawing again always replaces', () => {
+    expect(rowDescription('oldGuides')).toBe(
+      "Replace removes the plugin's old guides in the same area on the layer first. Keep adds the new guides to them, to combine guides from several sets of marks. A later draw with Replace removes all of them at once, so put a set you want to redraw alone on its own layer.",
+    );
+    expect(rowDescription('layer')).toContain('With Old guides: Replace');
+    expect(rowDescription('layer')).not.toMatch(/^The layer the guides go on\. Drawing again replaces/);
+  });
+});
+
+describe('oldGuidesAction: what a draw in a note does with old guides', () => {
+  it('Replace does what build 1.1.8 did: clear the layer on the fan screen, remove in the panel on the guides screen', () => {
+    expect(oldGuidesAction(true, false, 'replace')).toBe('clear-layer');
+    expect(oldGuidesAction(true, true, 'replace')).toBe('remove-in-panel');
+    // Without a choice (every caller before TASK-0064) it is Replace.
+    expect(oldGuidesAction(true, false)).toBe('clear-layer');
+    expect(oldGuidesAction(true, true)).toBe('remove-in-panel');
+  });
+  it('Keep removes nothing and clears nothing, on both screens', () => {
+    expect(oldGuidesAction(true, false, 'keep')).toBe('keep');
+    expect(oldGuidesAction(true, true, 'keep')).toBe('keep');
+  });
+  it('makes a new layer whatever the choice', () => {
+    for (const choice of ['replace', 'keep'] as const) {
+      for (const inPanel of [true, false]) {
+        expect(oldGuidesAction(false, inPanel, choice)).toBe('make-layer');
+      }
+    }
+  });
+});
+
+describe('the line after a draw that kept the old guides', () => {
+  it('gives the number when the panel list was read, and a plain sentence when it was not', () => {
+    expect(keptSentence(57, true)).toBe('Kept 57 old guides in this panel.');
+    expect(keptSentence(1, true)).toBe('Kept 1 old guide in this panel.');
+    expect(keptSentence(0, true)).toBe('No old guides in this panel.');
+    expect(keptSentence(null, true)).toBe('Kept the old guides in this panel.');
+    expect(keptSentence(null, false)).toBe('Kept the old guides on this layer.');
+  });
+  it('keeps the guides screen open after a Keep draw, so a forgotten Keep shows', () => {
+    const ok = {requested: 10, inserted: 10, failed: 0, note: 'Kept 57 old guides in this panel.'};
+    expect(closesAfterDraw({...ok, kept: true})).toBe(false);
+    expect(closesAfterDraw({...ok, kept: false})).toBe(true);
+    expect(afterDrawMessage({...ok, kept: true})).toBe('Done. Kept 57 old guides in this panel. Close this screen to see the lines.');
+    expect(afterDrawMessage({...ok, note: 'Kept the old guides on this layer.', kept: true}, true)).toBe(
+      'Done. Kept the old guides on this layer. Close this screen to see the lines.',
+    );
+    const unreloaded = 'Kept the old guides in this panel. Could not reload the note; close and reopen it to see the lines.';
+    expect(afterDrawMessage({...ok, note: unreloaded, kept: true})).toBe('Done. ' + unreloaded);
+  });
+  it('says what it said before for a Replace draw and for a failure', () => {
+    const ok = {requested: 10, inserted: 10, failed: 0, note: 'Removed the old guides in this panel. Could not reload the note; close and reopen it to see the lines.'};
+    expect(afterDrawMessage(ok)).toBe(ok.note);
+    expect(afterDrawMessage({...ok, kept: false}, true)).toBe(DONE_MESSAGE);
+    const failed = {...ok, inserted: 0, failed: 10, firstError: 'x', kept: true};
+    expect(afterDrawMessage(failed)).toBe(drawFailure({requested: 10, failed: 10, firstError: 'x'}));
   });
 });
