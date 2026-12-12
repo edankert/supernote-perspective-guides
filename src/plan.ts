@@ -3,7 +3,7 @@
  */
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide, type MarkShape, type MarksResult} from './marks';
 import {cutPolyline, cutSegment, pointInRegion, type CellGrid} from './pixels';
-import {fitView, isVerticalPoint, type TwoPointsChoice} from './guides';
+import {fitView, floorGridApplies, isVerticalPoint, type TwoPointsChoice} from './guides';
 import {pageRect, type Point, type Rect, type Segment, type Size} from './perspective';
 
 /** The layer the plugin draws on. */
@@ -191,6 +191,10 @@ export function describeMarks(result: MarksResult, page?: Size): string {
   if (boxes.length === 0 || others > 0) {
     parts.push(`${boxes.length > 0 ? 'Other marks: ' : 'Found '}${plural(others, 'vanishing point', 'vanishing points')}.`);
   }
+  if (result.tilt !== undefined) {
+    // The size of the lean, as the Supernote showed it while the bar was drawn; the sign follows the page's y-down axis.
+    parts.push(`Tilted horizon: ${plural(Math.abs(Math.round((result.tilt * 180) / Math.PI)), 'degree', 'degrees')}.`);
+  }
   if (result.leftOut) {
     parts.push(
       `${plural(result.leftOut, 'line was', 'lines were')} left out because ${result.leftOut === 1 ? 'it fits' : 'they fit'} no mark. Draw a box in perspective instead of loose lines.`,
@@ -363,30 +367,31 @@ export const CURVED_NEEDS_MESSAGE =
 export const NOT_A_BOX_MESSAGE = "These three points cannot be the corners of a square box; check the box's lines";
 
 /** Which choices the guides screen shows and whether "Draw" is enabled, for the marks' points and the "Lines" choice. */
-export type GuidesScreenState = {showSpokes: boolean; showTwoPoints: boolean; showVerticals: boolean; canDraw: boolean; message: string | null};
+export type GuidesScreenState = {showSpokes: boolean; showTwoPoints: boolean; showVerticals: boolean; showGrid: boolean; canDraw: boolean; message: string | null};
 
 /**
  * The screen's state. `rect` is the panel (or the page) the guides will fill; it tells a level point from a vertical one.
  * "Two points" shows for Curved with exactly two level points, from crosses or from a box (Edwin, 2026-12-10); "Both ends" is
- * the four-point grid.
+ * the four-point grid. "Floor grid" shows for Straight with one or two level points plus at most one vertical point
+ * (`floorGridApplies`).
  */
 export function guidesScreenState(points: Point[], rect: Rect, lines: LinesChoice, fromBox: boolean = false): GuidesScreenState {
   if (lines === 'straight') {
-    return {showSpokes: false, showTwoPoints: false, showVerticals: true, canDraw: true, message: null};
+    return {showSpokes: false, showTwoPoints: false, showVerticals: true, showGrid: floorGridApplies(rect, points), canDraw: true, message: null};
   }
   if (points.length === 3) {
     const ok = fitView(points, rect) !== null;
-    return {showSpokes: false, showTwoPoints: false, showVerticals: false, canDraw: ok, message: ok ? null : NOT_A_BOX_MESSAGE};
+    return {showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: ok, message: ok ? null : NOT_A_BOX_MESSAGE};
   }
   const fishEye = points.length === 1;
   const twoLevel = points.length === 2 && points.every(q => !isVerticalPoint(rect, q));
   const ok = fishEye || (twoLevel && (!fromBox || fitView(points, rect) !== null));
-  return {showSpokes: fishEye, showTwoPoints: twoLevel, showVerticals: false, canDraw: ok, message: ok ? null : CURVED_NEEDS_MESSAGE};
+  return {showSpokes: fishEye, showTwoPoints: twoLevel, showVerticals: false, showGrid: false, canDraw: ok, message: ok ? null : CURVED_NEEDS_MESSAGE};
 }
 
 
 /** The rows of the guides and fan screens. The "stopAt" key is the "Panel edges" row. */
-export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'type' | 'verticals' | 'stopAt' | 'layer';
+export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'type' | 'verticals' | 'grid' | 'stopAt' | 'layer';
 
 /** The extra sentence under "Line colour" while black is chosen (a black guide is told from a user's line only by its pen width). */
 export const BLACK_COLOUR_NOTE =
@@ -405,7 +410,8 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   type:
     '2-point: the curves meet at your two vanishing points, as the two sides of a box do. 4-point: the two points are read as the far left and right of the view, and two more are added above and below the middle, so arcs run through all four.',
   verticals:
-    'Adds straight upright lines, evenly spaced, for walls and posts. With three vanishing points the third point has its own lines, so none are added.',
+    'Adds straight upright lines, evenly spaced, for walls and posts. When the horizon tilts, they lean with it. With three vanishing points the third point has its own lines, so none are added.',
+  grid: 'Draws floor tiles below the horizon that shrink with distance, so you can place figures and objects in scale. The tiles replace the guide lines below the horizon. A higher number of lines gives smaller tiles.',
   stopAt:
     "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
   layer:
@@ -437,6 +443,9 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
   if (screen.showVerticals) {
     rows.push('verticals');
   }
+  if (screen.showGrid) {
+    rows.push('grid');
+  }
   if (!opts.hasPanels && opts.isNote) {
     rows.push('stopAt');
   }
@@ -449,8 +458,11 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
 /** The rows of the fan screen. */
 export const FAN_ROWS: RowKey[] = ['count', 'colour', 'horizon'];
 
-/** What curved guides are drawn from: the points, the panels, and a large circle if the selection held one. */
-export type GuidesInput = {points: Point[]; panels: Rect[]; circle: {centre: Point; radius: number} | null; fromBox: boolean};
+/**
+ * What the guides are drawn from: the points, the panels, a large circle if the selection held one, and the tilt of a
+ * one-point horizon in radians when a lone cross leans (`readMarks`). Curved guides ignore the tilt.
+ */
+export type GuidesInput = {points: Point[]; panels: Rect[]; circle: {centre: Point; radius: number} | null; fromBox: boolean; tilt?: number};
 
 /**
  * The marks as input for the guides. A lone large circle is an "error" result (it makes no vanishing point); with
@@ -459,7 +471,8 @@ export type GuidesInput = {points: Point[]; panels: Rect[]; circle: {centre: Poi
 export function guidesInput(marks: MarksResult, lines: LinesChoice): GuidesInput | null {
   if (marks.kind === 'ok') {
     const boxPoints = (marks.boxes ?? []).reduce((n, b) => n + b.length, 0);
-    return {points: marks.points, panels: marks.panels, circle: marks.circle ?? null, fromBox: boxPoints > 0 && boxPoints === marks.points.length};
+    const fromBox = boxPoints > 0 && boxPoints === marks.points.length;
+    return {points: marks.points, panels: marks.panels, circle: marks.circle ?? null, fromBox, ...(marks.tilt !== undefined ? {tilt: marks.tilt} : {})};
   }
   if (lines === 'curved' && marks.circle) {
     return {points: [marks.circle.centre], panels: marks.panels ?? [], circle: marks.circle, fromBox: false};

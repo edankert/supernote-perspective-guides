@@ -1,6 +1,8 @@
 import {floodFill, type CellGrid} from '../src/pixels';
 import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, BLACK_COLOUR_NOTE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey} from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
+import {guideLines} from '../src/guides';
+import type {Point, Segment} from '../src/perspective';
 
 describe('chooseGuidesLayer', () => {
   it('reuses the layer named Guides', () => {
@@ -64,6 +66,17 @@ describe('describeMarks', () => {
     expect(describeMarks({kind: 'ok', points: pts, panels: [], boxes: [pts]}, {width: 1920, height: 2560})).toBe(
       'A box: 2 vanishing points, both off the page.',
     );
+  });
+  it('names the tilt of a one-point horizon in whole degrees (TASK-0055)', () => {
+    const one = [{x: 700, y: 900}];
+    expect(describeMarks({kind: 'ok', points: one, panels: [], tilt: (12 * Math.PI) / 180})).toBe('Found 1 vanishing point. Tilted horizon: 12 degrees.');
+    expect(describeMarks({kind: 'ok', points: one, panels: [panel], tilt: (-3 * Math.PI) / 180})).toBe(
+      'Found 1 vanishing point. Tilted horizon: 3 degrees. Panel 800 × 600 px.',
+    );
+    expect(describeMarks({kind: 'ok', points: one, panels: [], tilt: Math.PI / 180})).toBe('Found 1 vanishing point. Tilted horizon: 1 degree.');
+  });
+  it('adds no tilt sentence without a tilt', () => {
+    expect(describeMarks({kind: 'ok', points: [{x: 700, y: 900}], panels: []})).toBe('Found 1 vanishing point.');
   });
   it('describes marks beside a box and counts the lines left out', () => {
     const boxPts = [{x: -3000, y: 1000}];
@@ -198,19 +211,25 @@ describe('guidesScreenState', () => {
   const rect = {left: 0, top: 0, right: 1400, bottom: 1800};
   const level = (x: number) => ({x, y: 900});
   const vertical = {x: 700, y: -4000};
-  it('shows the straight screen as before, whatever the points', () => {
-    for (const pts of [[], [level(1)], [level(1), level(2)], [level(1), level(2), level(3)]]) {
-      expect(guidesScreenState(pts, rect, 'straight')).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: true, canDraw: true, message: null});
+  it('shows the straight screen as before, whatever the points; "Floor grid" only for one or two level points', () => {
+    const cases: [Point[], boolean][] = [
+      [[], false],
+      [[level(1)], true],
+      [[level(1), level(2)], true],
+      [[level(1), level(2), level(3)], false],
+    ];
+    for (const [pts, showGrid] of cases) {
+      expect(guidesScreenState(pts, rect, 'straight')).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: true, showGrid, canDraw: true, message: null});
     }
   });
   it('curved with no points: message, no Draw', () => {
-    expect(guidesScreenState([], rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, canDraw: false, message: CURVED_NEEDS_MESSAGE});
+    expect(guidesScreenState([], rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: false, message: CURVED_NEEDS_MESSAGE});
   });
   it('curved with one point: fish-eye, Spokes shown', () => {
-    expect(guidesScreenState([level(700)], rect, 'curved')).toEqual({showSpokes: true, showTwoPoints: false, showVerticals: false, canDraw: true, message: null});
+    expect(guidesScreenState([level(700)], rect, 'curved')).toEqual({showSpokes: true, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null});
   });
   it('curved with two level points not from a box: Two points shown, no Spokes', () => {
-    expect(guidesScreenState([level(200), level(1200)], rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: true, showVerticals: false, canDraw: true, message: null});
+    expect(guidesScreenState([level(200), level(1200)], rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: true, showVerticals: false, showGrid: false, canDraw: true, message: null});
   });
   it('curved with two points, one vertical: message, no Draw', () => {
     const s = guidesScreenState([level(200), vertical], rect, 'curved');
@@ -220,11 +239,11 @@ describe('guidesScreenState', () => {
   });
   it('curved with three points of a square box: box guides, no Spokes', () => {
     const pts = [{x: -3000, y: 1500}, {x: 4000, y: 1700}, {x: 700, y: -2500}];
-    expect(guidesScreenState(pts, rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, canDraw: true, message: null});
+    expect(guidesScreenState(pts, rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null});
   });
   it('curved with three points no square box could make: says so, no Draw', () => {
     const s = guidesScreenState([{x: 300, y: 300}, {x: 300, y: 300}, {x: 1000, y: 500}], rect, 'curved');
-    expect(s).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, canDraw: false, message: NOT_A_BOX_MESSAGE});
+    expect(s).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: false, message: NOT_A_BOX_MESSAGE});
     expect(NOT_A_BOX_MESSAGE).toMatch(/cannot be the corners of a square box/);
   });
   it('curved with two level points from a box: draws', () => {
@@ -244,7 +263,7 @@ describe('guidesScreenState', () => {
   it('three crosses in a blunt triangle (page 2, panel 4) can be drawn; points no fit has at right angles cannot', () => {
     const panel = {left: 162, top: 1894, right: 1823, bottom: 2457};
     const s = guidesScreenState([{x: 1018, y: 1938}, {x: 422, y: 2379}, {x: 1612, y: 2375}], panel, 'curved');
-    expect(s).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, canDraw: true, message: null});
+    expect(s).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null});
   });
   it('there is no Curve strength on the screen state', () => {
     expect(Object.keys(guidesScreenState([level(700)], rect, 'curved'))).not.toContain('showStrength');
@@ -273,6 +292,11 @@ describe('guidesInput', () => {
     expect(guidesInput({kind: 'ok', points: pts, panels: [], boxes: [pts]}, 'curved')?.fromBox).toBe(true);
     expect(guidesInput({kind: 'ok', points: pts, panels: []}, 'curved')?.fromBox).toBe(false);
     expect(guidesInput({kind: 'ok', points: [...pts, {x: 5, y: 6}], panels: [], boxes: [pts]}, 'curved')?.fromBox).toBe(false);
+  });
+  it('carries the tilt of a one-point horizon, and has none when the marks have none (TASK-0055)', () => {
+    const one = [{x: 700, y: 900}];
+    expect(guidesInput({kind: 'ok', points: one, panels: [], tilt: 0.2}, 'straight')?.tilt).toBe(0.2);
+    expect(guidesInput({kind: 'ok', points: one, panels: []}, 'straight')).not.toHaveProperty('tilt');
   });
 });
 
@@ -414,10 +438,10 @@ describe('closesAfterDraw', () => {
 describe('row descriptions', () => {
   const rect = {left: 0, top: 0, right: 1000, bottom: 800};
   const states: GuidesScreenState[] = [
-    {showSpokes: false, showTwoPoints: false, showVerticals: true, canDraw: true, message: null},
-    {showSpokes: true, showTwoPoints: false, showVerticals: false, canDraw: true, message: null},
-    {showSpokes: false, showTwoPoints: true, showVerticals: false, canDraw: true, message: null},
-    {showSpokes: false, showTwoPoints: false, showVerticals: false, canDraw: false, message: 'x'},
+    {showSpokes: false, showTwoPoints: false, showVerticals: true, showGrid: true, canDraw: true, message: null},
+    {showSpokes: true, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null},
+    {showSpokes: false, showTwoPoints: true, showVerticals: false, showGrid: false, canDraw: true, message: null},
+    {showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: false, message: 'x'},
   ];
   it('gives every row the guides screen can show a description', () => {
     for (const s of states) {
@@ -436,7 +460,7 @@ describe('row descriptions', () => {
   });
   it('has a text for every row key and no empty one', () => {
     const keys = Object.keys(ROW_DESCRIPTIONS) as RowKey[];
-    expect(keys.length).toBe(9);
+    expect(keys.length).toBe(10);
     keys.forEach(k => expect(ROW_DESCRIPTIONS[k].trim()).not.toBe(''));
     expect(rowDescription('stopAt')).toBe(
       "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
@@ -596,5 +620,82 @@ describe('pageStrokeKind: which page elements shape the panel (FEAT-0006, TASK-0
   });
   it('skips a missing element', () => {
     expect(pageStrokeKind(null, MAIN, GUIDES, [])).toBe('skip');
+  });
+});
+
+// TASK-0054: the "Floor grid" row, and grid lines cut to a template panel like the other guides.
+describe('the "Floor grid" row', () => {
+  const rect = {left: 0, top: 0, right: 1400, bottom: 1800};
+  const level = (x: number) => ({x, y: 900});
+  const vertical = {x: 700, y: -4000};
+  const rows = (pts: Point[], lines: 'straight' | 'curved' = 'straight') => guidesRows(guidesScreenState(pts, rect, lines), {hasPanels: false, isNote: true});
+  const after = (keys: string[]) => keys.indexOf('grid') === keys.indexOf('verticals') + 1;
+  it('shows after "Vertical lines" for straight lines with one or two level points, with or without a vertical point', () => {
+    for (const pts of [[level(700)], [level(200), level(1200)], [level(200), level(1200), vertical], [level(700), vertical]]) {
+      const keys = rows(pts);
+      expect(keys).toContain('grid');
+      expect(after(keys)).toBe(true);
+    }
+  });
+  it('is hidden for curved lines, a single vertical point, three level points, two vertical points and no points', () => {
+    expect(rows([level(700)], 'curved')).not.toContain('grid');
+    expect(rows([level(200), level(1200)], 'curved')).not.toContain('grid');
+    expect(rows([vertical])).not.toContain('grid');
+    expect(rows([level(200), level(700), level(1200)])).not.toContain('grid');
+    expect(rows([level(700), vertical, {x: 700, y: 6000}])).not.toContain('grid');
+    expect(rows([])).not.toContain('grid');
+  });
+  it('has a description in plain words', () => {
+    expect(ROW_DESCRIPTIONS.grid).toBe(
+      'Draws floor tiles below the horizon that shrink with distance, so you can place figures and objects in scale. The tiles replace the guide lines below the horizon. A higher number of lines gives smaller tiles.',
+    );
+    expect(rowDescription('grid')).toBe(ROW_DESCRIPTIONS.grid);
+  });
+});
+
+describe('cutGuides with floor grid lines', () => {
+  // A 600 × 400 px panel on a grid of 10 px cells: ink along the border, and a wall up from the bottom at x 300 to 310.
+  const cols = 60;
+  const rowsN = 40;
+  const ink = new Uint8Array(cols * rowsN);
+  for (let c = 0; c < cols; c++) {
+    ink[c] = 1;
+    ink[(rowsN - 1) * cols + c] = 1;
+  }
+  for (let r = 0; r < rowsN; r++) {
+    ink[r * cols] = 1;
+    ink[r * cols + cols - 1] = 1;
+  }
+  const open = floodFill({cols, rows: rowsN, cell: 10, cells: ink}, {col: 5, row: 5});
+  const walled = new Uint8Array(ink);
+  for (let r = 25; r < rowsN; r++) {
+    walled[r * cols + 30] = 1;
+  }
+  const split = floodFill({cols, rows: rowsN, cell: 10, cells: walled}, {col: 5, row: 5});
+  const bounds = {left: 10, top: 10, right: 590, bottom: 390};
+  const vp = {x: 300, y: 120};
+  const {others} = guideLines([vp], bounds, 24, {floorGrid: true, verticals: false});
+  const level = (s: Segment) => s.a.y === s.b.y;
+  it('the one-point grid has lines across the view, which pass through no vanishing point', () => {
+    expect(others.filter(level).length).toBeGreaterThan(3);
+  });
+  it('keeps every grid line whole in an open panel, give or take a cell at each end', () => {
+    const cut = cutGuides(others, [vp], open, null);
+    expect(cut).toHaveLength(others.length);
+    cut.forEach((s, i) => {
+      const near = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y) <= 15;
+      const o = others[i];
+      expect((near(s.a, o.a) && near(s.b, o.b)) || (near(s.a, o.b) && near(s.b, o.a))).toBe(true);
+    });
+  });
+  it('stops a line across the view at a wall, as it stops any other guide: one piece, on one side of the wall', () => {
+    const below = others.filter(s => level(s) && s.a.y > 260);
+    expect(below.length).toBeGreaterThan(0);
+    const cut = cutGuides(below, [vp], split, null);
+    expect(cut).toHaveLength(below.length);
+    for (const s of cut) {
+      const xs = [s.a.x, s.b.x].sort((p, q) => p - q);
+      expect(xs[1] <= 300 || xs[0] >= 310).toBe(true);
+    }
   });
 });

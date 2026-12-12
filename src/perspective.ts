@@ -128,12 +128,14 @@ function insideRect(rect: Rect, p: Point): boolean {
 
 /**
  * Guide lines from a vanishing point, limited to a rectangle (the page, or a panel on it).
- * Inside the rectangle: `count` lines every 360/count degrees from 0 degrees, as onePointFan does.
+ * Inside the rectangle: `count` lines every 360/count degrees, starting at `startAngle` (radians, 0 when not given;
+ * with 0 this is what onePointFan does). A tilted horizon passes its angle here, so one ray runs along it.
  * Outside it: all `count` lines go across the rectangle, spaced evenly over only the directions that reach it.
  * Each line takes the middle of its share of that range, so none runs along an edge or touches only a corner.
  * Each line starts where it enters the rectangle (or at the point, when inside) and ends where it leaves.
+ * `startAngle` has no effect when the point is outside.
  */
-export function fanOverRect(rect: Rect, vp: Point, count: number): Segment[] {
+export function fanOverRect(rect: Rect, vp: Point, count: number, startAngle: number = 0): Segment[] {
   if (count <= 0 || rect.right <= rect.left || rect.bottom <= rect.top) {
     return [];
   }
@@ -142,7 +144,7 @@ export function fanOverRect(rect: Rect, vp: Point, count: number): Segment[] {
   const range = inside ? null : angleRangeToRect(rect, vp);
   const segments: Segment[] = [];
   for (let k = 0; k < count; k++) {
-    const angle = range ? range.start + (range.span * (k + 0.5)) / count : (2 * Math.PI * k) / count;
+    const angle = range ? range.start + (range.span * (k + 0.5)) / count : startAngle + (2 * Math.PI * k) / count;
     const end = {x: vp.x + reach * Math.cos(angle), y: vp.y + reach * Math.sin(angle)};
     const clipped = clipToPage(vp, end, rect);
     if (clipped && length(clipped) >= 1) {

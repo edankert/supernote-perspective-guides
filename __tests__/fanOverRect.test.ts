@@ -66,3 +66,27 @@ describe('fanOverRect', () => {
     expect(fanOverRect(rect, {x: 0, y: 0}, 0)).toEqual([]);
   });
 });
+
+describe('fanOverRect with a start angle (TASK-0055)', () => {
+  it('with the point inside, one ray leaves the point at exactly the start angle', () => {
+    const vp = {x: 702, y: 749};
+    const start = (12 * Math.PI) / 180;
+    const lines = fanOverRect(rect, vp, 24, start);
+    expectAllAcross(lines, rect, 24);
+    expect(lines[0].a).toEqual(vp);
+    const angle = Math.atan2(lines[0].b.y - vp.y, lines[0].b.x - vp.x);
+    // The far end is rounded to whole pixels, so the angle is within about 1 / 700 radian.
+    expect(Math.abs(angle - start)).toBeLessThan(0.002);
+    expect(lines.some(s => s.b.x === page.width && s.b.y === vp.y)).toBe(false);
+  });
+  it('with a start angle of 0, the output equals the output without one', () => {
+    const vp = {x: 702, y: 749};
+    expect(fanOverRect(rect, vp, 24, 0)).toEqual(fanOverRect(rect, vp, 24));
+  });
+  it('with the point outside, the start angle changes nothing', () => {
+    for (const vp of [{x: 702, y: -50}, {x: -3000, y: 900}, {x: 3000, y: -2000}]) {
+      expect(fanOverRect(rect, vp, 16, 0.3)).toEqual(fanOverRect(rect, vp, 16));
+      expect(fanOverRect(panel, vp, 16, -0.2)).toEqual(fanOverRect(panel, vp, 16));
+    }
+  });
+});

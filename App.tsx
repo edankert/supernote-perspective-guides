@@ -86,6 +86,8 @@ const VP_FRACTION = {x: 0.5, y: 0.4};
 let stopAtMemory: StopAt | null = null;
 /** The last "Vertical lines" choice, kept the same way. */
 let verticalsMemory = true;
+/** The last "Floor grid" choice, kept the same way; off until the user turns it on. */
+let gridMemory = false;
 /** The last "Lines" and "Spokes" choices, kept the same way. */
 let linesMemory: LinesChoice = 'straight';
 let spokesMemory: SpokesChoice = 'straight';
@@ -235,6 +237,11 @@ function App(): React.JSX.Element {
   const setVerticals = (v: boolean) => {
     verticalsMemory = v;
     setVerticalsState(v);
+  };
+  const [grid, setGridState] = useState(gridMemory);
+  const setGrid = (v: boolean) => {
+    gridMemory = v;
+    setGridState(v);
   };
 
   useEffect(() => {
@@ -401,6 +408,8 @@ function App(): React.JSX.Element {
     const points = input.points;
     const panels = input.panels;
     const curved = linesChoice === 'curved';
+    // A lone cross whose flatter bar leans tilts the one-point horizon (straight guides only).
+    const tilt = input.tilt;
     setBusy(true);
     setMessage('Drawing…');
     try {
@@ -414,14 +423,14 @@ function App(): React.JSX.Element {
       if (panels.length > 0) {
         // Frames drawn by hand win over template boxes.
         for (const rect of targetRects(panels, page.size)) {
-          const one = guideLines(points, rect, count, {verticals});
+          const one = guideLines(points, rect, count, {verticals, tilt, floorGrid: grid});
           lines.horizons.push(...one.horizons);
           lines.others.push(...one.others);
         }
       } else {
         found = await prepareTemplateRegion(page, markCentre(lasso), lasso, stopAt, () => setMessage(READING_TEMPLATE_MESSAGE));
         if (found.target) {
-          const whole = guideLines(points, found.target.bounds, count, {verticals});
+          const whole = guideLines(points, found.target.bounds, count, {verticals, tilt, floorGrid: grid});
           const region = found.target.region;
           lines = await timed('panel: cut guides', async () => ({
             horizons: cutGuides(whole.horizons, points, region, null),
@@ -429,7 +438,7 @@ function App(): React.JSX.Element {
           }));
           removeIn = [found.target.bounds];
         } else {
-          lines = guideLines(points, targetRects([], page.size)[0], count, {verticals});
+          lines = guideLines(points, targetRects([], page.size)[0], count, {verticals, tilt, floorGrid: grid});
         }
         if (lines.horizons.length + lines.others.length === 0) {
           setMessage('No guide line fits inside the box. ' + found.notes.join(' '));
@@ -452,7 +461,7 @@ function App(): React.JSX.Element {
     } finally {
       setBusy(false);
     }
-  }, [page, marks, count, shade, horizon, lasso, stopAt, verticals, linesChoice, drawCurved, layerChoice]);
+  }, [page, marks, count, shade, horizon, lasso, stopAt, verticals, grid, linesChoice, drawCurved, layerChoice]);
 
   const input = marks ? guidesInput(marks, linesChoice) : null;
   const screen = input
@@ -679,6 +688,10 @@ function App(): React.JSX.Element {
             {input &&
               showRow('verticals') &&
               described('verticals', 'Vertical lines', <Toggle on={verticals} onPress={() => setVerticals(!verticals)} />, () => setVerticals(!verticals))}
+
+            {input &&
+              showRow('grid') &&
+              described('grid', 'Floor grid', <Toggle on={grid} onPress={() => setGrid(!grid)} />, () => setGrid(!grid))}
 
             {input &&
               showRow('stopAt') &&

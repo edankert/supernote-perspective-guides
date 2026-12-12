@@ -9,6 +9,8 @@
  *    another face is a panel (its bounding box). Every other face is part of a box: the opposite sides of a face share a direction,
  *    a line shared by two faces links them, and each direction whose edges are not parallel gives one vanishing point.
  * 3. An X (two short lines that cross within both of their lengths) is a point where they cross. Face lines are not reused.
+ *    When that cross is the only point, its flatter bar sets the horizon's tilt (`tilt`): its lean in whole degrees,
+ *    when that is not 0 and at most CROSS_TILT_MAX_DEG. A steeper flatter bar means an X, which keeps a level horizon.
  * 4. A four-corner polygon is a panel (its bounding box), never a source of points. Polygons and circles are kept in case
  *    a firmware or another app stores them; nothing depends on them.
  * 5. A circle with a radius of at most SMALL_CIRCLE_RADIUS px is a point at its centre. A larger circle is not a point:
@@ -50,10 +52,15 @@ export const X_MAX_LINE_LENGTH = 250;
 export const FRAME_CORNER_GAP = 40;
 /** First guess, to tune after a device run. A frame side may be this many degrees off exactly horizontal or vertical. */
 export const FRAME_TILT_DEG = 10;
+/**
+ * First guess, to tune on the device. A cross whose flatter bar leans more than this many degrees is an X (its bars lean
+ * about 45 degrees) and gives no tilt, so an X keeps a level horizon. A "+" whose flatter bar leans less tilts the horizon.
+ */
+export const CROSS_TILT_MAX_DEG = 30;
 
 export type MarksResult =
   /** Draw from these points, inside each panel (no panels: the page). `boxes` holds the points each drawn box gave; `leftOut` counts lines that fit no mark. */
-  | {kind: 'ok'; points: Point[]; panels: Rect[]; boxes?: Point[][]; leftOut?: number; circle?: BigCircle}
+  | {kind: 'ok'; points: Point[]; panels: Rect[]; boxes?: Point[][]; leftOut?: number; circle?: BigCircle; tilt?: number}
   /** Nothing to draw; `message` is a sentence for the user. */
   | {kind: 'error'; message: string; circle?: BigCircle; panels?: Rect[]};
 
@@ -331,9 +338,24 @@ function segmentCrossing(p: RawLine, q: RawLine): Point | null {
   return within(p) && within(q) ? c : null;
 }
 
-/** Takes every X (two short lines crossing within both lengths) out of the lines; returns its points and the lines left over. */
-function takeXMarks(lines: RawLine[]): {points: Point[]; rest: RawLine[]} {
+/**
+ * How far a line leans from level, in whole degrees from -90 to 90, measured on the page (y down): a line that falls
+ * toward the right leans by a positive angle. Rounded because the Supernote shows a line's angle in whole degrees.
+ */
+function leanDeg(l: RawLine): number {
+  const deg = (Math.atan2(l.b.y - l.a.y, l.b.x - l.a.x) * 180) / Math.PI;
+  // Fold the direction into (-90, 90], so a line drawn right to left leans the same as one drawn left to right.
+  const folded = deg > 90 ? deg - 180 : deg <= -90 ? deg + 180 : deg;
+  return Math.round(folded) + 0;
+}
+
+/**
+ * Takes every X (two short lines crossing within both lengths) out of the lines; returns its points and the lines left
+ * over. `leans` holds, for each point, the lean of its flatter bar in whole degrees (see `leanDeg`).
+ */
+function takeXMarks(lines: RawLine[]): {points: Point[]; leans: number[]; rest: RawLine[]} {
   const points: Point[] = [];
+  const leans: number[] = [];
   const used = new Set<RawLine>();
   const short = lines.filter(l => length(l) <= X_MAX_LINE_LENGTH);
   for (let i = 0; i < short.length; i++) {
@@ -344,12 +366,14 @@ function takeXMarks(lines: RawLine[]): {points: Point[]; rest: RawLine[]} {
       const c = segmentCrossing(short[i], short[j]);
       if (c) {
         points.push(c);
+        const [li, lj] = [leanDeg(short[i]), leanDeg(short[j])];
+        leans.push(Math.abs(lj) < Math.abs(li) ? lj : li);
         used.add(short[i]);
         used.add(short[j]);
       }
     }
   }
-  return {points, rest: lines.filter(l => !used.has(l))};
+  return {points, leans, rest: lines.filter(l => !used.has(l))};
 }
 
 /** Reads the lassoed shapes. See the module comment for the rules. */
@@ -425,5 +449,8 @@ export function readMarks(shapes: MarkShape[]): MarksResult {
       message: faced.boxes.length > 0 ? noPointBox : 'These lines make no vanishing point. Draw a box in perspective with the line tool, or a small X.',
     };
   }
-  return {kind: 'ok', points, panels, boxes: faced.boxes, leftOut, ...(big ? {circle: big} : {})};
+  // A lone cross whose flatter bar leans sets the horizon's tilt; an X (steeper bars) and every other mark keep it level.
+  const lean = points.length === 1 && xed.points.length === 1 ? xed.leans[0] : 0;
+  const tilted = lean !== 0 && Math.abs(lean) <= CROSS_TILT_MAX_DEG ? {tilt: (lean * Math.PI) / 180} : {};
+  return {kind: 'ok', points, panels, boxes: faced.boxes, leftOut, ...(big ? {circle: big} : {}), ...tilted};
 }

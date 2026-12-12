@@ -1,6 +1,7 @@
 import {boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeGuides, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN} from '../src/guides';
 import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
-import {onePointFan} from '../src/perspective';
+import {fanOverRect, onePointFan} from '../src/perspective';
+import {floorGrid, floorGridFamilies} from '../src/grid';
 import type {Point, Rect, Segment} from '../src/perspective';
 
 const page: Rect = {left: 0, top: 0, right: 1404, bottom: 1872};
@@ -177,6 +178,79 @@ describe('guideSet with four or more points', () => {
       expect(off.some(s => isVertical(s) && s.a.y === page.top && s.b.y === page.bottom)).toBe(false);
     }
   });
+  describe('upright lines under a tilted horizon (TASK-0052)', () => {
+    const fans = (pts: Point[], rect: Rect, count: number) => guideLines(pts, rect, count, {verticals: false}).others;
+    const uprights = (pts: Point[], rect: Rect, count: number) => {
+      const without = new Set(fans(pts, rect, count).map(s => JSON.stringify(s)));
+      return guideLines(pts, rect, count).others.filter(s => !without.has(JSON.stringify(s)));
+    };
+    const len = (s: Segment) => Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
+    /** The angle between the segment and the line p-q, in degrees, 0 to 90. */
+    const angleTo = (s: Segment, p: Point, q: Point) => {
+      const d = Math.abs(Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x) - Math.atan2(q.y - p.y, q.x - p.x)) * (180 / Math.PI);
+      const m = d % 180;
+      return Math.min(m, 180 - m);
+    };
+
+    it('two level points at different heights: the upright lines stand at right angles to the horizon', () => {
+      const p = {x: -600, y: 700};
+      const q = {x: 2200, y: 1300};
+      const ups = uprights([p, q], page, 12);
+      expect(ups.length).toBe(12);
+      expect(ups.every(s => inside(page, s))).toBe(true);
+      expect(ups.some(isVertical)).toBe(false);
+      for (const s of ups.filter(u => len(u) > 200)) {
+        expect(Math.abs(angleTo(s, p, q) - 90)).toBeLessThan(0.5);
+      }
+    });
+    it('the upright lines cover the panel from side to side, evenly spaced along the horizon', () => {
+      const p = {x: -600, y: 500};
+      const q = {x: 2200, y: 900};
+      const ups = uprights([p, q], panel, 8);
+      const n = Math.hypot(q.x - p.x, q.y - p.y);
+      const along = (v: Point) => (v.x * (q.x - p.x) + v.y * (q.y - p.y)) / n;
+      const at = ups.map(s => along(s.a)).sort((a, b) => a - b);
+      const gaps = at.slice(1).map((v, i) => v - at[i]);
+      expect(ups.length).toBe(8);
+      expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(2);
+      const corners = [along({x: panel.left, y: panel.bottom}), along({x: panel.right, y: panel.top})];
+      expect(at[0] - Math.min(...corners)).toBeLessThan(gaps[0]);
+      expect(Math.max(...corners) - at[at.length - 1]).toBeLessThan(gaps[0]);
+      expect(ups.every(s => inside(panel, s) && len(s) >= 20)).toBe(true);
+    });
+    it('a tilt of a few pixels still leans the upright lines to match', () => {
+      const p = {x: 100, y: 900};
+      const q = {x: 1300, y: 912};
+      const ups = uprights([p, q], page, 8);
+      expect(ups.length).toBe(8);
+      // 12 px over 1200 px is 0.57 degrees: over the page's 1872 px height each line shifts about 19 px sideways, to the left going down.
+      for (const s of ups) {
+        const top = s.a.y < s.b.y ? s.a : s.b;
+        const bottom = s.a.y < s.b.y ? s.b : s.a;
+        expect(top.x - bottom.x).toBeGreaterThan(15);
+        expect(top.x - bottom.x).toBeLessThan(23);
+      }
+    });
+    it('two points at the same height: the same vertical lines as one point gives', () => {
+      const two = uprights([{x: 300, y: 900}, {x: 1100, y: 900}], page, 12);
+      const one = uprights([{x: 700, y: 900}], page, 12);
+      expect(two.every(isVertical)).toBe(true);
+      expect(two.map(s => s.a.x)).toEqual(one.map(s => s.a.x));
+      expect(two.every(s => s.a.y === 0 && s.b.y === 1872)).toBe(true);
+    });
+    it('a level point with a vertical point, and four points, keep exactly vertical lines', () => {
+      const withVertical = uprights([{x: 300, y: 900}, {x: 700, y: -4000}], page, 6);
+      expect(withVertical.length).toBeGreaterThan(0);
+      expect(withVertical.every(isVertical)).toBe(true);
+      const four = [{x: 100, y: 700}, {x: 1300, y: 800}, {x: 500, y: 1000}, {x: 900, y: 1200}];
+      expect(uprights(four, page, 6).every(isVertical)).toBe(true);
+    });
+    it('with "Vertical lines" off, a tilted horizon adds no upright lines', () => {
+      const pts = [{x: -600, y: 700}, {x: 2200, y: 1300}];
+      expect(guideLines(pts, page, 12, {verticals: false}).others).toEqual(fans(pts, page, 12));
+    });
+  });
+
   it('with vertical lines on, the output is the same as before', () => {
     const pts = [{x: 700, y: 900}];
     expect(guideSet(pts, page, 12, {verticals: true})).toEqual(guideSet(pts, page, 12));
@@ -597,5 +671,201 @@ describe('guides that meet at the marked points (stereographic fit)', () => {
 
   it('a fit draws nothing for a zero count', () => {
     expect(boxGuides(three, rect, 0)).toEqual({horizons: [], others: []});
+  });
+});
+
+// TASK-0055: one point from a leaning cross gives a tilted horizon; the upright lines and the fan follow it.
+describe('guideLines with a tilted one-point horizon', () => {
+  const deg = Math.PI / 180;
+  const p = {x: 700, y: 900};
+  /** The direction of a segment, in degrees from -90 to 90. */
+  const dirDeg = (s: Segment) => {
+    const d = (Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x) * 180) / Math.PI;
+    return d > 90 ? d - 180 : d <= -90 ? d + 180 : d;
+  };
+  /** The angle between two segments, 0 to 90 degrees. */
+  const between = (s: Segment, t: Segment) => {
+    const d = Math.abs(dirDeg(s) - dirDeg(t)) % 180;
+    return Math.min(d, 180 - d);
+  };
+  const distToLine = (q: Point, s: Segment) =>
+    Math.abs((s.b.x - s.a.x) * (q.y - s.a.y) - (s.b.y - s.a.y) * (q.x - s.a.x)) / Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
+
+  it('a tilt of 12 degrees: the horizon runs through the point at 12 degrees, uprights at right angles, no ray repeats it', () => {
+    const lines = guideLines([p], page, 12, {tilt: 12 * deg});
+    expect(lines.horizons).toHaveLength(1);
+    const h = lines.horizons[0];
+    expect(Math.abs(dirDeg(h) - 12)).toBeLessThan(0.5);
+    expect(distToLine(p, h)).toBeLessThan(1);
+    expect(inside(page, h)).toBe(true);
+    // The rays from the point and the upright lines: an upright line does not pass through the point (most of them).
+    const rays = lines.others.filter(s => distToLine(p, s) < 1.5 && (Math.hypot(s.a.x - p.x, s.a.y - p.y) < 1.5 || Math.hypot(s.b.x - p.x, s.b.y - p.y) < 1.5));
+    const ups = lines.others.filter(s => !rays.includes(s));
+    expect(ups.length).toBeGreaterThanOrEqual(11);
+    for (const s of ups.filter(u => Math.hypot(u.b.x - u.a.x, u.b.y - u.a.y) > 200)) {
+      expect(Math.abs(between(s, h) - 90)).toBeLessThan(0.5);
+    }
+    // No fan ray lies along the horizon: both rays at 12 and 192 degrees were dropped as repeats of it.
+    expect(rays.some(s => between(s, h) < 0.5)).toBe(false);
+    expect(rays).toHaveLength(10);
+    noDuplicates([...lines.horizons, ...lines.others]);
+    expect(lines.others.every(s => inside(page, s))).toBe(true);
+  });
+  it('a negative tilt leans the horizon the other way', () => {
+    const {horizons} = guideLines([p], page, 12, {tilt: -7 * deg});
+    expect(Math.abs(dirDeg(horizons[0]) + 7)).toBeLessThan(0.5);
+  });
+  it('with "Vertical lines" off, the tilt still sets the horizon and the fan, with no upright lines', () => {
+    const lines = guideLines([p], page, 12, {tilt: 12 * deg, verticals: false});
+    expect(Math.abs(dirDeg(lines.horizons[0]) - 12)).toBeLessThan(0.5);
+    expect(lines.others).toHaveLength(10);
+  });
+  it('inside a panel, the tilted guides stay in the panel', () => {
+    const lines = guideLines([{x: 500, y: 700}], panel, 9, {tilt: 20 * deg});
+    expect(lines.horizons).toHaveLength(1);
+    expect([...lines.horizons, ...lines.others].every(s => inside(panel, s))).toBe(true);
+  });
+  it('with one point and no tilt, or a tilt of 0, the output equals today\'s', () => {
+    const today = guideLines([p], page, 12);
+    expect(guideLines([p], page, 12, {})).toEqual(today);
+    expect(guideLines([p], page, 12, {tilt: 0})).toEqual(today);
+    expect(guideLines([p], page, 12, {verticals: true, tilt: undefined})).toEqual(today);
+  });
+  it('with two or more points, the tilt is ignored', () => {
+    const two = [{x: -600, y: 700}, {x: 2200, y: 1300}];
+    expect(guideLines(two, page, 12, {tilt: 12 * deg})).toEqual(guideLines(two, page, 12));
+    const three = [{x: -2000, y: 900}, {x: 3400, y: 900}, {x: 700, y: -4000}];
+    expect(guideLines(three, page, 10, {tilt: 12 * deg})).toEqual(guideLines(three, page, 10));
+  });
+  it('with one vertical point, the tilt is ignored', () => {
+    const vertical = [{x: 700, y: -4000}];
+    expect(guideLines(vertical, page, 10, {tilt: 12 * deg})).toEqual(guideLines(vertical, page, 10));
+  });
+  it('guideSet passes the tilt through', () => {
+    const {horizons, others} = guideLines([p], page, 12, {tilt: 12 * deg});
+    expect(guideSet([p], page, 12, {tilt: 12 * deg})).toEqual([...horizons, ...others]);
+  });
+});
+
+// TASK-0054: "Floor grid: On" adds the floor grid and leaves out the fan rays on the grid's side of the horizon.
+describe('guideLines with the floor grid', () => {
+  const full = {left: 0, top: 0, right: 1920, bottom: 2560};
+  const key = (s: Segment) => `${s.a.x},${s.a.y},${s.b.x},${s.b.y}`;
+  const keys = (list: Segment[]) => new Set(list.map(key));
+  // Which side of the line through p and q the segment's middle lies on: positive is below a left-to-right line on the page.
+  const side = (p: Point, q: Point, s: Segment) => {
+    const len = Math.hypot(q.x - p.x, q.y - p.y);
+    const mx = (s.a.x + s.b.x) / 2;
+    const my = (s.a.y + s.b.y) / 2;
+    return ((q.x - p.x) * (my - p.y) - (q.y - p.y) * (mx - p.x)) / len;
+  };
+  const one = [{x: 960, y: 900}];
+  const two = [{x: -800, y: 900}, {x: 2700, y: 1000}];
+  const three = [...two, {x: 960, y: -6000}];
+
+  it('with floorGrid false, the output equals the output without the option, for one, two and three points', () => {
+    for (const pts of [one, two, three]) {
+      expect(guideLines(pts, full, 24, {floorGrid: false})).toEqual(guideLines(pts, full, 24));
+      expect(guideSet(pts, full, 24, {floorGrid: false})).toEqual(guideSet(pts, full, 24));
+    }
+  });
+
+  it('two level points: the grid is added, the fan rays below the horizon go, the rays above, the horizon and the upright lines stay', () => {
+    const off = guideLines(two, full, 24);
+    const on = guideLines(two, full, 24, {floorGrid: true});
+    const got = keys(on.others);
+    const grid = floorGrid(two, full, 24);
+    expect(grid.length).toBeGreaterThan(20);
+    grid.forEach(s => expect(got.has(key(s))).toBe(true));
+    const [v1, v2] = two;
+    const fans = two.flatMap(p => fanOverRect(full, p, 24));
+    const below = fans.filter(s => side(v1, v2, s) > 1);
+    const above = fans.filter(s => side(v1, v2, s) < -1);
+    expect(below.length).toBeGreaterThan(5);
+    expect(above.length).toBeGreaterThan(5);
+    below.forEach(s => expect(got.has(key(s))).toBe(false));
+    above.forEach(s => expect(got.has(key(s))).toBe(true));
+    expect(on.horizons).toEqual(off.horizons);
+    const fanKeys = keys(fans);
+    const uprights = off.others.filter(s => !fanKeys.has(key(s)));
+    expect(uprights).toHaveLength(24);
+    uprights.forEach(s => expect(got.has(key(s))).toBe(true));
+    // Nothing else: the upright lines, the rays above and the grid.
+    expect(on.others).toHaveLength(uprights.length + above.length + grid.length);
+  });
+
+  it('three points: the vertical point fixes the centre of view, and its own fan stays whole', () => {
+    const on = guideLines(three, full, 24, {floorGrid: true});
+    const got = keys(on.others);
+    floorGrid(two, full, 24, {vertical: three[2]}).forEach(s => expect(got.has(key(s))).toBe(true));
+    fanOverRect(full, three[2], 24).forEach(s => expect(got.has(key(s))).toBe(true));
+    fanOverRect(full, two[0], 24)
+      .filter(s => side(two[0], two[1], s) > 1)
+      .forEach(s => expect(got.has(key(s))).toBe(false));
+  });
+
+  it('one level point and one vertical point: a one-point grid, and the vertical fan stays', () => {
+    const pts = [{x: 960, y: 900}, {x: 960, y: -6000}];
+    const on = guideLines(pts, full, 24, {floorGrid: true});
+    const got = keys(on.others);
+    floorGrid([pts[0]], full, 24).forEach(s => expect(got.has(key(s))).toBe(true));
+    fanOverRect(full, pts[1], 24).forEach(s => expect(got.has(key(s))).toBe(true));
+  });
+
+  it('one tilted point: the grid follows the tilted horizon, and the rays on its floor side go', () => {
+    const deg = Math.PI / 180;
+    const tilt = 12 * deg;
+    const on = guideLines(one, full, 24, {floorGrid: true, tilt});
+    const got = keys(on.others);
+    const families = floorGridFamilies(one, full, 24, {tilt});
+    expect(families).not.toBeNull();
+    // The measuring line, and every line across the view, runs along the tilted horizon.
+    expect(families!.horizon.u.x).toBeCloseTo(Math.cos(tilt), 9);
+    expect(families!.horizon.u.y).toBeCloseTo(Math.sin(tilt), 9);
+    expect(families!.family2.length).toBeGreaterThan(3);
+    for (const line of families!.family2) {
+      const s = line.piece;
+      expect(got.has(key(s))).toBe(true);
+      expect(Math.abs(Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x) - tilt)).toBeLessThan(0.5 * deg);
+    }
+    floorGrid(one, full, 24, {tilt}).forEach(s => expect(got.has(key(s))).toBe(true));
+    const q = {x: one[0].x + 100 * Math.cos(tilt), y: one[0].y + 100 * Math.sin(tilt)};
+    const fan = fanOverRect(full, one[0], 24, tilt);
+    // The fan ray straight down from the point (at right angles to the horizon) is also the grid's middle line.
+    const gridKeys = keys(floorGrid(one, full, 24, {tilt}));
+    const below = fan.filter(s => side(one[0], q, s) > 1);
+    expect(below.length).toBeGreaterThan(5);
+    below.filter(s => !gridKeys.has(key(s))).forEach(s => expect(got.has(key(s))).toBe(false));
+    fan.filter(s => side(one[0], q, s) < -1).forEach(s => expect(got.has(key(s))).toBe(true));
+    expect(on.horizons).toEqual(guideLines(one, full, 24, {tilt}).horizons);
+  });
+
+  it('the horizon below the panel: the grid goes on the ceiling side, and the ceiling-side rays are the ones left out', () => {
+    const low = {left: 100, top: 100, right: 1000, bottom: 700};
+    const pts = [{x: -2000, y: 1000}, {x: 3000, y: 1000}];
+    const families = floorGridFamilies(pts, low, 24);
+    expect(families!.ceiling).toBe(true);
+    const on = guideLines(pts, low, 24, {floorGrid: true});
+    const got = keys(on.others);
+    const grid = floorGrid(pts, low, 24);
+    expect(grid.length).toBeGreaterThan(10);
+    grid.forEach(s => expect(got.has(key(s))).toBe(true));
+    // The whole panel is above the horizon, so every ray of both points is on the ceiling side.
+    pts.flatMap(p => fanOverRect(low, p, 24)).forEach(s => expect(got.has(key(s))).toBe(false));
+    // The upright lines stay.
+    expect(on.others).toHaveLength(grid.length + 24);
+  });
+
+  it('for points the row does not show for, the grid changes nothing', () => {
+    const vertical = [{x: 960, y: -6000}];
+    const threeLevel = [{x: -800, y: 900}, {x: 960, y: 900}, {x: 2700, y: 900}];
+    for (const pts of [vertical, threeLevel]) {
+      expect(guideLines(pts, full, 24, {floorGrid: true})).toEqual(guideLines(pts, full, 24));
+    }
+  });
+
+  it('guideSet passes the grid choice through', () => {
+    const {horizons, others} = guideLines(two, full, 24, {floorGrid: true});
+    expect(guideSet(two, full, 24, {floorGrid: true})).toEqual([...horizons, ...others]);
   });
 });

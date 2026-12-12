@@ -4,6 +4,7 @@
  */
 
 import {GUIDE_WIDTH} from './marks';
+import {floorGridFamilies} from './grid';
 import {clipToPage, fanOverRect} from './perspective';
 import type {Point, Rect, Segment} from './perspective';
 import {MIN_PIECE_PX, polylineLength} from './pixels';
@@ -46,6 +47,39 @@ function verticalLines(rect: Rect, count: number): Segment[] {
   return out;
 }
 
+/**
+ * `count` upright lines for a horizon through `p` and `q`: each at right angles to that horizon, so they lean with a
+ * tilted camera. They are spread evenly along the horizon's direction: the rectangle's corners give the span, and each
+ * line runs through the middle of its share of it, cut at the rectangle's edges. A piece under MIN_PIECE_PX (a corner
+ * clipped by a steep tilt) is dropped. A level horizon, or two points in one place, gives exactly `verticalLines`.
+ */
+function uprightLines(rect: Rect, count: number, p: Point, q: Point): Segment[] {
+  const norm = Math.hypot(q.x - p.x, q.y - p.y);
+  if (norm < 1 || p.y === q.y) {
+    return verticalLines(rect, count);
+  }
+  const ux = (q.x - p.x) / norm;
+  const uy = (q.y - p.y) / norm;
+  const along = [
+    {x: rect.left, y: rect.top},
+    {x: rect.right, y: rect.top},
+    {x: rect.right, y: rect.bottom},
+    {x: rect.left, y: rect.bottom},
+  ].map(c => c.x * ux + c.y * uy);
+  const start = Math.min(...along);
+  const span = Math.max(...along) - start;
+  const out: Segment[] = [];
+  for (let k = 0; k < count; k++) {
+    const s = start + (span * (k + 0.5)) / count;
+    const foot = {x: s * ux, y: s * uy};
+    const line = horizonLine(rect, foot, {x: foot.x - uy * 100, y: foot.y + ux * 100});
+    if (line && Math.hypot(line.b.x - line.a.x, line.b.y - line.a.y) >= MIN_PIECE_PX) {
+      out.push(line);
+    }
+  }
+  return out;
+}
+
 /** The line through two points, cut off at the rectangle; null when the points coincide or the line misses it. */
 function horizonLine(rect: Rect, p: Point, q: Point): Segment | null {
   const dx = q.x - p.x;
@@ -77,6 +111,41 @@ export function isVerticalPoint(rect: Rect, p: Point): boolean {
   const dx = Math.abs(p.x - (rect.left + rect.right) / 2);
   const dy = Math.abs(p.y - (rect.top + rect.bottom) / 2);
   return Math.atan2(dy, dx) * (180 / Math.PI) > VERTICAL_POINT_DEG;
+}
+
+/**
+ * True when the "Floor grid" row applies to these points (straight guides): one or two level points, plus at most one
+ * vertical point. Zero level points, three or more level points, or two vertical points give no grid.
+ */
+export function floorGridApplies(rect: Rect, points: Point[]): boolean {
+  const vertical = points.filter(p => isVerticalPoint(rect, p)).length;
+  const level = points.length - vertical;
+  return level >= 1 && level <= 2 && vertical <= 1;
+}
+
+/** A fan ray whose middle is more than this many pixels from the grid's horizon counts as lying on one side of it. */
+const GRID_SIDE_TOLERANCE_PX = 1;
+
+/**
+ * The floor grid for the points (`floorGridFamilies` in `src/grid.ts`), and a test for the fan rays it replaces: those
+ * on the grid's side of the horizon. Null when the grid does not apply to the points or has no line inside the panel.
+ * `tilt` is passed only when the one-point horizon is tilted, so the grid's horizon is the one that is drawn.
+ */
+function floorGridFor(points: Point[], rect: Rect, count: number, tilt: number | undefined): {lines: Segment[]; replaces: (s: Segment) => boolean} | null {
+  if (!floorGridApplies(rect, points)) {
+    return null;
+  }
+  const level = points.filter(p => !isVerticalPoint(rect, p));
+  const vertical = points.find(p => isVerticalPoint(rect, p));
+  const families = floorGridFamilies(level, rect, count, {...(vertical ? {vertical} : {}), ...(tilt !== undefined ? {tilt} : {})});
+  const lines = families ? [...families.family1, ...families.family2].map(line => line.piece) : [];
+  if (!families || lines.length === 0) {
+    return null;
+  }
+  const {c, n} = families.horizon;
+  // A ray from a point on the horizon lies wholly on one side of it, so its middle tells the side.
+  const replaces = (s: Segment) => ((s.a.x + s.b.x) / 2 - c.x) * n.x + ((s.a.y + s.b.y) / 2 - c.y) * n.y > GRID_SIDE_TOLERANCE_PX;
+  return {lines, replaces};
 }
 
 /** One horizon for each group of two or more points at about the same height, through the group's leftmost and rightmost point. */
@@ -164,31 +233,72 @@ export function fanWithHorizon(rect: Rect, p: Point, rays: Segment[]): GuideLine
  * Every guide line for the vanishing points, inside `rect`, split into horizons and other lines. `count` is per point:
  * each fan has `count` lines, and the vertical lines use the same count. Every point gets a fan over the rectangle.
  * - Every set gets a horizon through its level points (see `horizonsFor`), whatever the "Vertical lines" choice is.
- * - One or two points: plus `count` vertical lines.
+ * - One or two points: plus `count` upright lines. They are vertical, except for two level points at different heights:
+ *   there the horizon tilts and the upright lines stand at right angles to it (`uprightLines`).
  * - Three points: no vertical lines (the third point's fan takes their place).
  * - Four or more points: no vertical lines if any point is a vertical point (steep from the rectangle's centre, and
  *   above or below the rectangle), otherwise `count` vertical lines.
  * With `options.verticals` false (the "Vertical lines: Off" choice), no vertical lines are drawn for any number of points.
+ * With `options.floorGrid` true (the "Floor grid: On" choice) and one or two level points plus at most one vertical point
+ * (`floorGridApplies`), the floor grid's lines (`floorGridFamilies` in `src/grid.ts`) are added after the fans, and the
+ * level points' fan rays on the grid's side of the horizon are left out. The vertical point's fan, the rays on the other
+ * side, the horizon and the upright lines stay. With the grid off, or for other points, nothing changes.
+ * `options.tilt` (radians, page coordinates with y down) tilts the horizon of one level point, the lean read from the
+ * flatter bar of a cross (`readMarks`). The horizon then runs through the point at that angle instead of level, the
+ * upright lines stand at right angles to it, and the fan starts along it. With two or more points, or one vertical
+ * point, the tilt is ignored.
  * A line lying along an earlier one (a fan ray on the horizon or on a vertical line, or two fans through each other's
  * point) is dropped, so no line is drawn twice. Returns empty lists for no points or a count under 1.
  */
-export function guideLines(points: Point[], rect: Rect, count: number, options: {verticals?: boolean} = {}): GuideLines {
+export function guideLines(points: Point[], rect: Rect, count: number, options: GuideOptions = {}): GuideLines {
   if (points.length < 1 || count < 1) {
     return {horizons: [], others: []};
+  }
+  const tilted = options.tilt !== undefined && options.tilt !== 0 && points.length === 1 && !isVerticalPoint(rect, points[0]);
+  const grid = options.floorGrid ? floorGridFor(points, rect, count, tilted ? options.tilt : undefined) : null;
+  if (tilted) {
+    return tiltedOnePoint(points[0], rect, count, options.tilt as number, options.verticals !== false, grid);
   }
   const others: Segment[] = [];
   const wantsVerticals = options.verticals !== false && (points.length < 3 || (points.length > 3 && !points.some(p => isVerticalPoint(rect, p))));
   if (wantsVerticals) {
-    others.push(...verticalLines(rect, count));
+    // Two level points make one horizon through both (see `horizonsFor`); the upright lines stand at right angles to it.
+    const twoLevel = points.length === 2 && points.every(p => !isVerticalPoint(rect, p));
+    others.push(...(twoLevel ? uprightLines(rect, count, points[0], points[1]) : verticalLines(rect, count)));
   }
   for (const p of points) {
-    others.push(...fanOverRect(rect, p, count));
+    const fan = fanOverRect(rect, p, count);
+    others.push(...(grid && !isVerticalPoint(rect, p) ? fan.filter(s => !grid.replaces(s)) : fan));
+  }
+  if (grid) {
+    others.push(...grid.lines);
   }
   return splitHorizons(horizonsFor(rect, points), others);
 }
 
+/**
+ * One level point under a tilted horizon: the horizon through the point at `tilt` radians, upright lines at right angles
+ * to it (`uprightLines`), and a fan whose first ray runs along the horizon, so that ray is dropped as a duplicate.
+ * With a floor grid, the fan's rays on the grid's side are left out and the grid's lines are added.
+ */
+function tiltedOnePoint(p: Point, rect: Rect, count: number, tilt: number, verticals: boolean, grid: ReturnType<typeof floorGridFor> = null): GuideLines {
+  // A second point 100 px along the horizon: far enough that rounding never makes the two points look like one.
+  const q = {x: p.x + 100 * Math.cos(tilt), y: p.y + 100 * Math.sin(tilt)};
+  const horizon = horizonLine(rect, p, q);
+  const others: Segment[] = verticals ? uprightLines(rect, count, p, q) : [];
+  const fan = fanOverRect(rect, p, count, tilt);
+  others.push(...(grid ? fan.filter(s => !grid.replaces(s)) : fan));
+  if (grid) {
+    others.push(...grid.lines);
+  }
+  return splitHorizons(horizon ? [horizon] : [], others);
+}
+
+/** The choices `guideLines` takes: "Vertical lines" on or off, the tilt of a one-point horizon in radians, and "Floor grid" on or off. */
+export type GuideOptions = {verticals?: boolean; tilt?: number; floorGrid?: boolean};
+
 /** The same lines as `guideLines`, in one list: horizons first, then vertical lines, then fans. */
-export function guideSet(points: Point[], rect: Rect, count: number, options: {verticals?: boolean} = {}): Segment[] {
+export function guideSet(points: Point[], rect: Rect, count: number, options: GuideOptions = {}): Segment[] {
   const {horizons, others} = guideLines(points, rect, count, options);
   return [...horizons, ...others];
 }

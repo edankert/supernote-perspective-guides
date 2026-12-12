@@ -1,5 +1,5 @@
 import type {Point} from '../src/perspective';
-import {crossing, isPluginGuide, readMarks, HORIZON_WIDTH_THICK, MarkShape, FRAME_CORNER_GAP, X_MAX_LINE_LENGTH} from '../src/marks';
+import {crossing, isPluginGuide, readMarks, CROSS_TILT_MAX_DEG, HORIZON_WIDTH_THICK, MarkShape, FRAME_CORNER_GAP, X_MAX_LINE_LENGTH} from '../src/marks';
 
 const line = (x1: number, y1: number, x2: number, y2: number, extra: Partial<MarkShape> = {}): MarkShape => ({
   type: 'straightLine',
@@ -475,5 +475,93 @@ describe('readMarks: any number of points', () => {
     );
     const r = readMarks([horizon, ...flat]);
     expect(r.kind === 'ok' && r.points.length).toBe(4);
+  });
+});
+
+// TASK-0055: a "+" whose flatter bar leans sets the horizon's tilt for one point.
+describe('readMarks: the tilt of a lone cross', () => {
+  const deg = Math.PI / 180;
+  /** A bar 200 px long through (x, y), leaning `lean` degrees on the page (y down: positive falls toward the right). */
+  const bar = (x: number, y: number, lean: number, reversed = false): MarkShape => {
+    const dx = 100 * Math.cos(lean * deg);
+    const dy = 100 * Math.sin(lean * deg);
+    return reversed ? line(x + dx, y + dy, x - dx, y - dy) : line(x - dx, y - dy, x + dx, y + dy);
+  };
+  /** A "+": a bar leaning `lean` degrees and a second bar at right angles to it. */
+  const plus = (x: number, y: number, lean: number): MarkShape[] => [bar(x, y, lean), bar(x, y, lean + 90)];
+
+  it('a bar leaning 15 degrees gives one point and a tilt of 15 degrees', () => {
+    const r = ok(readMarks(plus(700, 900, 15)));
+    expect(r.points).toHaveLength(1);
+    expect(r.points[0].x).toBeCloseTo(700);
+    expect(r.points[0].y).toBeCloseTo(900);
+    expect(Math.abs((r.tilt as number) - 15 * deg)).toBeLessThan(0.5 * deg);
+  });
+  it('a bar leaning the other way gives a negative tilt', () => {
+    const r = ok(readMarks(plus(700, 900, -15)));
+    expect(Math.abs((r.tilt as number) + 15 * deg)).toBeLessThan(0.5 * deg);
+  });
+  it('a bar drawn right to left leans the same as one drawn left to right', () => {
+    const r = ok(readMarks([bar(700, 900, 15, true), bar(700, 900, 105, true)]));
+    expect(Math.abs((r.tilt as number) - 15 * deg)).toBeLessThan(0.5 * deg);
+  });
+  it('a bar at about 3 degrees gives 3 degrees, rounded to the whole degree', () => {
+    const r = ok(readMarks(plus(700, 900, 3.2)));
+    expect(r.tilt).toBeCloseTo(3 * deg, 10);
+  });
+  it('a level bar gives no tilt', () => {
+    const r = ok(readMarks([line(600, 900, 800, 900), line(700, 800, 700, 1000)]));
+    expect(r.points).toHaveLength(1);
+    expect(r.tilt).toBeUndefined();
+    expect('tilt' in r).toBe(false);
+  });
+  it('a bar whose ends differ by 1 px over 200 px (0.3 degrees, rounds to 0) gives no tilt', () => {
+    const r = ok(readMarks([line(600, 900, 800, 901), line(700, 800, 700, 1000)]));
+    expect(r.points).toHaveLength(1);
+    expect(r.tilt).toBeUndefined();
+  });
+  it('the flatter bar sets the tilt, whichever bar was drawn first', () => {
+    const r = ok(readMarks([bar(700, 900, 100), bar(700, 900, 10)]));
+    expect(r.tilt).toBeCloseTo(10 * deg, 10);
+  });
+  it('a lean up to CROSS_TILT_MAX_DEG tilts; a steeper flatter bar is an X and gives no tilt', () => {
+    expect(ok(readMarks(plus(700, 900, CROSS_TILT_MAX_DEG))).tilt).toBeCloseTo(CROSS_TILT_MAX_DEG * deg, 10);
+    expect(ok(readMarks(plus(700, 900, CROSS_TILT_MAX_DEG + 1))).tilt).toBeUndefined();
+  });
+  it('an X with bars near 45 degrees gives no tilt', () => {
+    expect(ok(readMarks(xMark(700, 900))).tilt).toBeUndefined();
+    expect(ok(readMarks([bar(700, 900, 42), bar(700, 900, -48)])).tilt).toBeUndefined();
+  });
+  it('two crosses give no tilt, whatever their lean', () => {
+    const r = ok(readMarks([...plus(400, 900, 12), ...plus(1200, 900, 12)]));
+    expect(r.points).toHaveLength(2);
+    expect(r.tilt).toBeUndefined();
+  });
+  it('a cross beside a small circle gives no tilt', () => {
+    const r = ok(readMarks([...plus(400, 900, 12), circle(1200, 900, 20)]));
+    expect(r.points).toHaveLength(2);
+    expect(r.tilt).toBeUndefined();
+  });
+  it('a box gives no tilt', () => {
+    const corners = [P(400, 600), P(900, 600), P(900, 1000), P(400, 1000), P(525, 712.5), P(525, 912.5)];
+    const [tl, tr, br, bl, backTL, backBL] = corners;
+    const r = ok(
+      readMarks([
+        line(tl.x, tl.y, tr.x, tr.y),
+        line(tr.x, tr.y, br.x, br.y),
+        line(br.x, br.y, bl.x, bl.y),
+        line(bl.x, bl.y, tl.x, tl.y),
+        line(tl.x, tl.y, backTL.x, backTL.y),
+        line(backTL.x, backTL.y, backBL.x, backBL.y),
+        line(backBL.x, backBL.y, bl.x, bl.y),
+      ]),
+    );
+    expect(r.points).toHaveLength(1);
+    expect(r.tilt).toBeUndefined();
+  });
+  it('two long lines crossing give no tilt', () => {
+    const r = ok(readMarks([line(100, 800, 1300, 1000), line(100, 1400, 1300, 600)]));
+    expect(r.points).toHaveLength(1);
+    expect(r.tilt).toBeUndefined();
   });
 });
