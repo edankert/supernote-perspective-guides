@@ -8,7 +8,7 @@ owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\""]
-goal: "The guides screen can draw a grid of equal floor tiles that shrink toward the horizon, and upright lines that stay at right angles to the horizon when the horizon tilts."
+goal: "The guides screen can draw lines across the floor that get closer together toward the horizon, and upright lines that stay at right angles to the horizon when the horizon tilts."
 requirements: []
 tasks: ["[[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]]", "[[TASK-0053-Floor-Grid-Maths-From-The-Vanishing-Points]]", "[[TASK-0054-Floor-Grid-Row-And-Draw]]", "[[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]]", "[[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]", "[[TASK-0057-Floor-Grid-Lines-Reach-The-Horizon]]", "[[TASK-0058-Bigger-Floor-Tiles-At-One-Even-Spacing]]", "[[TASK-0059-Lines-Across-Over-One-Fan-Denser-Near-The-Horizon]]", "[[TASK-0060-Lines-Across-Start-At-The-Same-Height-For-One-And-Two-Points]]"]
 release: ""
@@ -25,7 +25,7 @@ related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[
 # Floor grid in perspective, and upright lines at right angles to a tilted horizon
 
 ## Goal
-The guides screen gets two things artists use to keep a scene in scale. First, a floor grid: equal square tiles on the ground that get smaller toward the horizon, so figures and objects can be placed at a consistent size. Second, upright lines that tilt with the horizon: when the camera is tilted, the lines for walls and door frames stay at right angles to the horizon instead of staying straight up the page.
+The guides screen gets two things artists use to keep a scene in scale. First, a floor grid: lines across the floor at equal floor steps, which get closer together toward the horizon, so figures and objects can be placed at a consistent size. Second, upright lines that tilt with the horizon: when the camera is tilted, the lines for walls and door frames stay at right angles to the horizon instead of staying straight up the page.
 
 > [!quote] As reported (Edwin, 2026-12-12, answering "Which of the missing perspective features should be filed as features with tasks?")
 > I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?
@@ -115,12 +115,12 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-
 - **TASK-0020 already calls a tilted horizon "right for a tilted camera"**, so tilting the uprights to match agrees with it.
 - **FEAT-0003's four-point grid already tilts** its top and bottom points with the horizon. Tilted straight uprights make the straight and curved guides agree.
 - **The cross's tilt reads a mark that already exists.** A "+" drawn slightly crooked today gives a level horizon; after [[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]] it gives a horizon tilted by the bar's lean, even 1 degree. That is a change in what existing marks draw, for one point only, and it is what Edwin asked for. The screen names the tilt before the draw, and an X (bars at about 45 degrees) stays level.
-- **The grid replaces fan rays on its side** when it is on. With the row off nothing changes, so no existing draw changes.
+- **The grid only adds lines** when it is on (build 1.1.4 onward); no fan line is dropped. With the row off the grid changes nothing. Separately, build 1.1.4 changed every straight guide, row on or off: a vanishing point on the horizon gets about one and a half times "Number of lines", closer together near the horizon.
 - **Screen space (FEAT-0004).** One more row, shown only for straight guides with one or two level points.
 - No phase conflict: no live feature uses phases, and this feature has none either.
 
 ## Risks
-- [[RISK-0002-Line-Insert-Speed]]: each grid line is one more element at about 63 ms. At the default 24 lines on a full page, the grid nets roughly 40 more lines than the fans it replaces, about 2.5 s. At 96 lines the grid can net 60 or more, about 4 s, which is over the 3 s in Acceptance; the device run records both.
+- [[RISK-0002-Line-Insert-Speed]]: each line is one more element at about 63 ms. In build 1.1.5 on a full page the grid adds 17 lines at 24 lines (about 1 s) and 30 at 96 lines (about 2 s). The denser fan adds about 10 lines per vanishing point on the horizon at 24 lines, row on or off. The counts are in the risk note; the device run records the times.
 - The rest of the risk scan found nothing: no new dependency (the grid is a few lines of pure maths, no library), no new setting outside the guides screen, no new path or artifact, and no security or licence exposure.
 
 ## Links
