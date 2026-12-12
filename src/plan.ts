@@ -411,7 +411,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
     '2-point: the curves meet at your two vanishing points, as the two sides of a box do. 4-point: the two points are read as the far left and right of the view, and two more are added above and below the middle, so arcs run through all four.',
   verticals:
     'Adds straight upright lines, evenly spaced, for walls and posts. When the horizon tilts, they lean with it. With three vanishing points the third point has its own lines, so none are added.',
-  grid: 'Draws floor tiles below the horizon that shrink with distance, so you can place figures and objects in scale. The tiles replace the guide lines below the horizon. A higher number of lines gives smaller tiles.',
+  grid: 'Draws floor tiles below the horizon that shrink with distance, so you can place figures and objects in scale. The tiles replace the guide lines below the horizon, except close to the horizon, where tiles would be too small to draw. A higher number of lines gives smaller tiles.',
   stopAt:
     "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
   layer:

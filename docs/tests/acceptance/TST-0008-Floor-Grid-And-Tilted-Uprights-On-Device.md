@@ -63,8 +63,8 @@ The plugin `PerspectiveGuides.snplg` with this feature is installed (`npm run in
 - Step 6: no tilt sentence; the horizon is level and the guides are as before this feature.
 - Step 7: no tilt sentence; the horizon is level and the guides are as before this feature.
 - Step 8: "Floor grid" shows for two Xs with "Lines: Straight", and is set to Off. It disappears with "Lines: Curved". It does not show for three level points.
-- Step 9: square-looking tiles fill the panel below the horizon and get smaller toward it. The grid lines run to the two crosses. No grid line crosses the horizon or the panel's edge. The grid has lines all the way up to the horizon. Below the horizon there are no fan lines, only the grid; above it the fans are drawn as usual.
-- Step 10: 8 lines give large tiles, 96 give small ones. Both have lines all the way up to the horizon, with no empty triangle under it. Far away the lines are every second, then every fourth tile line, so they never crowd together.
+- Step 9: square-looking tiles fill the panel below the horizon and get smaller toward it. The grid lines run to the two crosses. No grid line crosses the horizon or the panel's edge. About four tiles fit across the near edge of the panel. The tiles stop a little below the horizon, and in the strip between them and the horizon one or more ordinary fan lines may remain. Among the tiles there are no fan lines, only the grid; above it the fans are drawn as usual.
+- Step 10: 8 lines give two large tiles across the near edge, 96 give sixteen small ones. Every tile line is one tile from the next; none is skipped. The tiles stop a little below the horizon.
 - Step 11: the grid uses the box's vanishing points; it does not line up with the box's bottom face, and that is expected.
 - Step 12: one family of grid lines runs to the X; the other is level and gets closer together toward the horizon. The tiles look square.
 - Step 13: the grid follows the tilted horizon: the lines across the view are parallel to it.

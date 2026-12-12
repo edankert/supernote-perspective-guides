@@ -1,4 +1,4 @@
-import {floorGrid, floorGridFamilies, MAX_GRID_LINES, MIN_GRID_GAP_PX, MIN_TILE_PX} from '../src/grid';
+import {floorGrid, floorGridFamilies, LINES_PER_TILE, MAX_GRID_LINES, MIN_GRID_GAP_PX, MIN_TILE_PX} from '../src/grid';
 import type {FloorGridFamilies, GridLine, Line} from '../src/grid';
 import {MIN_PIECE_PX} from '../src/pixels';
 import type {Point, Rect} from '../src/perspective';
@@ -291,9 +291,7 @@ describe('floorGridFamilies, one point', () => {
     for (let j = 1; j < heights.length; j++) {
       expect(heights[j]).toBeLessThan(heights[j - 1]);
       expect(heights[j]).toBeGreaterThan(0);
-      // Lines the same number of tiles apart get closer together; where the stride doubles, the gap opens again (TASK-0057).
-      const ks = g.family2.map(l => l.k);
-      if (j >= 2 && ks[j] - ks[j - 1] === ks[j - 1] - ks[j - 2]) {
+      if (j >= 2) {
         expect(heights[j - 1] - heights[j]).toBeLessThan(heights[j - 2] - heights[j - 1]);
       }
     }
@@ -310,37 +308,22 @@ describe('floorGridFamilies, one point', () => {
   });
 });
 
-describe('grid lines continue up to the horizon (TASK-0057)', () => {
+describe('every tile line is drawn, one tile apart (TASK-0058)', () => {
   const cases: Array<{name: string; level: Point[]; rect: Rect; opts?: {vertical?: Point; tilt?: number}}> = [
-    ...twoPointCases.filter(c => c.name !== 'horizon above the panel'),
-    ...onePointCases.filter(c => c.name !== 'point above and left of the panel').map(c => ({name: 'one point, ' + c.name, level: [c.v], rect: c.rect, opts: {tilt: c.tilt}})),
+    ...twoPointCases,
+    ...onePointCases.map(c => ({name: 'one point, ' + c.name, level: [c.v], rect: c.rect, opts: {tilt: c.tilt}})),
   ];
-  /** How far the end of a piece farther from the horizon is from it. */
-  const farEnd = (g: FloorGridFamilies, l: GridLine): number => Math.max(heightOf(g, l.piece.a), heightOf(g, l.piece.b));
-  /** The family's lines in the order each walk made them: outward from the anchor, one list per direction. */
-  const walks = (family: GridLine[]): GridLine[][] =>
-    [family.filter(l => l.k >= 0), family.filter(l => l.k < 0).reverse()].filter(w => w.length > 0);
-  const pow2Floor = (d: number): number => 2 ** Math.floor(Math.log2(d));
 
-  it.each(cases)('each family comes close to the horizon, at 24 and at 96 lines ($name)', ({level, rect, opts}) => {
-    // At 24 lines no family reaches MAX_GRID_LINES, so the gap is MIN_GRID_GAP_PX and the last line is within about two
-    // gaps of the horizon. At 96 lines a family over the limit is built again with twice the gap.
-    for (const [count, limit] of [[24, 2.5 * MIN_GRID_GAP_PX], [96, 5 * MIN_GRID_GAP_PX]]) {
+  it.each(cases)('neighbouring lines are always one step apart, at 24 and at 96 lines ($name)', ({level, rect, opts}) => {
+    for (const count of [24, 96]) {
       const g = families(level, rect, count, opts);
       for (const family of [g.family1, g.family2]) {
-        expect(family.length).toBeGreaterThan(0);
         expect(family.length).toBeLessThanOrEqual(MAX_GRID_LINES);
-        expect(Math.min(...family.map(l => farEnd(g, l)))).toBeLessThan(limit);
+        for (let i = 1; i < family.length; i++) {
+          expect(family[i].k - family[i - 1].k).toBe(1);
+        }
       }
     }
-  });
-
-  it('a one-point fan reaches the horizon on both sides of a point inside the panel', () => {
-    const g = families([{x: 960, y: 900}], page, 24);
-    for (const walk of walks(g.family1)) {
-      expect(Math.min(...walk.map(l => farEnd(g, l)))).toBeLessThan(2.5 * MIN_GRID_GAP_PX);
-    }
-    expect(walks(g.family1).length).toBe(2);
   });
 
   it.each(cases)('no two neighbours are within the gap at both ends ($name)', ({level, rect, opts}) => {
@@ -353,21 +336,14 @@ describe('grid lines continue up to the horizon (TASK-0057)', () => {
     }
   });
 
-  it.each(cases)('far lines are every 2nd, 4th, 8th ... tile line, counted from the anchor ($name)', ({level, rect, opts}) => {
-    const g = families(level, rect, 24, opts);
-    let widest = 1;
-    for (const family of [g.family1, g.family2]) {
-      for (const walk of walks(family)) {
-        for (let i = 1; i < walk.length; i++) {
-          const step = Math.abs(walk[i].k - walk[i - 1].k);
-          expect(Number.isInteger(walk[i].k)).toBe(true);
-          expect(Math.abs(walk[i].k) % pow2Floor(step)).toBe(0);
-          widest = Math.max(widest, step);
-        }
-      }
-    }
-    // The stride does double: near the horizon the lines are more than one tile apart.
-    expect(widest).toBeGreaterThan(1);
+  it('a family stops short of the horizon, where its next line would bunch', () => {
+    // One point in the middle of the page: the lines to the point leave through the side edges ever closer to the
+    // horizon, and the outermost kept one is still well below it.
+    const g = families([{x: 960, y: 900}], page, 24);
+    const sideEnds = g.family1.map(l => Math.max(heightOf(g, l.piece.a), heightOf(g, l.piece.b)));
+    expect(Math.min(...sideEnds)).toBeGreaterThan(MIN_GRID_GAP_PX);
+    const rows = g.family2.map(l => heightOf(g, l.p));
+    expect(Math.min(...rows)).toBeGreaterThan(MIN_GRID_GAP_PX);
   });
 });
 
@@ -458,9 +434,14 @@ describe('floorGrid segments', () => {
     expect(more.family1.length).toBeGreaterThan(fewer.family1.length);
   });
 
-  it('sets the tile from the panel width and count, but never under MIN_TILE_PX', () => {
-    expect(families([{x: 960, y: 900}], page, 24).tile).toBeCloseTo((2 * 1920) / 24, 9);
-    expect(families([{x: 960, y: 1400}], panel, 96).tile).toBe(MIN_TILE_PX);
+  it('sets the tile from the panel width and count: count / LINES_PER_TILE tiles across, at least 2, never under MIN_TILE_PX', () => {
+    expect(LINES_PER_TILE).toBe(6);
+    expect(families([{x: 960, y: 900}], page, 24).tile).toBeCloseTo(1920 / 4, 9);
+    expect(families([{x: 960, y: 900}], page, 96).tile).toBeCloseTo(1920 / 16, 9);
+    expect(families([{x: 960, y: 900}], page, 4).tile).toBeCloseTo(1920 / 2, 9);
+    expect(families([{x: 960, y: 900}], page, 8).tile).toBeCloseTo(1920 / 2, 9);
+    const narrow: Rect = {left: 500, top: 1300, right: 700, bottom: 1900};
+    expect(families([{x: 600, y: 1400}], narrow, 96).tile).toBe(MIN_TILE_PX);
   });
 
   it('gives no lines for zero or three level points', () => {

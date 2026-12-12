@@ -40,6 +40,7 @@ When a line would be too close to the one before it, the walk does not stop. It 
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass. A new build is made and copied to the device, and Edwin is told the version.
 
 ## Notes
+- 2026-12-12, later: Edwin tried build 1.1.2 and rejected the skipping ("I don't think we should start changing the distance for the boxes further away"). [[TASK-0058-Bigger-Floor-Tiles-At-One-Even-Spacing]] removed it. The notes below describe build 1.1.2 only.
 - 2026-12-12, what was built. `fanFamily` and `depthFamily` in `src/grid.ts` double their stride at a bunched line and go on, as the Fix section says. A line within half the gap of the horizon ends the walk.
 - The gap had to grow. With the gap at 10 px, lines that continue to the horizon gave 139 to 173 grid lines on a full page at 24 lines, about 9 to 11 s of drawing. `MIN_GRID_GAP_PX` is now 24 px, about 2 mm on the page. It is still a first guess for Edwin to tune on the device.
 - The smallest tile has its own constant now. The tile side on the measuring line was at least 2 × `MIN_GRID_GAP_PX`; raising the gap would have made the smallest tile 48 px. It is now `MIN_TILE_PX` = 20 px, the same value as before.

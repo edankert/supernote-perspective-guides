@@ -4,7 +4,7 @@
  */
 
 import {GUIDE_WIDTH} from './marks';
-import {floorGridFamilies} from './grid';
+import {MIN_GRID_GAP_PX, floorGridFamilies} from './grid';
 import {clipToPage, fanOverRect} from './perspective';
 import type {Point, Rect, Segment} from './perspective';
 import {MIN_PIECE_PX, polylineLength} from './pixels';
@@ -127,11 +127,16 @@ export function floorGridApplies(rect: Rect, points: Point[]): boolean {
 const GRID_SIDE_TOLERANCE_PX = 1;
 
 /**
- * The floor grid for the points (`floorGridFamilies` in `src/grid.ts`), and a test for the fan rays it replaces: those
- * on the grid's side of the horizon. Null when the grid does not apply to the points or has no line inside the panel.
- * `tilt` is passed only when the one-point horizon is tilted, so the grid's horizon is the one that is drawn.
+ * The floor grid for the points (`floorGridFamilies` in `src/grid.ts`), and a test for the fan rays it replaces. Null
+ * when the grid does not apply to the points or has no line inside the panel. `tilt` is passed only when the one-point
+ * horizon is tilted, so the grid's horizon is the one that is drawn.
+ *
+ * The grid replaces a fan ray of the level point `p` when the ray is on the grid's side of the horizon and falls where
+ * tile lines to `p` are drawn. Tile lines stop short of the horizon (they would bunch), so a ray between the horizon
+ * and the outermost tile line stays: it fills the strip the tiles leave empty (TASK-0058). Such a ray is still left
+ * out when its far end is within MIN_GRID_GAP_PX of that outermost tile line.
  */
-function floorGridFor(points: Point[], rect: Rect, count: number, tilt: number | undefined): {lines: Segment[]; replaces: (s: Segment) => boolean} | null {
+function floorGridFor(points: Point[], rect: Rect, count: number, tilt: number | undefined): {lines: Segment[]; replaces: (s: Segment, p: Point) => boolean} | null {
   if (!floorGridApplies(rect, points)) {
     return null;
   }
@@ -142,9 +147,32 @@ function floorGridFor(points: Point[], rect: Rect, count: number, tilt: number |
   if (!families || lines.length === 0) {
     return null;
   }
-  const {c, n} = families.horizon;
-  // A ray from a point on the horizon lies wholly on one side of it, so its middle tells the side.
-  const replaces = (s: Segment) => ((s.a.x + s.b.x) / 2 - c.x) * n.x + ((s.a.y + s.b.y) / 2 - c.y) * n.y > GRID_SIDE_TOLERANCE_PX;
+  const {c, u, n} = families.horizon;
+  // How far a direction on the grid's side leans along the horizon: 0 straight away from it, large along it.
+  const lean = (d: Point) => (d.x * u.x + d.y * u.y) / (d.x * n.x + d.y * n.y);
+  const replaces = (s: Segment, p: Point) => {
+    // A ray from a point on the horizon lies wholly on one side of it, so its middle tells the side.
+    if (((s.a.x + s.b.x) / 2 - c.x) * n.x + ((s.a.y + s.b.y) / 2 - c.y) * n.y <= GRID_SIDE_TOLERANCE_PX) {
+      return false;
+    }
+    const at = families.points.findIndex(q => Math.hypot(q.x - p.x, q.y - p.y) < 1);
+    const family = at === 0 ? families.family1 : at === 1 && families.points.length === 2 ? families.family2 : [];
+    if (family.length === 0) {
+      return true;
+    }
+    const far = Math.hypot(s.a.x - p.x, s.a.y - p.y) >= Math.hypot(s.b.x - p.x, s.b.y - p.y) ? s.a : s.b;
+    const ray = lean({x: far.x - p.x, y: far.y - p.y});
+    const first = family[0];
+    const last = family[family.length - 1];
+    const [lo, hi] = [lean(first.dir), lean(last.dir)];
+    // Beyond the outermost tile line and leaning more toward the horizon than it does: in the strip the tiles leave empty.
+    const outer = ray < lo && lo <= 0 ? first : ray > hi && hi >= 0 ? last : null;
+    if (!outer) {
+      return true;
+    }
+    const gap = Math.abs((far.x - outer.p.x) * outer.dir.y - (far.y - outer.p.y) * outer.dir.x);
+    return gap <= MIN_GRID_GAP_PX;
+  };
   return {lines, replaces};
 }
 
@@ -268,7 +296,7 @@ export function guideLines(points: Point[], rect: Rect, count: number, options: 
   }
   for (const p of points) {
     const fan = fanOverRect(rect, p, count);
-    others.push(...(grid && !isVerticalPoint(rect, p) ? fan.filter(s => !grid.replaces(s)) : fan));
+    others.push(...(grid && !isVerticalPoint(rect, p) ? fan.filter(s => !grid.replaces(s, p)) : fan));
   }
   if (grid) {
     others.push(...grid.lines);
@@ -287,7 +315,7 @@ function tiltedOnePoint(p: Point, rect: Rect, count: number, tilt: number, verti
   const horizon = horizonLine(rect, p, q);
   const others: Segment[] = verticals ? uprightLines(rect, count, p, q) : [];
   const fan = fanOverRect(rect, p, count, tilt);
-  others.push(...(grid ? fan.filter(s => !grid.replaces(s)) : fan));
+  others.push(...(grid ? fan.filter(s => !grid.replaces(s, p)) : fan));
   if (grid) {
     others.push(...grid.lines);
   }

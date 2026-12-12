@@ -1,7 +1,7 @@
 import {boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeGuides, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN} from '../src/guides';
 import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {fanOverRect, onePointFan} from '../src/perspective';
-import {floorGrid, floorGridFamilies} from '../src/grid';
+import {floorGrid, floorGridFamilies, MIN_GRID_GAP_PX} from '../src/grid';
 import type {Point, Rect, Segment} from '../src/perspective';
 
 const page: Rect = {left: 0, top: 0, right: 1404, bottom: 1872};
@@ -762,6 +762,17 @@ describe('guideLines with the floor grid', () => {
   const one = [{x: 960, y: 900}];
   const two = [{x: -800, y: 900}, {x: 2700, y: 1000}];
   const three = [...two, {x: 960, y: -6000}];
+  type Families = NonNullable<ReturnType<typeof floorGridFamilies>>;
+  // How far a direction on the grid's side leans along the horizon: 0 straight away from it, large along it.
+  const lean = (g: Families, d: Point) => (d.x * g.horizon.u.x + d.y * g.horizon.u.y) / (d.x * g.horizon.n.x + d.y * g.horizon.n.y);
+  const farEnd = (p: Point, s: Segment) => (Math.hypot(s.a.x - p.x, s.a.y - p.y) >= Math.hypot(s.b.x - p.x, s.b.y - p.y) ? s.a : s.b);
+  // True when the ray from p falls where tile lines to p are drawn: between the family's two outermost lines.
+  const amongTiles = (g: Families, family: Families['family1'], p: Point, s: Segment) => {
+    const far = farEnd(p, s);
+    const ray = lean(g, {x: far.x - p.x, y: far.y - p.y});
+    const leans = family.map(l => lean(g, l.dir));
+    return ray >= Math.min(...leans) && ray <= Math.max(...leans);
+  };
 
   it('with floorGrid false, the output equals the output without the option, for one, two and three points', () => {
     for (const pts of [one, two, three]) {
@@ -770,7 +781,7 @@ describe('guideLines with the floor grid', () => {
     }
   });
 
-  it('two level points: the grid is added, the fan rays below the horizon go, the rays above, the horizon and the upright lines stay', () => {
+  it('two level points: the grid is added, the fan rays among the tiles go, the rays above, the horizon and the upright lines stay', () => {
     const off = guideLines(two, full, 24);
     const on = guideLines(two, full, 24, {floorGrid: true});
     const got = keys(on.others);
@@ -783,15 +794,28 @@ describe('guideLines with the floor grid', () => {
     const above = fans.filter(s => side(v1, v2, s) < -1);
     expect(below.length).toBeGreaterThan(5);
     expect(above.length).toBeGreaterThan(5);
-    below.forEach(s => expect(got.has(key(s))).toBe(false));
+    const g = floorGridFamilies(two, full, 24)!;
+    let gone = 0;
+    let keptBelow = 0;
+    for (const [p, family] of [[v1, g.family1], [v2, g.family2]] as const) {
+      for (const s of fanOverRect(full, p, 24).filter(r => side(v1, v2, r) > 1)) {
+        if (amongTiles(g, family, p, s)) {
+          expect(got.has(key(s))).toBe(false);
+          gone++;
+        } else if (got.has(key(s))) {
+          keptBelow++;
+        }
+      }
+    }
+    expect(gone).toBeGreaterThan(5);
     above.forEach(s => expect(got.has(key(s))).toBe(true));
     expect(on.horizons).toEqual(off.horizons);
     const fanKeys = keys(fans);
     const uprights = off.others.filter(s => !fanKeys.has(key(s)));
     expect(uprights).toHaveLength(24);
     uprights.forEach(s => expect(got.has(key(s))).toBe(true));
-    // Nothing else: the upright lines, the rays above and the grid.
-    expect(on.others).toHaveLength(uprights.length + above.length + grid.length);
+    // Nothing else: the upright lines, the rays above, the rays in the strip under the horizon, and the grid.
+    expect(on.others).toHaveLength(uprights.length + above.length + keptBelow + grid.length);
   });
 
   it('three points: the vertical point fixes the centre of view, and its own fan stays whole', () => {
@@ -799,9 +823,33 @@ describe('guideLines with the floor grid', () => {
     const got = keys(on.others);
     floorGrid(two, full, 24, {vertical: three[2]}).forEach(s => expect(got.has(key(s))).toBe(true));
     fanOverRect(full, three[2], 24).forEach(s => expect(got.has(key(s))).toBe(true));
-    fanOverRect(full, two[0], 24)
-      .filter(s => side(two[0], two[1], s) > 1)
-      .forEach(s => expect(got.has(key(s))).toBe(false));
+    const g = floorGridFamilies(two, full, 24, {vertical: three[2]})!;
+    const among = fanOverRect(full, two[0], 24).filter(s => side(two[0], two[1], s) > 1 && amongTiles(g, g.family1, two[0], s));
+    expect(among.length).toBeGreaterThan(3);
+    among.forEach(s => expect(got.has(key(s))).toBe(false));
+  });
+
+  it('fan rays between the horizon and the outermost tile line stay, so the strip the tiles leave is not empty (TASK-0058)', () => {
+    const comic = {left: 140, top: 80, right: 1580, bottom: 900};
+    const pts = [{x: -300, y: 250}, {x: 1900, y: 250}];
+    const got = keys(guideLines(pts, comic, 24, {floorGrid: true}).others);
+    const g = floorGridFamilies(pts, comic, 24)!;
+    for (const [p, family] of [[pts[0], g.family1], [pts[1], g.family2]] as const) {
+      const below = fanOverRect(comic, p, 24).filter(s => side(pts[0], pts[1], s) > 1);
+      const kept = below.filter(s => got.has(key(s)));
+      expect(kept.length).toBeGreaterThanOrEqual(1);
+      expect(kept.length).toBeLessThan(below.length);
+      // The outermost tile line toward the horizon: the one that leans most along it.
+      const outer = family.reduce((best, l) => (Math.abs(lean(g, l.dir)) > Math.abs(lean(g, best.dir)) ? l : best));
+      for (const s of kept) {
+        const far = farEnd(p, s);
+        // Nearer the horizon than the outermost tile line, and not on top of it.
+        expect(Math.abs(lean(g, {x: far.x - p.x, y: far.y - p.y}))).toBeGreaterThan(Math.abs(lean(g, outer.dir)));
+        const apart = Math.abs((far.x - outer.p.x) * outer.dir.y - (far.y - outer.p.y) * outer.dir.x);
+        expect(apart).toBeGreaterThan(MIN_GRID_GAP_PX);
+      }
+      below.filter(s => amongTiles(g, family, p, s)).forEach(s => expect(got.has(key(s))).toBe(false));
+    }
   });
 
   it('one level point and one vertical point: a one-point grid, and the vertical fan stays', () => {

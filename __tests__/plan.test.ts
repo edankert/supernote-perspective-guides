@@ -647,7 +647,7 @@ describe('the "Floor grid" row', () => {
   });
   it('has a description in plain words', () => {
     expect(ROW_DESCRIPTIONS.grid).toBe(
-      'Draws floor tiles below the horizon that shrink with distance, so you can place figures and objects in scale. The tiles replace the guide lines below the horizon. A higher number of lines gives smaller tiles.',
+      'Draws floor tiles below the horizon that shrink with distance, so you can place figures and objects in scale. The tiles replace the guide lines below the horizon, except close to the horizon, where tiles would be too small to draw. A higher number of lines gives smaller tiles.',
     );
     expect(rowDescription('grid')).toBe(ROW_DESCRIPTIONS.grid);
   });
@@ -677,7 +677,7 @@ describe('cutGuides with floor grid lines', () => {
   const {others} = guideLines([vp], bounds, 24, {floorGrid: true, verticals: false});
   const level = (s: Segment) => s.a.y === s.b.y;
   it('the one-point grid has lines across the view, which pass through no vanishing point', () => {
-    expect(others.filter(level).length).toBeGreaterThan(3);
+    expect(others.filter(level).length).toBeGreaterThanOrEqual(3);
   });
   it('keeps every grid line whole in an open panel, give or take a cell at each end', () => {
     const cut = cutGuides(others, [vp], open, null);
