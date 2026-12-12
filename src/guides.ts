@@ -325,10 +325,15 @@ export type Curve = Point[];
 export type CurvedLines = {horizons: Curve[]; others: Curve[]};
 /** "Straight" spokes run straight from the centre; "Bent" ones are arcs. */
 export type SpokeStyle = 'straight' | 'bent';
+/**
+ * Which way bent spokes curve (TASK-0067): 'upright' turns each spoke away from the horizon toward the upright line
+ * through the centre; 'horizon' turns it the other way, flattening it toward the horizon.
+ */
+export type BendDirection = 'upright' | 'horizon';
 
 /** Every curved guide has this many points (the device probe drew a 17-point element smoothly). */
 export const CURVE_POINTS = 33;
-/** The largest turn of a bent spoke at the circle, in radians (about 14 degrees), reached 22.5 degrees from an axis. */
+/** The largest turn of a bent spoke at the circle, in radians (about 14 degrees), reached 45 degrees from the horizon. */
 export const BEND_MAX_TURN = 0.25;
 /** Points along one bent spoke. */
 const BENT_SPOKE_POINTS = 17;
@@ -614,10 +619,13 @@ export function fishEyeAcross(centre: Point, radius: number, count: number, rect
  * `tilt` (radians, page coordinates, y down; 0 by default) turns the whole picture about the centre: the horizon, both
  * families of arcs, the upright line, the spokes and the floor arcs. With 0 every arc is where it was before TASK-0066.
  *
- * With "bent" spokes each spoke leaves the centre at its own angle and turns gradually toward the nearer 45 degree
- * diagonal of the (tilted) axes, by BEND_MAX_TURN times |sin(4 x angle)| times (distance / radius) squared, the angle
- * measured from the horizon: straight along the axes and at 45 degrees, and evenly spread at the centre (an arc through
- * the centre would leave it at the wrong angle and bunch the spokes, seen in a rendering on 2026-12-10). With `rect`, the
+ * With "bent" spokes each spoke leaves the centre at its own angle and turns gradually, by BEND_MAX_TURN times
+ * sin(2 x psi) times (distance / radius) squared, where psi is the spoke's angle from the (tilted) horizon, 0 to 90
+ * degrees (TASK-0067). `bend` says which way: 'upright' (the default) raises psi, so every spoke swings toward the upright
+ * line; 'horizon' lowers it, so every spoke flattens toward the horizon. Every spoke in a quarter turns the same way, the
+ * turn is zero along both axes and largest at 45 degrees, and the four quarters mirror each other. The spokes stay evenly
+ * spread at the centre (an arc through the centre would leave it at the wrong angle and bunch the spokes, seen in a
+ * rendering on 2026-12-10). With `rect`, the
  * curves are cut to it. With `withGrid` ("Floor grid"), the evenly spread arcs across on the floor side of the horizon
  * give way to arcs spaced by equal steps on the floor (`fishEyeAcross`); on the ceiling side instead when the panel is
  * wholly above the horizon. Without it the arcs are as they were before TASK-0061.
@@ -630,6 +638,7 @@ export function fishEyeGuides(
   rect?: Rect,
   withGrid: boolean = false,
   tilt: number = 0,
+  bend: BendDirection = 'upright',
 ): CurvedLines {
   if (radius < 1 || count < 1) {
     return {horizons: [], others: []};
@@ -660,18 +669,19 @@ export function fishEyeGuides(
       others.push(arcThrough(left, at(0, across.ceiling ? -d : d), right));
     }
   }
-  const quarter = Math.PI / 2;
+  const bendSign = bend === 'upright' ? 1 : -1;
   for (const theta of fanDirections(rect ?? null, centre, count, horizonAngle)) {
     const end = {x: centre.x + radius * Math.cos(theta), y: centre.y + radius * Math.sin(theta)};
     if (spokes === 'straight') {
       others.push([centre, end]);
       continue;
     }
-    // The bend is measured from the tilted horizon: phi is the spoke's angle from it.
+    // The bend is measured from the tilted horizon: phi is the spoke's angle from it, psi (0 to 90 degrees) its angle
+    // from the nearer half of the horizon. In the quarters where sin(phi) and cos(phi) share a sign, a positive turn
+    // raises psi; in the other two it lowers it. So sign(sin 2phi) x sin(2psi), which is sin(2phi), turns every spoke
+    // toward the upright line, and its negative turns every spoke toward the horizon.
     const phi = theta - horizonAngle;
-    const inQuarter = ((phi % quarter) + quarter) % quarter;
-    const toward = inQuarter < Math.PI / 4 ? 1 : -1;
-    const turn = toward * BEND_MAX_TURN * Math.abs(Math.sin(4 * phi));
+    const turn = bendSign * BEND_MAX_TURN * Math.sin(2 * phi);
     const spoke: Point[] = [];
     for (let i = 0; i < BENT_SPOKE_POINTS; i++) {
       const t = i / (BENT_SPOKE_POINTS - 1);
@@ -1081,13 +1091,14 @@ export type TwoPointsChoice = 'directions' | 'ends';
  * four-point grid, whether the points came from crosses or from a box. `floorGrid` applies to the fish-eye guides
  * (TASK-0061) and the four-point grid (TASK-0063), not to the two-direction or three-point curves. `tilt`, the lean of a
  * one-point horizon in radians, turns the fish-eye guides about their centre (TASK-0066); two or three points ignore it.
+ * `bend` (default 'upright') is the way bent fish-eye spokes curve (TASK-0067).
  * Null for any other marks, or when three points cannot be a square box's corners.
  */
 export function curvedGuides(
   points: Point[],
   rect: Rect,
   count: number,
-  options: {spokes?: SpokeStyle; circle?: {centre: Point; radius: number} | null; box?: boolean; twoPoints?: TwoPointsChoice; floorGrid?: boolean; tilt?: number} = {},
+  options: {spokes?: SpokeStyle; bend?: BendDirection; circle?: {centre: Point; radius: number} | null; box?: boolean; twoPoints?: TwoPointsChoice; floorGrid?: boolean; tilt?: number} = {},
 ): CurvedLines | null {
   if (points.length === 3) {
     return boxGuides(points, rect, count);
@@ -1100,7 +1111,7 @@ export function curvedGuides(
       Math.max(
         ...[rect.left, rect.right].flatMap(x => [rect.top, rect.bottom].map(y => Math.hypot(x - centre.x, y - centre.y))),
       );
-    return fishEyeGuides(centre, radius, count, options.spokes ?? 'straight', rect, options.floorGrid ?? false, options.tilt ?? 0);
+    return fishEyeGuides(centre, radius, count, options.spokes ?? 'straight', rect, options.floorGrid ?? false, options.tilt ?? 0, options.bend ?? 'upright');
   }
   if (points.length === 2 && points.every(pt => !isVerticalPoint(rect, pt))) {
     if (options.twoPoints !== 'ends') {

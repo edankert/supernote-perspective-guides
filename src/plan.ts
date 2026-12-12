@@ -3,7 +3,7 @@
  */
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide, type MarkShape, type MarksResult} from './marks';
 import {cutPolyline, cutSegment, pointInRegion, type CellGrid} from './pixels';
-import {fitView, floorGridApplies, isVerticalPoint, type TwoPointsChoice} from './guides';
+import {fitView, floorGridApplies, isVerticalPoint, type BendDirection, type TwoPointsChoice} from './guides';
 import {pageRect, type Point, type Rect, type Segment, type Size} from './perspective';
 
 /** The layer the plugin draws on. */
@@ -374,6 +374,14 @@ export const SPOKES_CHOICES: {value: SpokesChoice; label: string}[] = [
   {value: 'straight', label: 'Straight'},
   {value: 'bent', label: 'Bent'},
 ];
+/** The "Bend" choice shown for bent fish-eye spokes (TASK-0067): which way they curve. */
+export type BendChoice = BendDirection;
+export const BEND_CHOICES: {value: BendChoice; label: string}[] = [
+  {value: 'upright', label: 'To upright'},
+  {value: 'horizon', label: 'To horizon'},
+];
+/** The "Bend" choice the screen starts on. */
+export const BEND_DEFAULT: BendChoice = 'upright';
 
 /** The "Type" choice shown for Curved with two level points: "2-point" was "Two directions", "4-point" was "Both ends". */
 export const TWO_POINTS_CHOICES: {value: TwoPointsChoice; label: string}[] = [
@@ -389,14 +397,15 @@ export const CURVED_NEEDS_MESSAGE =
 export const NOT_A_BOX_MESSAGE = "These three points cannot be the corners of a square box; check the box's lines";
 
 /** Which choices the guides screen shows and whether "Draw" is enabled, for the marks' points and the "Lines" choice. */
-export type GuidesScreenState = {showSpokes: boolean; showTwoPoints: boolean; showVerticals: boolean; showGrid: boolean; canDraw: boolean; message: string | null};
+export type GuidesScreenState = {showSpokes: boolean; showBend: boolean; showTwoPoints: boolean; showVerticals: boolean; showGrid: boolean; canDraw: boolean; message: string | null};
 
 /**
  * The screen's state. `rect` is the panel (or the page) the guides will fill; it tells a level point from a vertical one.
  * "Two points" shows for Curved with exactly two level points, from crosses or from a box (Edwin, 2026-12-10); "Both ends" is
  * the four-point grid. "Floor grid" shows for Straight with one or two level points plus at most one vertical point
  * (`floorGridApplies`), for Curved with one point (fish-eye, TASK-0061), and for Curved with two level points while
- * `twoPoints` is 'ends' ("4-point", TASK-0063); not while it is 'directions' ("2-point").
+ * `twoPoints` is 'ends' ("4-point", TASK-0063); not while it is 'directions' ("2-point"). "Bend" shows only with "Spokes"
+ * while `spokes` is 'bent' (TASK-0067).
  */
 export function guidesScreenState(
   points: Point[],
@@ -404,24 +413,25 @@ export function guidesScreenState(
   lines: LinesChoice,
   fromBox: boolean = false,
   twoPoints: TwoPointsChoice = 'directions',
+  spokes: SpokesChoice = 'straight',
 ): GuidesScreenState {
   if (lines === 'straight') {
-    return {showSpokes: false, showTwoPoints: false, showVerticals: true, showGrid: floorGridApplies(rect, points), canDraw: true, message: null};
+    return {showSpokes: false, showBend: false, showTwoPoints: false, showVerticals: true, showGrid: floorGridApplies(rect, points), canDraw: true, message: null};
   }
   if (points.length === 3) {
     const ok = fitView(points, rect) !== null;
-    return {showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: ok, message: ok ? null : NOT_A_BOX_MESSAGE};
+    return {showSpokes: false, showBend: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: ok, message: ok ? null : NOT_A_BOX_MESSAGE};
   }
   const fishEye = points.length === 1;
   const twoLevel = points.length === 2 && points.every(q => !isVerticalPoint(rect, q));
   const ok = fishEye || (twoLevel && (!fromBox || fitView(points, rect) !== null));
   const fourPoint = twoLevel && twoPoints === 'ends';
-  return {showSpokes: fishEye, showTwoPoints: twoLevel, showVerticals: false, showGrid: fishEye || fourPoint, canDraw: ok, message: ok ? null : CURVED_NEEDS_MESSAGE};
+  return {showSpokes: fishEye, showBend: fishEye && spokes === 'bent', showTwoPoints: twoLevel, showVerticals: false, showGrid: fishEye || fourPoint, canDraw: ok, message: ok ? null : CURVED_NEEDS_MESSAGE};
 }
 
 
 /** The rows of the guides and fan screens. The "stopAt" key is the "Panel edges" row; "oldGuides" is the "Old guides" row. */
-export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'type' | 'verticals' | 'grid' | 'stopAt' | 'layer' | 'oldGuides';
+export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'bend' | 'type' | 'verticals' | 'grid' | 'stopAt' | 'layer' | 'oldGuides';
 
 /** The longest row description, in characters, that still fits on one line on the device (lines broke at 88 to 94, TASK-0065). */
 export const ROW_DESCRIPTION_MAX = 85;
@@ -442,7 +452,8 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   colour: 'Light grey is easiest to draw over.',
   horizon: 'The level line through your vanishing points, one shade darker than the guides.',
   lines: 'Straight: ruler lines. Curved: fish-eye, guides bend like a wide-angle lens.',
-  spokes: 'Straight keeps the lines through the point straight. Bent curves them too.',
+  spokes: 'A real lens keeps these lines straight. Bent curves them, for effect only.',
+  bend: 'Bent spokes curve toward the upright line or toward the horizon.',
   type: '2-point: curves meet at your two points. 4-point: adds points above and below.',
   verticals: 'Adds upright lines for walls and posts. They lean with a tilted horizon.',
   grid: 'Adds lines across the floor that get closer together toward the horizon.',
@@ -468,6 +479,9 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
   rows.push('count', 'colour', 'horizon', 'lines');
   if (screen.showSpokes) {
     rows.push('spokes');
+  }
+  if (screen.showBend) {
+    rows.push('bend');
   }
   if (screen.showTwoPoints) {
     rows.push('type');

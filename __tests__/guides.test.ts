@@ -397,25 +397,102 @@ describe('curved guides', () => {
       expect(lines.horizons[0]).toEqual([{x: 300, y: 800}, {x: 1100, y: 800}]);
       expect(lines.others).toContainEqual([{x: 700, y: 400}, {x: 700, y: 1200}]);
     });
-    it('a bent spoke leaves the centre along its own direction and turns toward the nearer 45 degree diagonal by BEND_MAX_TURN x |sin(4 x angle)|', () => {
-      const bent = fishEyeGuides(centre, R, 16, 'bent');
-      const spokes = bent.others.filter(c => dist(c[0], centre) < 1e-9);
-      const dirs = fanDirections(null, centre, 16);
-      expect(dirs).toHaveLength(20);
-      expect(spokes).toHaveLength(dirs.length);
-      const angle = (p: {x: number; y: number}) => Math.atan2(p.y - centre.y, p.x - centre.x);
-      const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-      spokes.forEach((s, i) => {
-        const theta = dirs[i];
-        // It leaves the centre in its own direction (no bunching): the first step turns by at most BEND_MAX_TURN / 256.
-        expect(Math.abs(wrap(angle(s[1]) - theta))).toBeLessThan(BEND_MAX_TURN / 256 + 1e-9);
-        // The far end is on the circle, turned toward the nearest diagonal (45 + k x 90 degrees).
-        const diagonal = Math.PI / 4 + Math.round((theta - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2);
-        const want = theta + Math.sign(wrap(diagonal - theta)) * BEND_MAX_TURN * Math.abs(Math.sin(4 * theta));
-        const end = s[s.length - 1];
-        expect(dist(end, centre)).toBeCloseTo(R, 6);
-        expect(wrap(angle(end) - want)).toBeCloseTo(0, 9);
+    // TASK-0067: psi is a direction's angle from the horizon, 0 to 90 degrees, whichever side of the centre it is on.
+    const psiOf = (a: number) => Math.atan2(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)));
+    for (const bend of ['upright', 'horizon'] as const) {
+      it(`a bent spoke (${bend}) leaves the centre along its own direction and ends turned by BEND_MAX_TURN x sin(2 psi) ${bend === 'upright' ? 'away from' : 'toward'} the horizon`, () => {
+        const bent = fishEyeGuides(centre, R, 16, 'bent', undefined, false, 0, bend);
+        const spokes = bent.others.filter(c => dist(c[0], centre) < 1e-9);
+        const dirs = fanDirections(null, centre, 16);
+        expect(dirs).toHaveLength(20);
+        expect(spokes).toHaveLength(dirs.length);
+        const angle = (p: {x: number; y: number}) => Math.atan2(p.y - centre.y, p.x - centre.x);
+        const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+        const sign = bend === 'upright' ? 1 : -1;
+        spokes.forEach((s, i) => {
+          const theta = dirs[i];
+          // It leaves the centre in its own direction (no bunching): the first step turns by at most BEND_MAX_TURN / 256.
+          expect(Math.abs(wrap(angle(s[1]) - theta))).toBeLessThan(BEND_MAX_TURN / 256 + 1e-9);
+          // The far end is on the circle, and its angle from the horizon has grown (upright) or shrunk (horizon) by the turn.
+          const end = s[s.length - 1];
+          expect(dist(end, centre)).toBeCloseTo(R, 6);
+          const psi = psiOf(theta);
+          expect(psiOf(angle(end)) - psi).toBeCloseTo(sign * BEND_MAX_TURN * Math.sin(2 * psi), 9);
+        });
       });
+    }
+    it('a bent spoke turns the most near 45 degrees, about 14 degrees at the circle, and little near either axis', () => {
+      expect((BEND_MAX_TURN * 180) / Math.PI).toBeGreaterThan(14);
+      expect((BEND_MAX_TURN * 180) / Math.PI).toBeLessThan(14.5);
+      let near45 = 0;
+      for (const bend of ['upright', 'horizon'] as const) {
+        const spokes = fishEyeGuides(centre, R, 24, 'bent', undefined, false, 0, bend).others.filter(c => dist(c[0], centre) < 1e-9);
+        for (const s of spokes) {
+          const psi = psiOf(Math.atan2(s[1].y - centre.y, s[1].x - centre.x));
+          const end = s[s.length - 1];
+          const turned = Math.abs(psiOf(Math.atan2(end.y - centre.y, end.x - centre.x)) - psi);
+          expect(turned).toBeLessThanOrEqual(BEND_MAX_TURN + 1e-9);
+          // Near 45 degrees the turn is close to the largest; near either axis it is small.
+          if (Math.abs(psi - Math.PI / 4) < (6 * Math.PI) / 180) {
+            near45++;
+            expect(turned).toBeGreaterThan(0.97 * BEND_MAX_TURN);
+          }
+          if (psi < (5 * Math.PI) / 180 || psi > (85 * Math.PI) / 180) {
+            expect(turned).toBeLessThan(0.18 * BEND_MAX_TURN);
+          }
+        }
+      }
+      // At least one spoke per quarter, for each choice, lies within 6 degrees of 45.
+      expect(near45).toBeGreaterThanOrEqual(8);
+    });
+    it('every bent spoke in a quarter turns the same way: toward the upright line, or toward the horizon', () => {
+      for (const bend of ['upright', 'horizon'] as const) {
+        const spokes = fishEyeGuides(centre, R, 24, 'bent', undefined, false, 0, bend).others.filter(c => dist(c[0], centre) < 1e-9);
+        expect(spokes).toHaveLength(32);
+        for (const s of spokes) {
+          // Every point after the start is at least as far from the horizon (upright) or as close to it (horizon).
+          const psis = s.slice(1).map(p => psiOf(Math.atan2(p.y - centre.y, p.x - centre.x)));
+          for (let i = 1; i < psis.length; i++) {
+            expect(bend === 'upright' ? psis[i] - psis[i - 1] : psis[i - 1] - psis[i]).toBeGreaterThanOrEqual(-1e-12);
+          }
+          expect(bend === 'upright' ? psis[psis.length - 1] > psis[0] : psis[psis.length - 1] < psis[0]).toBe(true);
+          // No spoke crosses the horizon or the upright line on its way out: it stays in its quarter.
+          const first = s[1];
+          const last = s[s.length - 1];
+          expect(Math.sign(last.x - centre.x)).toBe(Math.sign(first.x - centre.x));
+          expect(Math.sign(last.y - centre.y)).toBe(Math.sign(first.y - centre.y));
+        }
+      }
+    });
+    it('"To horizon" is "To upright" with the opposite turn; the straight spokes and every other curve ignore the choice', () => {
+      const up = fishEyeGuides(centre, R, 24, 'bent', undefined, false, 0, 'upright');
+      const down = fishEyeGuides(centre, R, 24, 'bent', undefined, false, 0, 'horizon');
+      expect(fishEyeGuides(centre, R, 24, 'bent')).toEqual(up);
+      expect(down.horizons).toEqual(up.horizons);
+      expect(down.others).toHaveLength(up.others.length);
+      const isSpoke = (k: {x: number; y: number}[]) => dist(k[0], centre) < 1e-9;
+      expect(down.others.filter(k => !isSpoke(k))).toEqual(up.others.filter(k => !isSpoke(k)));
+      const a = up.others.filter(isSpoke);
+      const b = down.others.filter(isSpoke);
+      expect(b).toHaveLength(a.length);
+      const angle = (p: {x: number; y: number}) => Math.atan2(p.y - centre.y, p.x - centre.x);
+      const wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+      const dirs = fanDirections(null, centre, 24);
+      expect(dirs).toHaveLength(a.length);
+      a.forEach((k, i) => {
+        const theta = dirs[i];
+        k.forEach((p, j) => {
+          if (j === 0) {
+            return;
+          }
+          expect(dist(b[i][j], centre)).toBeCloseTo(dist(p, centre), 9);
+          expect(wrap(angle(b[i][j]) - theta)).toBeCloseTo(-wrap(angle(p) - theta), 9);
+        });
+      });
+      for (const withGrid of [false, true]) {
+        const rect = {left: 500, top: 600, right: 900, bottom: 1000};
+        expect(fishEyeGuides(centre, R, 24, 'straight', rect, withGrid, 0.2, 'horizon')).toEqual(fishEyeGuides(centre, R, 24, 'straight', rect, withGrid, 0.2));
+      }
     });
     it('has no spoke along an axis or within 1.2 degrees of the horizon in the bent style either', () => {
       const bent = fishEyeGuides(centre, R, 24, 'bent');
@@ -1444,10 +1521,10 @@ describe('fish-eye spokes closer near the horizon, and a tilted fish-eye horizon
     expect(spokesFrom(lines, p)).toHaveLength(32);
   });
 
-  for (const spokes of ['straight', 'bent'] as const) {
-    it(`${spokes} spokes of a centred point are mirror images left and right, and above and below`, () => {
+  for (const [spokes, bend] of [['straight', 'upright'], ['bent', 'upright'], ['bent', 'horizon']] as const) {
+    it(`${spokes} spokes (bend ${bend}) of a centred point are mirror images left and right, and above and below`, () => {
       const mid = {x: (comic.left + comic.right) / 2, y: (comic.top + comic.bottom) / 2};
-      const lines = curvedGuides([mid], comic, 24, {spokes})!;
+      const lines = curvedGuides([mid], comic, 24, {spokes, bend})!;
       const found = spokesFrom(lines, mid);
       expect(found).toHaveLength(32);
       const matches = (k: Point[], list: Point[][]) =>
@@ -1475,11 +1552,11 @@ describe('fish-eye spokes closer near the horizon, and a tilted fish-eye horizon
   });
 
   for (const withGrid of [false, true]) {
-    for (const spokes of ['straight', 'bent'] as const) {
-      it(`with no panel, a tilted picture is the level one turned about the centre (${spokes} spokes, floor grid ${withGrid ? 'on' : 'off'})`, () => {
+    for (const [spokes, bend] of [['straight', 'upright'], ['bent', 'upright'], ['bent', 'horizon']] as const) {
+      it(`with no panel, a tilted picture is the level one turned about the centre (${spokes} spokes, bend ${bend}, floor grid ${withGrid ? 'on' : 'off'})`, () => {
         for (const t of [15 * deg, -8 * deg]) {
-          const level = fishEyeGuides(c, radius, 24, spokes, undefined, withGrid);
-          const tilted = fishEyeGuides(c, radius, 24, spokes, undefined, withGrid, t);
+          const level = fishEyeGuides(c, radius, 24, spokes, undefined, withGrid, 0, bend);
+          const tilted = fishEyeGuides(c, radius, 24, spokes, undefined, withGrid, t, bend);
           expect(tilted.horizons).toHaveLength(level.horizons.length);
           expect(tilted.others).toHaveLength(level.others.length);
           const pairs: Array<[Point[], Point[]]> = [
@@ -1558,7 +1635,12 @@ describe('fish-eye spokes closer near the horizon, and a tilted fish-eye horizon
     const t = 15 * deg;
     for (const spokes of ['straight', 'bent'] as const) {
       expect(curvedGuides([p], comic, 24, {spokes, floorGrid: true, tilt: t})).toEqual(fishEyeGuides(p, farthest(p, comic), 24, spokes, comic, true, t));
+      for (const bend of ['upright', 'horizon'] as const) {
+        expect(curvedGuides([p], comic, 24, {spokes, bend, floorGrid: true, tilt: t})).toEqual(fishEyeGuides(p, farthest(p, comic), 24, spokes, comic, true, t, bend));
+      }
     }
+    // The bend reaches the drawing: bent spokes differ between the two choices.
+    expect(curvedGuides([p], comic, 24, {spokes: 'bent', bend: 'horizon'})).not.toEqual(curvedGuides([p], comic, 24, {spokes: 'bent', bend: 'upright'}));
     const h = curvedGuides([p], comic, 24, {tilt: t})!.horizons[0];
     expect(Math.abs(dirFrom(h[0], h[h.length - 1]) - t)).toBeLessThan(0.005);
     // A drawn circle keeps its centre and radius: the tilted horizon still runs through the centre, ending on the circle.

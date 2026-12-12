@@ -27,6 +27,9 @@ With "Spokes: Bent", each fish-eye spoke turns toward its nearest 45 degree diag
 > [!quote] Edwin, 2026-12-12, after the picture of choices A and B
 > Can we have the option between A and B?
 
+> [!quote] Edwin, 2026-12-12, while this task was being built
+> You can say in the guides page that bent lines are not what a real lens can handle.
+
 He saw the two choices in `/private/tmp/claude-502/s/821018871762/scratchpad/fish-eye-parity.png`, made by `render7.js` in the same folder. The function `variant(sign)` in that script drew them and is the reference for the rule. On cockpit card 9a4e3c5166eb I had recommended A; he asked for both.
 
 ## The rule
@@ -37,7 +40,7 @@ A spoke leaves the centre at its direction θ. ψ is its angle from the horizon,
 The turn is zero along the horizon and along the upright, and largest (about 14 degrees at the circle) at 45 degrees. Left and right halves are mirror images, and so are top and bottom. The old rule (toward the nearer diagonal, `|sin(4θ)|`) goes.
 
 ## The screen
-- **"Spokes"** keeps its two choices, Straight and Bent.
+- **"Spokes"** keeps its two choices, Straight and Bent. Its one line of text now says that bent spokes are not what a real lens shows (Edwin, 2026-12-12: "You can say in the guides page that bent lines are not what a real lens can handle."): "A real lens keeps these lines straight. Bent curves them, for effect only."
 - **A new row "Bend"** shows right below "Spokes" while Lines is Curved, the marks give one point, and Spokes is Bent. Its choices are "To upright" and "To horizon"; it starts on "To upright". The choice is kept while the plugin runs, as the "Spokes" choice is.
 - **Its one line of text**, within the 85-character limit: "Bent spokes curve toward the upright line or toward the horizon."
 - With the row showing, a fish-eye draw has ten rows. At about 94 each they still fit the screen ([[TASK-0065-Compact-Guides-Screen-Old-Guides-First]]).
@@ -50,8 +53,14 @@ The turn is zero along the horizon and along the upright, and largest (about 14 
 - Risk scan: no new dependency, setting file, path, long-running step or credential. The number of curves does not change.
 
 ## Definition of Done
-- [ ] Bent spokes follow the rule for both choices (tests: the turn at the circle for a spoke at a known ψ; every spoke in a quarter turns the same way; left and right, top and bottom mirror each other; "To horizon" is "To upright" with the opposite turn; a tilted horizon turns the bent picture about the centre).
-- [ ] The "Bend" row shows only for Curved, one point, Spokes: Bent; it starts on "To upright" and its text is within 85 characters (tests for the rows).
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [x] Bent spokes follow the rule for both choices (tests: the turn at the circle for a spoke at a known ψ; every spoke in a quarter turns the same way; left and right, top and bottom mirror each other; "To horizon" is "To upright" with the opposite turn; a tilted horizon turns the bent picture about the centre).
+- [x] The "Bend" row shows only for Curved, one point, Spokes: Bent; it starts on "To upright" and its text is within 85 characters (tests for the rows).
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
 - [ ] A rendering from the built code is compared with the picture; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
 - [ ] The README, [[FEAT-0003-Curved-Guides]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] lists the row as one more thing for Edwin to try.
+
+## Outcome
+- Bent spokes now turn by `BEND_MAX_TURN × sin(2φ) × t²`, where φ is the spoke's angle from the tilted horizon. This equals the note's rule: sin(2ψ) with the sign that raises ψ in each quarter is sin(2φ). "To horizon" flips the sign. The old nearest-diagonal rule is gone from `fishEyeGuides` in `src/guides.ts`.
+- The choice reaches the drawing as a new last parameter, `fishEyeGuides(centre, radius, count, spokes, rect?, withGrid = false, tilt = 0, bend: BendDirection = 'upright')`, and as `curvedGuides(..., {bend})`. Straight spokes ignore it.
+- The screen has a "Bend" row below "Spokes" (choices "To upright", "To horizon", starting on "To upright", kept while the plugin runs). `guidesScreenState` takes the Spokes choice as a new last parameter and returns `showBend`. The "Spokes" row's text is now "A real lens keeps these lines straight. Bent curves them, for effect only." The README has the new Spokes wording and a Bend bullet.
+- `npm test`: 10 suites, 531 tests, all passing; `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing. Boxes 4 and 5 (rendering, build, install, FEAT-0003, change note, TASK-0056) are left for close-out.

@@ -1,5 +1,5 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, BLACK_COLOUR_NOTE, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, DONE_MESSAGE, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, BLACK_COLOUR_NOTE, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, DONE_MESSAGE, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {guideLines} from '../src/guides';
 import type {Point, Segment} from '../src/perspective';
@@ -219,17 +219,17 @@ describe('guidesScreenState', () => {
       [[level(1), level(2), level(3)], false],
     ];
     for (const [pts, showGrid] of cases) {
-      expect(guidesScreenState(pts, rect, 'straight')).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: true, showGrid, canDraw: true, message: null});
+      expect(guidesScreenState(pts, rect, 'straight')).toEqual({showSpokes: false, showBend: false, showTwoPoints: false, showVerticals: true, showGrid, canDraw: true, message: null});
     }
   });
   it('curved with no points: message, no Draw', () => {
-    expect(guidesScreenState([], rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: false, message: CURVED_NEEDS_MESSAGE});
+    expect(guidesScreenState([], rect, 'curved')).toEqual({showSpokes: false, showBend: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: false, message: CURVED_NEEDS_MESSAGE});
   });
   it('curved with one point: fish-eye, Spokes and Floor grid shown', () => {
-    expect(guidesScreenState([level(700)], rect, 'curved')).toEqual({showSpokes: true, showTwoPoints: false, showVerticals: false, showGrid: true, canDraw: true, message: null});
+    expect(guidesScreenState([level(700)], rect, 'curved')).toEqual({showSpokes: true, showBend: false, showTwoPoints: false, showVerticals: false, showGrid: true, canDraw: true, message: null});
   });
   it('curved with two level points not from a box: Two points shown, no Spokes', () => {
-    expect(guidesScreenState([level(200), level(1200)], rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: true, showVerticals: false, showGrid: false, canDraw: true, message: null});
+    expect(guidesScreenState([level(200), level(1200)], rect, 'curved')).toEqual({showSpokes: false, showBend: false, showTwoPoints: true, showVerticals: false, showGrid: false, canDraw: true, message: null});
   });
   it('curved with two points, one vertical: message, no Draw', () => {
     const s = guidesScreenState([level(200), vertical], rect, 'curved');
@@ -239,11 +239,11 @@ describe('guidesScreenState', () => {
   });
   it('curved with three points of a square box: box guides, no Spokes', () => {
     const pts = [{x: -3000, y: 1500}, {x: 4000, y: 1700}, {x: 700, y: -2500}];
-    expect(guidesScreenState(pts, rect, 'curved')).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null});
+    expect(guidesScreenState(pts, rect, 'curved')).toEqual({showSpokes: false, showBend: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null});
   });
   it('curved with three points no square box could make: says so, no Draw', () => {
     const s = guidesScreenState([{x: 300, y: 300}, {x: 300, y: 300}, {x: 1000, y: 500}], rect, 'curved');
-    expect(s).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: false, message: NOT_A_BOX_MESSAGE});
+    expect(s).toEqual({showSpokes: false, showBend: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: false, message: NOT_A_BOX_MESSAGE});
     expect(NOT_A_BOX_MESSAGE).toMatch(/cannot be the corners of a square box/);
   });
   it('curved with two level points from a box: draws', () => {
@@ -263,7 +263,7 @@ describe('guidesScreenState', () => {
   it('three crosses in a blunt triangle (page 2, panel 4) can be drawn; points no fit has at right angles cannot', () => {
     const panel = {left: 162, top: 1894, right: 1823, bottom: 2457};
     const s = guidesScreenState([{x: 1018, y: 1938}, {x: 422, y: 2379}, {x: 1612, y: 2375}], panel, 'curved');
-    expect(s).toEqual({showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null});
+    expect(s).toEqual({showSpokes: false, showBend: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null});
   });
   it('there is no Curve strength on the screen state', () => {
     expect(Object.keys(guidesScreenState([level(700)], rect, 'curved'))).not.toContain('showStrength');
@@ -438,10 +438,11 @@ describe('closesAfterDraw', () => {
 describe('row descriptions', () => {
   const rect = {left: 0, top: 0, right: 1000, bottom: 800};
   const states: GuidesScreenState[] = [
-    {showSpokes: false, showTwoPoints: false, showVerticals: true, showGrid: true, canDraw: true, message: null},
-    {showSpokes: true, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null},
-    {showSpokes: false, showTwoPoints: true, showVerticals: false, showGrid: false, canDraw: true, message: null},
-    {showSpokes: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: false, message: 'x'},
+    {showSpokes: false, showBend: false, showTwoPoints: false, showVerticals: true, showGrid: true, canDraw: true, message: null},
+    {showSpokes: true, showBend: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: true, message: null},
+    {showSpokes: true, showBend: true, showTwoPoints: false, showVerticals: false, showGrid: true, canDraw: true, message: null},
+    {showSpokes: false, showBend: false, showTwoPoints: true, showVerticals: false, showGrid: false, canDraw: true, message: null},
+    {showSpokes: false, showBend: false, showTwoPoints: false, showVerticals: false, showGrid: false, canDraw: false, message: 'x'},
   ];
   it('gives every row the guides screen can show a description', () => {
     for (const s of states) {
@@ -460,7 +461,7 @@ describe('row descriptions', () => {
   });
   it('has a text for every row key and no empty one', () => {
     const keys = Object.keys(ROW_DESCRIPTIONS) as RowKey[];
-    expect(keys.length).toBe(11);
+    expect(keys.length).toBe(12);
     keys.forEach(k => expect(ROW_DESCRIPTIONS[k].trim()).not.toBe(''));
     expect(rowDescription('stopAt')).toBe("Guides stop at the template's boxes plus the straight lines on this layer.");
   });
@@ -733,9 +734,49 @@ describe('cutGuides with floor grid lines', () => {
   });
 });
 
+// TASK-0067: the "Bend" row, and the "Spokes" row's text saying a real lens keeps the spokes straight.
+describe('the "Bend" row', () => {
+  const rect = {left: 0, top: 0, right: 1400, bottom: 1800};
+  const level = (x: number) => ({x, y: 900});
+  const rows = (pts: Point[], lines: 'straight' | 'curved', spokes: 'straight' | 'bent', isNote = true) =>
+    guidesRows(guidesScreenState(pts, rect, lines, false, 'directions', spokes), {hasPanels: false, isNote});
+  it('shows right below "Spokes" for Curved, one point, Spokes: Bent', () => {
+    const keys = rows([level(700)], 'curved', 'bent');
+    expect(keys.indexOf('bend')).toBe(keys.indexOf('spokes') + 1);
+    expect(guidesScreenState([level(700)], rect, 'curved', false, 'directions', 'bent')).toEqual({showSpokes: true, showBend: true, showTwoPoints: false, showVerticals: false, showGrid: true, canDraw: true, message: null});
+    // A fish-eye draw in a note with the row showing has ten rows.
+    expect(keys).toEqual(['oldGuides', 'count', 'colour', 'horizon', 'lines', 'spokes', 'bend', 'grid', 'stopAt', 'layer']);
+  });
+  it('is hidden for Spokes: Straight, for Lines: Straight, and for marks other than one point', () => {
+    expect(rows([level(700)], 'curved', 'straight')).not.toContain('bend');
+    expect(guidesScreenState([level(700)], rect, 'curved')).toMatchObject({showSpokes: true, showBend: false});
+    expect(rows([level(700)], 'straight', 'bent')).not.toContain('bend');
+    expect(rows([level(200), level(1200)], 'curved', 'bent')).not.toContain('bend');
+    expect(rows([{x: -3000, y: 1500}, {x: 4000, y: 1700}, {x: 700, y: -2500}], 'curved', 'bent')).not.toContain('bend');
+    expect(rows([], 'curved', 'bent')).not.toContain('bend');
+    expect(guidesRows(guidesScreenState([level(700)], rect, 'curved', false, 'directions', 'bent'), {hasPanels: false, isNote: true, noLayers: true})).toEqual([]);
+  });
+  it('offers To upright and To horizon, and starts on To upright', () => {
+    expect(BEND_CHOICES).toEqual([
+      {value: 'upright', label: 'To upright'},
+      {value: 'horizon', label: 'To horizon'},
+    ]);
+    expect(BEND_DEFAULT).toBe('upright');
+    expect(SPOKES_CHOICES.map(c => c.label)).toEqual(['Straight', 'Bent']);
+  });
+  it('has its one line of text within the limit, and the Spokes text says a real lens keeps the lines straight', () => {
+    expect(ROW_DESCRIPTIONS.bend).toBe('Bent spokes curve toward the upright line or toward the horizon.');
+    expect(ROW_DESCRIPTIONS.spokes).toBe('A real lens keeps these lines straight. Bent curves them, for effect only.');
+    for (const k of ['bend', 'spokes'] as const) {
+      expect(ROW_DESCRIPTIONS[k].length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
+      expect(rowDescription(k)).toBe(ROW_DESCRIPTIONS[k]);
+    }
+  });
+});
+
 // TASK-0064: the "Old guides" row (Replace or Keep) and what a draw does with old guides.
 describe('the "Old guides" row', () => {
-  const s: GuidesScreenState = {showSpokes: false, showTwoPoints: false, showVerticals: true, showGrid: true, canDraw: true, message: null};
+  const s: GuidesScreenState = {showSpokes: false, showBend: false, showTwoPoints: false, showVerticals: true, showGrid: true, canDraw: true, message: null};
   it('is the first row of the guides screen in a note, with or without a drawn frame; the other rows keep their order (TASK-0065)', () => {
     for (const hasPanels of [true, false]) {
       const keys = guidesRows(s, {hasPanels, isNote: true});

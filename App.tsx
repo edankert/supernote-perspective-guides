@@ -20,6 +20,9 @@ import {
   LINE_COUNT_MIN,
   READING_TEMPLATE_MESSAGE,
   SPOKES_CHOICES,
+  BEND_CHOICES,
+  BEND_DEFAULT,
+  type BendChoice,
   TWO_POINTS_CHOICES,
   cutCurves,
   cutGuides,
@@ -91,6 +94,8 @@ let gridMemory = false;
 /** The last "Lines" and "Spokes" choices, kept the same way. */
 let linesMemory: LinesChoice = 'straight';
 let spokesMemory: SpokesChoice = 'straight';
+/** The last "Bend" choice for bent spokes, kept the same way; "To upright" until the user changes it (TASK-0067). */
+let bendMemory: BendChoice = BEND_DEFAULT;
 /** The last "Type" (2-point or 4-point) choice, kept the same way. */
 let twoPointsMemory: TwoPointsChoice = 'directions';
 /** The last "Horizon" choice, kept the same way. */
@@ -266,6 +271,11 @@ function App(): React.JSX.Element {
     spokesMemory = v;
     setSpokesState(v);
   };
+  const [bend, setBendState] = useState<BendChoice>(bendMemory);
+  const setBend = (v: BendChoice) => {
+    bendMemory = v;
+    setBendState(v);
+  };
   const [twoPoints, setTwoPointsState] = useState<TwoPointsChoice>(twoPointsMemory);
   const setTwoPoints = (v: TwoPointsChoice) => {
     twoPointsMemory = v;
@@ -397,7 +407,7 @@ function App(): React.JSX.Element {
    * lean of a lone cross (radians); the fish-eye guides turn with it, the others ignore it (TASK-0066).
    */
   const drawCurved = useCallback(async (p: PageInfo, points: Point[], panels: Rect[], circle: {centre: Point; radius: number} | null, box: boolean, tilt: number | undefined) => {
-    const opts = {spokes, circle, box, twoPoints, floorGrid: grid, tilt};
+    const opts = {spokes, bend, circle, box, twoPoints, floorGrid: grid, tilt};
     const curves: CurvedLines = {horizons: [], others: []};
     let removeIn: Rect[] = panels.length > 0 ? panels : [pageRect(p.size)];
     let found: Awaited<ReturnType<typeof prepareTemplateRegion>> | null = null;
@@ -444,7 +454,7 @@ function App(): React.JSX.Element {
       {widths: painted.map(c => c.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
     );
     await finishDraw(drawn);
-  }, [count, spokes, twoPoints, grid, shade, horizon, lasso, stopAt, layerChoice, oldGuides]);
+  }, [count, spokes, bend, twoPoints, grid, shade, horizon, lasso, stopAt, layerChoice, oldGuides]);
 
   const drawGuides = useCallback(async () => {
     const input = marks ? guidesInput(marks, linesChoice) : null;
@@ -511,7 +521,7 @@ function App(): React.JSX.Element {
 
   const input = marks ? guidesInput(marks, linesChoice) : null;
   const screen = input
-    ? guidesScreenState(input.points, input.panels[0] ?? pageRect(page?.size ?? {width: 1920, height: 2560}), linesChoice, input.fromBox, twoPoints)
+    ? guidesScreenState(input.points, input.panels[0] ?? pageRect(page?.size ?? {width: 1920, height: 2560}), linesChoice, input.fromBox, twoPoints, spokes)
     : null;
   const canDraw =
     !!page && !busy && !!input && !!screen && screen.canDraw && layerVerdict.canDraw && (!isNote || layerTarget !== null);
@@ -714,6 +724,16 @@ function App(): React.JSX.Element {
                 'Spokes',
                 <View style={styles.choiceGroup}>
                   {SPOKES_CHOICES.map(c => choiceButton(c.value, c.label, c.value === spokes, () => setSpokes(c.value)))}
+                </View>,
+              )}
+
+            {input &&
+              showRow('bend') &&
+              described(
+                'bend',
+                'Bend',
+                <View style={styles.choiceGroup}>
+                  {BEND_CHOICES.map(c => choiceButton(c.value, c.label, c.value === bend, () => setBend(c.value)))}
                 </View>,
               )}
 
