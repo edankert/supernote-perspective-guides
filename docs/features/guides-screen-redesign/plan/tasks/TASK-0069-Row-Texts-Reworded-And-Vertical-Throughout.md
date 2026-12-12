@@ -47,7 +47,7 @@ Each is at most 83 characters, inside `ROW_DESCRIPTION_MAX` (85).
 ## The black warning
 While black was the line colour, the "Line colour" row showed "Black: draw your own marks with another pen, or they are taken for guides." in place of its usual text (`BLACK_COLOUR_NOTE`, `rowDescription` in `src/plan.ts`). It goes: the row shows the same text for every colour.
 
-The rule behind it does not change. A lassoed line in the thinnest pen in black or either grey is still skipped as a mark, whatever layer it is on, and "Replace" still removes such lines only on the guides layer. Edwin, 2026-12-12: "Why is the Line colour black text there, is this not assured by allowing to select the layers and by allowing the user to select the layer of their guides?" and "The current functionality sounds to me like it is correct?". Card 82977d401376, which offered to change that rule, is withdrawn as settled by his note. The README keeps one sentence about the rule, since the screen no longer says it. [[RISK-0005-Drawing-On-A-Users-Layer]] records that the screen no longer warns.
+The rule behind it does not change. A lassoed line in the thinnest pen in black or either grey is still skipped as a mark, whatever layer it is on, and "Replace" still removes such lines only on the guides layer. Edwin, 2026-12-12: "Why is the Line colour black text there, is this not assured by allowing to select the layers and by allowing the user to select the layer of their guides?" and "The current functionality sounds to me like it is correct?". On card 82977d401376, which offered to change that rule, he chose "Just remove the text" (2026-12-12; the cockpit wrote it into [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] under "Decision record"). The README keeps one sentence about the rule, since the screen no longer says it. [[RISK-0005-Drawing-On-A-Users-Layer]] records that the screen no longer warns.
 
 ## "Vertical" throughout
 - The "Bend" button "To upright" becomes "To vertical". The stored value in the code may keep its name.
@@ -60,7 +60,10 @@ The rule behind it does not change. A lassoed line in the thinnest pen in black 
 - Risk scan: no new dependency, setting file, path, long-running step or credential.
 
 ## Definition of Done
-- [ ] The twelve texts are on the screen as in the table; the black warning is gone and "Line colour" shows one text for every colour; "To vertical" is the button; no text the screen shows says "upright" or "the plugin" in a row's explanation (tests for the texts, the limit, and the label).
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [x] The twelve texts are on the screen as in the table; the black warning is gone and "Line colour" shows one text for every colour; "To vertical" is the button; no text the screen shows says "upright" or "the plugin" in a row's explanation (tests for the texts, the limit, and the label).
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
 - [ ] A new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
 - [ ] The README, [[FEAT-0004-Guides-Screen-Redesign]], [[RISK-0005-Drawing-On-A-Users-Layer]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] asks Edwin to check that each text fits on one line.
+
+## Outcome
+The guides screen now shows the twelve approved texts, and the "Line colour" row shows the same text for every colour. `ROW_DESCRIPTIONS` in `src/plan.ts` holds the texts; `BLACK_COLOUR_NOTE` and `rowDescription` are gone, and `App.tsx` reads `ROW_DESCRIPTIONS[key]` directly. The "Bend" button says "To vertical"; its stored value is still `'upright'`. The only other on-screen texts that said "upright" were the old "Bend" and "Vertical lines" row texts, which the table replaced. The README's "Line colour" bullet now states the rule in one sentence, and its "Bend" bullet names "To vertical". `npm test` passes 538 of 538; `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass. Boxes 3 and 4 (build, install, close-out notes) are left for close-out.

@@ -377,7 +377,7 @@ export const SPOKES_CHOICES: {value: SpokesChoice; label: string}[] = [
 /** The "Bend" choice shown for bent fish-eye spokes (TASK-0067): which way they curve. */
 export type BendChoice = BendDirection;
 export const BEND_CHOICES: {value: BendChoice; label: string}[] = [
-  {value: 'upright', label: 'To upright'},
+  {value: 'upright', label: 'To vertical'},
   {value: 'horizon', label: 'To horizon'},
 ];
 /** The "Bend" choice the screen starts on. */
@@ -437,34 +437,23 @@ export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'bend
 export const ROW_DESCRIPTION_MAX = 85;
 
 /**
- * The line under "Line colour" while black is chosen, in place of the usual one (a black guide is told from a user's line
- * only by its pen width).
- */
-export const BLACK_COLOUR_NOTE = 'Black: draw your own marks with another pen, or they are taken for guides.';
-
-/**
- * The one line under each row's name, at most `ROW_DESCRIPTION_MAX` characters (TASK-0065). The full explanation of each
- * row is its bullet in README.md, "The guides screen".
+ * The one line under each row's name, at most `ROW_DESCRIPTION_MAX` characters (TASK-0065), the same for every choice in
+ * the row (TASK-0069). The full explanation of each row is its bullet in README.md, "The guides screen".
  */
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
-  oldGuides: "Replace removes the plugin's earlier guides in this area first. Keep adds to them.",
-  count: 'How many guide lines fan out from each vanishing point.',
-  colour: 'Light grey is easiest to draw over.',
-  horizon: 'The level line through your vanishing points, one shade darker than the guides.',
-  lines: 'Straight: ruler lines. Curved: fish-eye, guides bend like a wide-angle lens.',
-  spokes: 'A real lens keeps these lines straight. Bent curves them, for effect only.',
-  bend: 'Bent spokes curve toward the upright line or toward the horizon.',
-  type: '2-point: curves meet at your two points. 4-point: adds points above and below.',
-  verticals: 'Adds upright lines for walls and posts. They lean with a tilted horizon.',
-  grid: 'Adds lines across the floor that get closer together toward the horizon.',
-  stopAt: "Guides stop at the template's boxes plus the straight lines on this layer.",
-  layer: 'The layer the guides go on. Hide it in the Layers panel to see your drawing alone.',
+  oldGuides: 'Replace: earlier guides in this panel are removed. Keep: the new guides are added.',
+  count: 'How many lines run from each vanishing point. More lines take longer to draw.',
+  colour: 'The colour of the guide lines. Light grey is the easiest to draw over.',
+  horizon: 'The horizon is drawn a shade darker than the guides. Thick also makes it wider.',
+  lines: 'Straight: ordinary perspective. Curved: guides bend as through a fish-eye lens.',
+  spokes: 'The lines from the vanishing point. Straight is true to a lens; Bent is for effect.',
+  bend: 'Which way bent spokes curve: up toward the vertical, or flat toward the horizon.',
+  type: '2-point: curves meet at your two points. 4-point: two more points, above and below.',
+  verticals: 'Adds vertical lines for walls and posts. On a tilted horizon they lean with it.',
+  grid: 'Adds lines across the floor, closer together toward the horizon, like floor tiles.',
+  stopAt: 'The guides stay inside one panel. Tap to choose which lines count as panel edges.',
+  layer: 'The guides go on this layer. Hide it in the Layers panel to see only your drawing.',
 };
-
-/** The line under a row's name; "Line colour" shows `BLACK_COLOUR_NOTE` instead while black is chosen. */
-export function rowDescription(key: RowKey, penColor?: number): string {
-  return key === 'colour' && penColor === 0 ? BLACK_COLOUR_NOTE : ROW_DESCRIPTIONS[key];
-}
 
 /**
  * Which described rows the guides screen shows, top to bottom: "Old guides" first in a note (TASK-0065). `hasPanels` is true when the lasso held a drawn frame (then

@@ -1,5 +1,6 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, BLACK_COLOUR_NOTE, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, rowDescription, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, DONE_MESSAGE, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, DONE_MESSAGE, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import * as plan from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {guideLines} from '../src/guides';
 import type {Point, Segment} from '../src/perspective';
@@ -449,13 +450,13 @@ describe('row descriptions', () => {
       for (const hasPanels of [true, false]) {
         for (const isNote of [true, false]) {
           for (const key of guidesRows(s, {hasPanels, isNote})) {
-            expect(rowDescription(key).length).toBeGreaterThan(20);
+            expect(ROW_DESCRIPTIONS[key].length).toBeGreaterThan(20);
           }
         }
       }
     }
     for (const key of [...FAN_ROWS, ...fanRows({isNote: true})]) {
-      expect(rowDescription(key).length).toBeGreaterThan(20);
+      expect(ROW_DESCRIPTIONS[key].length).toBeGreaterThan(20);
     }
     expect(guidesRows(guidesScreenState([{x: 500, y: 400}], rect, 'curved'), {hasPanels: false, isNote: true})).toContain('spokes');
   });
@@ -463,16 +464,31 @@ describe('row descriptions', () => {
     const keys = Object.keys(ROW_DESCRIPTIONS) as RowKey[];
     expect(keys.length).toBe(12);
     keys.forEach(k => expect(ROW_DESCRIPTIONS[k].trim()).not.toBe(''));
-    expect(rowDescription('stopAt')).toBe("Guides stop at the template's boxes plus the straight lines on this layer.");
   });
-  it('keeps every description, and the black-colour line, to one line on the device (TASK-0065)', () => {
+  it('has the texts Edwin approved, word for word (TASK-0069)', () => {
+    expect(ROW_DESCRIPTIONS).toEqual({
+      oldGuides: 'Replace: earlier guides in this panel are removed. Keep: the new guides are added.',
+      count: 'How many lines run from each vanishing point. More lines take longer to draw.',
+      colour: 'The colour of the guide lines. Light grey is the easiest to draw over.',
+      horizon: 'The horizon is drawn a shade darker than the guides. Thick also makes it wider.',
+      lines: 'Straight: ordinary perspective. Curved: guides bend as through a fish-eye lens.',
+      spokes: 'The lines from the vanishing point. Straight is true to a lens; Bent is for effect.',
+      bend: 'Which way bent spokes curve: up toward the vertical, or flat toward the horizon.',
+      type: '2-point: curves meet at your two points. 4-point: two more points, above and below.',
+      verticals: 'Adds vertical lines for walls and posts. On a tilted horizon they lean with it.',
+      grid: 'Adds lines across the floor, closer together toward the horizon, like floor tiles.',
+      stopAt: 'The guides stay inside one panel. Tap to choose which lines count as panel edges.',
+      layer: 'The guides go on this layer. Hide it in the Layers panel to see only your drawing.',
+    });
+  });
+  it('keeps every description to one line on the device (TASK-0065), and none says "upright", "the plugin" or "shape tool"', () => {
     expect(ROW_DESCRIPTION_MAX).toBe(85);
     for (const k of Object.keys(ROW_DESCRIPTIONS) as RowKey[]) {
       expect(ROW_DESCRIPTIONS[k].length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
-      expect(rowDescription(k, 0).length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
       expect(ROW_DESCRIPTIONS[k]).not.toMatch(/shape tool/i);
+      expect(ROW_DESCRIPTIONS[k]).not.toMatch(/upright/i);
+      expect(ROW_DESCRIPTIONS[k]).not.toMatch(/the plugin/i);
     }
-    expect(BLACK_COLOUR_NOTE.length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
   });
   it('shows Panel edges only without a drawn frame, and the layer row only for a note', () => {
     const s = states[0];
@@ -484,12 +500,11 @@ describe('row descriptions', () => {
     // A note without layers (a real-time recognition note) shows no settings at all.
     expect(guidesRows(s, {hasPanels: false, isNote: true, noLayers: true})).toEqual([]);
   });
-  it('shows the black-guide warning in place of the Line colour line only while black is chosen', () => {
-    expect(rowDescription('colour', 0)).toBe(BLACK_COLOUR_NOTE);
-    expect(rowDescription('colour', 157)).toBe(ROW_DESCRIPTIONS.colour);
-    expect(rowDescription('horizon', 0)).toBe(ROW_DESCRIPTIONS.horizon);
-    expect(rowDescription('colour', 157)).not.toContain(BLACK_COLOUR_NOTE);
-    expect(rowDescription('colour')).not.toContain(BLACK_COLOUR_NOTE);
+  it('gives Line colour one text for every colour, with no warning for black (TASK-0069)', () => {
+    // The screen shows ROW_DESCRIPTIONS[key] whatever colour is chosen; nothing in the module mentions black.
+    expect(ROW_DESCRIPTIONS.colour).not.toMatch(/black/i);
+    expect(Object.keys(plan)).not.toContain('BLACK_COLOUR_NOTE');
+    expect(Object.keys(plan)).not.toContain('rowDescription');
   });
 });
 
@@ -682,8 +697,7 @@ describe('the "Floor grid" row', () => {
     expect(rows([])).not.toContain('grid');
   });
   it('has a description in plain words', () => {
-    expect(ROW_DESCRIPTIONS.grid).toBe('Adds lines across the floor that get closer together toward the horizon.');
-    expect(rowDescription('grid')).toBe(ROW_DESCRIPTIONS.grid);
+    expect(ROW_DESCRIPTIONS.grid).toBe('Adds lines across the floor, closer together toward the horizon, like floor tiles.');
   });
 });
 
@@ -756,20 +770,19 @@ describe('the "Bend" row', () => {
     expect(rows([], 'curved', 'bent')).not.toContain('bend');
     expect(guidesRows(guidesScreenState([level(700)], rect, 'curved', false, 'directions', 'bent'), {hasPanels: false, isNote: true, noLayers: true})).toEqual([]);
   });
-  it('offers To upright and To horizon, and starts on To upright', () => {
+  it('offers To vertical and To horizon, and starts on To vertical (TASK-0069: the label says "vertical")', () => {
     expect(BEND_CHOICES).toEqual([
-      {value: 'upright', label: 'To upright'},
+      {value: 'upright', label: 'To vertical'},
       {value: 'horizon', label: 'To horizon'},
     ]);
     expect(BEND_DEFAULT).toBe('upright');
     expect(SPOKES_CHOICES.map(c => c.label)).toEqual(['Straight', 'Bent']);
   });
-  it('has its one line of text within the limit, and the Spokes text says a real lens keeps the lines straight', () => {
-    expect(ROW_DESCRIPTIONS.bend).toBe('Bent spokes curve toward the upright line or toward the horizon.');
-    expect(ROW_DESCRIPTIONS.spokes).toBe('A real lens keeps these lines straight. Bent curves them, for effect only.');
+  it('has its one line of text within the limit, and the Spokes text says Straight is true to a lens', () => {
+    expect(ROW_DESCRIPTIONS.bend).toBe('Which way bent spokes curve: up toward the vertical, or flat toward the horizon.');
+    expect(ROW_DESCRIPTIONS.spokes).toBe('The lines from the vanishing point. Straight is true to a lens; Bent is for effect.');
     for (const k of ['bend', 'spokes'] as const) {
       expect(ROW_DESCRIPTIONS[k].length).toBeLessThanOrEqual(ROW_DESCRIPTION_MAX);
-      expect(rowDescription(k)).toBe(ROW_DESCRIPTIONS[k]);
     }
   });
 });
@@ -803,8 +816,8 @@ describe('the "Old guides" row', () => {
     expect(OLD_GUIDES_CHOICES[0].value).toBe(OLD_GUIDES_DEFAULT);
   });
   it('has a one-line description in plain words, and the Layer row does not say drawing again always replaces', () => {
-    expect(rowDescription('oldGuides')).toBe("Replace removes the plugin's earlier guides in this area first. Keep adds to them.");
-    expect(rowDescription('layer')).toBe('The layer the guides go on. Hide it in the Layers panel to see your drawing alone.');
+    expect(ROW_DESCRIPTIONS.oldGuides).toBe('Replace: earlier guides in this panel are removed. Keep: the new guides are added.');
+    expect(ROW_DESCRIPTIONS.layer).toBe('The guides go on this layer. Hide it in the Layers panel to see only your drawing.');
   });
 });
 

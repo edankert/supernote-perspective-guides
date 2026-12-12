@@ -36,7 +36,7 @@ import {
   layersVerdict,
   layersTopFirst,
   guidesRows,
-  rowDescription,
+  ROW_DESCRIPTIONS,
   type RowKey,
   markCentre,
   resolveLayerChoice,
@@ -94,7 +94,7 @@ let gridMemory = false;
 /** The last "Lines" and "Spokes" choices, kept the same way. */
 let linesMemory: LinesChoice = 'straight';
 let spokesMemory: SpokesChoice = 'straight';
-/** The last "Bend" choice for bent spokes, kept the same way; "To upright" until the user changes it (TASK-0067). */
+/** The last "Bend" choice for bent spokes, kept the same way; "To vertical" until the user changes it (TASK-0067). */
 let bendMemory: BendChoice = BEND_DEFAULT;
 /** The last "Type" (2-point or 4-point) choice, kept the same way. */
 let twoPointsMemory: TwoPointsChoice = 'directions';
@@ -534,7 +534,7 @@ function App(): React.JSX.Element {
 
   /** A choice row of the form: the name left, the control right-aligned, the description under the name. */
   const described = (key: RowKey, name: string, control: React.ReactNode, onPress?: () => void) => (
-    <SettingRow key={key} name={name} description={rowDescription(key, shade.penColor)} onPress={onPress}>
+    <SettingRow key={key} name={name} description={ROW_DESCRIPTIONS[key]} onPress={onPress}>
       {control}
     </SettingRow>
   );
