@@ -26,10 +26,19 @@ The SDK has no batch insert for shapes, so each guide line is its own `insertGeo
 
   | Marks | 24 lines: off, on | 96 lines: off, on |
   | --- | --- | --- |
-  | One point in the page middle | 57, 77 | 221, 257 |
+  | One point in the page middle (1.1.4) | 57, 77 | 221, 257 |
   | Two points on the page | 89, 102 | 345, 363 |
   | Two points off the page | 85, 99 | 335, 363 |
 
+  Since [[TASK-0060-Lines-Across-Start-At-The-Same-Height-For-One-And-Two-Points]] (build 1.1.5) the first line across is at the same height for one and for two points, which adds lines across for two points and for one. Grid-off counts are unchanged. Counted on the same full page, not timed (grid off, then on):
+
+  | Marks | 24 lines: off, on | 96 lines: off, on |
+  | --- | --- | --- |
+  | One point in the page middle | 57, 74 | 221, 251 |
+  | Two points on the page | 89, 106 | 345, 375 |
+  | Two points off the page | 85, 102 | 335, 365 |
+
+  The grid now adds 17 lines at 24 lines (about 1.1 s) and 30 at 96 lines (about 1.9 s), both inside the 3 s target. The build 1.1.4 figures that follow are kept for the denser fan.
   At about 63 ms a line, the denser fan adds roughly 0.6 s per vanishing point at 24 lines with the grid off, compared with build 1.1.3. The grid itself adds 13 to 20 lines at 24 lines (about 0.8 to 1.3 s), inside the 3 s target, and 18 to 36 at 96 lines (about 1.1 to 2.3 s). `ACROSS_MIN_GAP_PX` (8 px) and the factor 1.5 are first guesses, and Edwin tunes them on the device; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] records the real draw time at 24 and 96 lines.
 - 3-point perspective at 48 lines per point is about 144 lines, roughly 50 seconds at the measured speed. If batch insert does not help, offer fewer lines per point.
 

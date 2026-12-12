@@ -35,7 +35,7 @@ Shows three things on the device. Upright lines stay at right angles to a tilted
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
 ## Setup
-The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.4 or later) is installed (`npm run install:device`). Note pages with the 4-horizontal-panels comic template; each step uses a fresh, empty panel unless it says "again". Marks are drawn with the Smart Straight Line feature, which shows each line's angle in degrees while it is drawn. "Lines" is "Straight" and "Number of lines" is 24 unless a step says otherwise.
+The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.5 or later) is installed (`npm run install:device`). Note pages with the 4-horizontal-panels comic template; each step uses a fresh, empty panel unless it says "again". Marks are drawn with the Smart Straight Line feature, which shows each line's angle in degrees while it is drawn. "Lines" is "Straight" and "Number of lines" is 24 unless a step says otherwise.
 
 ## Steps
 1. **Two points at different heights.** Draw two Xs, the right one clearly higher than the left. Lasso them, tap "Draw guides", leave "Vertical lines: On", and tap "Draw".
@@ -63,10 +63,10 @@ The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.4 or later) is
 - Step 6: no tilt sentence; the horizon is level and the guides are as before this feature.
 - Step 7: no tilt sentence; the horizon is level and the guides are as before this feature.
 - Step 8: "Floor grid" shows for two Xs with "Lines: Straight", and is set to Off. It disappears with "Lines: Curved". It does not show for three level points.
-- Step 9: the fans from the two crosses are the same lines as in step 15 with the row off, and they are closer together near the horizon (about 2 degrees apart there, about 20 straight away from it). The grid adds lines across the floor, parallel to the horizon, wide apart near the viewer and closer toward the horizon. They stop a little below the horizon, where two would be within 8 px of each other, and the fan goes on to the horizon. No line crosses the horizon or the panel's edge.
+- Step 9: the fans from the two crosses are the same lines as in step 15 with the row off, and they are closer together near the horizon (about 2 degrees apart there, about 20 straight away from it). The grid adds lines across the floor, parallel to the horizon, wide apart near the viewer and closer toward the horizon. At 24 lines the first line across is a third of the way from the panel's far edge to the horizon. They stop a little below the horizon, where two would be within 8 px of each other, and the fan goes on to the horizon. No line crosses the horizon or the panel's edge.
 - Step 10: 8 lines give few fan lines and few lines across, 96 give many of both. The lines across are equal steps on the floor and none is skipped. The fan has about one and a half times the number of lines in each case.
 - Step 11: the fans and the lines across come from the box's vanishing points; the lines across do not line up with the box's bottom face, and that is expected.
-- Step 12: the fan from the X is the same as with the row off. The lines across are level and get closer together toward the horizon.
+- Step 12: the fan from the X is the same as with the row off. The lines across are level and get closer together toward the horizon. The first line across is a third of the way to the horizon at 24 lines, at the same height as in step 9 with two points.
 - Step 13: the lines across follow the tilted horizon: they are parallel to it. The fan is the same as with the row off.
 - Step 14: the lines across are drawn above the horizon, on the ceiling side.
 - Step 15: the lines across are gone; the fans and horizon are the same as in step 9.
