@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-12
 source: ["Edwin, 2026-12-10: the 12-point list of changes to the guides screen, quoted under Goal", "Edwin, 2026-12-10, on the proposal: \"The default layer is a new layer or an existing layer called Guides (like now)\""]
 goal: "The guides screen reads as a form, offers black as well as the two greys, lets the user pick or name the layer the guides go on, refuses notes without layers, and closes itself after a successful draw."
 requirements: []
@@ -91,6 +91,14 @@ These need Edwin. The work that does not depend on them is planned and can start
 - On a note with no layers, the screen says "This note has no layers, so Perspective Guides can't draw on it" and "Draw" is disabled.
 - The screen never says "No panel: drawing on the whole page." and the template message reads "Reading your template…".
 - After a successful draw the plugin screen closes by itself; after a failure or a message that needs reading, it stays open.
+
+## What build 1.1.9 does
+Build 1.1.9 (versionCode 68) adds an "Old guides" row, from [[TASK-0064-Old-Guides-Row-Replace-Or-Keep]]. Edwin asked (2026-12-12): "currently the panel gets cleaned/erased before the new guide lines are added, can we have an option to not erase the panel, this would allow for interesting perspective guides to be created in the same panel/screen? Review and suggest". On cockpit card f4704cc39a7c he chose a new row "Old guides", and that Keep stays chosen while the plugin runs.
+- The row offers Replace (the start value, as before) and Keep. With Keep nothing is removed before a draw, so new guides are added to the old ones in the same panel on the same layer. A later draw with Replace removes every set in the panel.
+- It shows in notes with layers: on the guides screen after the Layer row, and on the fan screen as its last row. It does not show for a PDF or a note without layers.
+- After a draw with Keep the screen stays open and says, for example, "Done. Kept 57 old guides in this panel. Close this screen to see the lines." Staying open is the implementer's choice, so that the line can be read. Edwin has not ruled on it.
+- With Keep the fan screen no longer clears its "Guides" layer.
+- Not yet tried on the device. It is one more thing for [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]].
 
 ## Verification
 Not built yet. [[TST-0005-Redesigned-Guides-Screen-On-Device]] is the acceptance check; [[TST-0001-Geometry-Unit-Tests]] (`npm test`) covers the pure parts in `src/plan.ts`.

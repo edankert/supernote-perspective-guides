@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0064"
+  task: "TASK-0056"
   issue: ""
   release: ""
 
@@ -132,7 +132,7 @@ items:
   tasks:
     TASK-0064:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0064-Old-Guides-Row-Replace-Or-Keep.md
-      status: doing
+      status: done
       parent: FEAT-0004
     TASK-0063:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0063-Floor-Grid-For-The-Four-Point-Curved-Grid.md
@@ -485,7 +485,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 64
-    tasks_done: 38
+    tasks_done: 39
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

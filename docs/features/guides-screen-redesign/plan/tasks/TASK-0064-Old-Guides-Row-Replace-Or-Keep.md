@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0064
 title: "\"Old guides\" row: replace them or keep them when drawing again"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -58,12 +58,12 @@ Today the plugin removes its old guides from a panel before it draws new ones. A
 - [x] The decision function is tested: Replace gives today's behaviour for both screens; Keep removes nothing and clears nothing; a new layer is still made.
 - [x] The line after a draw with Keep says the old guides were kept, with the number when it is known.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
-- [ ] A new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
-- [ ] The README, [[FEAT-0004-Guides-Screen-Redesign]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] lists the row as one more thing for Edwin to try.
+- [x] A new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version. Evidence: build 1.1.9 (versionCode 68); the md5 of the package on the device is `43d0292f2485a74f622af69d2bf8b5ab`, the same as the build's.
+- [x] The README, [[FEAT-0004-Guides-Screen-Redesign]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] lists the row as one more thing for Edwin to try. Evidence: the README was changed with the code; FEAT-0004 has "What build 1.1.9 does", [[CHG-20261212-Old-Guides-Row]] is the change note, and TASK-0056 has a "Decided" bullet with the steps to try.
 
 ## Outcome
 - The "Old guides" row (Replace, Keep) shows on the guides screen right after the Layer row and on the fan screen as its last row, in a note with layers only. It starts on Replace, and the choice is kept in a module-level variable while the plugin runs, like "Floor grid".
 - `oldGuidesAction` in `src/plan.ts` decides what a draw does with old guides (make the layer, keep, remove in the panel, clear the layer), and `drawSegments` follows it. With Keep no device call removes anything and the progress bar leaves out the removing step (`drawShare`, new `withRemove` argument).
 - After a draw with Keep the guides screen stays open instead of closing, so the line is seen: "Done. Kept 57 old guides in this panel. Close this screen to see the lines." (or "No old guides in this panel.", or "Kept the old guides in this panel." when the page was not read for the panel). The fan screen says "Done. Kept the old guides on this layer. Close this screen to see the lines." With Replace every message and the closing are as in build 1.1.8.
 - The Layer row's description and the README no longer say that drawing again always replaces; the README has an "Old guides" bullet and a sentence in the toolbar section.
-- `npm test`: 499 tests pass, 0 fail. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing. Not yet built or run on the device.
+- `npm test`: 499 tests pass, 0 fail. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing. Built as 1.1.9 (versionCode 68) and copied to `MyStyle` on the Supernote. Nothing has run on the device: Edwin has not tried it, and the Keep path of `drawSegments` is checked only through the unit-tested `oldGuidesAction`. The screen staying open after a Keep draw is the implementer's choice, so that the line can be read; Edwin has not ruled on it.
