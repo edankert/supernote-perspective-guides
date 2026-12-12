@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 8
   REL: 2
-  TASK: 67
+  TASK: 68
   TST: 8
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0056"
+  task: "TASK-0068"
   issue: ""
   release: ""
 
@@ -91,7 +91,7 @@ items:
       title: "Curved guides for four-point and fish-eye perspective"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0022", "TASK-0023", "TASK-0024", "TASK-0025", "TASK-0026", "TASK-0027", "TASK-0028", "TASK-0067"]
+      tasks: ["TASK-0022", "TASK-0023", "TASK-0024", "TASK-0025", "TASK-0026", "TASK-0027", "TASK-0028", "TASK-0067", "TASK-0068"]
       tests: ["TST-0001", "TST-0004"]
       fixes: ["ISS-0001"]
       risks: ["RISK-0002"]
@@ -130,6 +130,10 @@ items:
       tests: ["TST-0008", "TST-0001"]
       risks: ["RISK-0002"]
   tasks:
+    TASK-0068:
+      file: docs/features/curved-guides/plan/tasks/TASK-0068-Curves-From-Two-Points-Or-A-Box-Closer-Near-The-Horizon.md
+      status: doing
+      parent: FEAT-0003
     TASK-0067:
       file: docs/features/curved-guides/plan/tasks/TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon.md
       status: done
@@ -496,7 +500,7 @@ metrics:
     features_done: 2
     phases_total: 1
     phases_done: 0
-    tasks_total: 67
+    tasks_total: 68
     tasks_done: 42
     tests_total: 1
     tests_passing: 0

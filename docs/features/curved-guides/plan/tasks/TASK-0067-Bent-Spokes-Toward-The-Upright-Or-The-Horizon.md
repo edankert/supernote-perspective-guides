@@ -6,7 +6,7 @@ status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-12
+updated: "2026-12-12"
 source: ["Edwin, 2026-12-12, on build 1.1.10: \"Also the curved spokes seem to be a little all over the place, some spokes curve one way and others another way.\"", "Edwin, 2026-12-12, after the picture of choices A and B: \"Can we have the option between A and B?\""]
 parent: "[[FEAT-0003-Curved-Guides]]"
 effort: "S"
@@ -64,3 +64,9 @@ The turn is zero along the horizon and along the upright, and largest (about 14 
 - The choice reaches the drawing as a new last parameter, `fishEyeGuides(centre, radius, count, spokes, rect?, withGrid = false, tilt = 0, bend: BendDirection = 'upright')`, and as `curvedGuides(..., {bend})`. Straight spokes ignore it.
 - The screen has a "Bend" row below "Spokes" (choices "To upright", "To horizon", starting on "To upright", kept while the plugin runs). `guidesScreenState` takes the Spokes choice as a new last parameter and returns `showBend`. The "Spokes" row's text is now "A real lens keeps these lines straight. Bent curves them, for effect only." The README has the new Spokes wording and a Bend bullet.
 - `npm test`: 10 suites, 531 tests, all passing; `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing. Verified on the build, not yet by Edwin on the device: see the two ticked boxes above.
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-12 (user:edwin)
+> Curved guides from two points or from a box: should their curves from each vanishing point also sit closer together near the horizon, as the fish-eye spokes now do?
+> → Accept — option 1: Yes, same rule: Recommended. Today those curves are spread by even angles, as the fish-eye spokes were before build 1.1.11. A rendering comes with the build.
