@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0063
 title: "Floor grid for the 4-point curved grid"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -49,8 +49,8 @@ He saw it as `/private/tmp/claude-502/s/821018871762/scratchpad/four-point-propo
 - [x] With the flag on, tests check: a level pair in a comic panel (floor arcs follow the rule; the replaced arcs are gone; the other curves are untouched); a tilted pair; a tall panel that reaches below the circle (arcs beyond the circle stay); the mirrored case. With the flag off the output equals a fixture saved from the code before this change.
 - [x] The fish-eye guides give exactly what build 1.1.7 gives (their tests pass unchanged).
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
-- [ ] A rendering is compared with the picture; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
-- [ ] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] and the change note say what the build now does.
+- [x] A rendering is compared with the picture; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version. Evidence: a rendering from the built code (a level pair in a comic panel, a tilted pair, a tall panel reaching below the circle, a panel wholly above the horizon) matches the picture Edwin approved; the fish-eye curve counts are unchanged from build 1.1.7. Build 1.1.8 (versionCode 67) was made with `npm run build:plugin` and installed with `npm run install:device`; the md5 on the device (`67e9ea4c544109581db0fec9eadb21e0`) matches the build. Edwin is told the version in the hand-over; he has not tried it yet.
+- [x] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] and the change note say what the build now does.
 
 ## Outcome
 With "Floor grid" on, the 4-point curved grid now draws its arcs below the horizon by equal steps on the floor, by the same rule as the fish-eye guides. The row shows for Curved with two level points while "4-point" is chosen, and not while "2-point" is chosen.
@@ -71,4 +71,4 @@ One existing test in the fish-eye group changed: "applies to fish-eye only: the 
 
 `npm test`: 487 passed, 0 failed. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing.
 
-Not done here: the rendering against the picture, the build and install (box 5), and the other notes (box 6).
+The rendering, the build and the other notes are done (boxes 5 and 6). Build 1.1.8 holds this task. Edwin has not tried it on the device; that is [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]].

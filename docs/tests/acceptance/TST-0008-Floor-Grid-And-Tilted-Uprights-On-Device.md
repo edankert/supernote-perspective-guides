@@ -35,7 +35,7 @@ Shows three things on the device. Upright lines stay at right angles to a tilted
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
 ## Setup
-The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.7 or later) is installed (`npm run install:device`). Note pages with the 4-horizontal-panels comic template; each step uses a fresh, empty panel unless it says "again". Marks are drawn with the Smart Straight Line feature, which shows each line's angle in degrees while it is drawn. "Lines" is "Straight" and "Number of lines" is 24 unless a step says otherwise.
+The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.8 or later) is installed (`npm run install:device`). Note pages with the 4-horizontal-panels comic template; each step uses a fresh, empty panel unless it says "again". Marks are drawn with the Smart Straight Line feature, which shows each line's angle in degrees while it is drawn. "Lines" is "Straight" and "Number of lines" is 24 unless a step says otherwise.
 
 ## Steps
 1. **Two points at different heights.** Draw two Xs, the right one clearly higher than the left. Lasso them, tap "Draw guides", leave "Vertical lines: On", and tap "Draw".
@@ -45,7 +45,7 @@ The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.7 or later) is
 5. **A slightly tilted cross.** Draw one "+" whose flatter bar the Supernote shows at about 3 degrees. Lasso it, read the text above the rows, and draw.
 6. **A level cross.** Draw one "+" whose flatter bar the Supernote shows at 0 degrees. Lasso it, read the text above the rows, and draw.
 7. **An X.** Draw one X (bars at about 45 degrees). Lasso it, read the text above the rows, and draw.
-8. **Grid row shown or not.** Lasso two Xs and open "Draw guides" with "Lines: Straight"; then switch to "Lines: Curved". Then lasso three Xs that are all level points and open "Draw guides".
+8. **Grid row shown or not.** Lasso two Xs and open "Draw guides" with "Lines: Straight"; then switch to "Lines: Curved" (with "2-point" chosen, then with "4-point"). Then lasso three Xs that are all level points and open "Draw guides".
 9. **Grid from two crosses.** Draw two Xs at the same height, above the panel's middle. Lasso them, turn "Floor grid" on, and draw. Time the draw.
 10. **Grid with a small and a large "Number of lines".** Draw again in the panel of step 9 with "Number of lines" at 8, then again at 96. Time the draw at 96.
 11. **Grid from a box.** Draw a box in perspective. Lasso it, turn "Floor grid" on, and draw.
@@ -54,6 +54,7 @@ The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.7 or later) is
 14. **Horizon below the panel.** Draw a panel frame (four straight lines), and two Xs at the same height below its bottom edge. Lasso the frame and the Xs, turn "Floor grid" on and draw.
 15. **Grid off again.** Draw again in the panel of step 9 with "Floor grid" off.
 16. **Fish-eye guides with "Floor grid" on.** Draw one X above the panel's middle. Lasso it, open "Draw guides", switch to "Lines: Curved", and look for the "Floor grid" row. Turn it on and draw; then draw again in the same panel with it off.
+17. **4-point curved grid with "Floor grid" on.** Draw two Xs at the same height in a comic panel, about 100 px in from each side. Lasso them, switch to "Lines: Curved", choose "4-point", and look for the "Floor grid" row. Turn it on and draw; draw again in the same panel with it off; then choose "2-point" and look for the row. Repeat with the right X clearly higher than the left, and with two Xs low in a tall panel so the panel reaches below the circle through them.
 
 ## Expect
 - Step 1: the dark grey horizon runs through both Xs and tilts; every upright line is at right angles to it, and the upright lines cover the panel.
@@ -63,7 +64,7 @@ The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.7 or later) is
 - Step 5: the text names a tilt of about 3 degrees, and the horizon visibly tilts by 3 degrees.
 - Step 6: no tilt sentence; the horizon is level and the guides are as before this feature.
 - Step 7: no tilt sentence; the horizon is level and the guides are as before this feature.
-- Step 8: "Floor grid" shows for two Xs with "Lines: Straight", and is set to Off. It disappears with "Lines: Curved". It does not show for three level points.
+- Step 8: "Floor grid" shows for two Xs with "Lines: Straight", and is set to Off. With "Lines: Curved" it is hidden for "2-point" and shows for "4-point". It does not show for three level points.
 - Step 9: the fans from the two crosses are the same lines as in step 15 with the row off, and they are closer together near the horizon (about 2 degrees apart there, about 20 straight away from it). The grid adds lines across the floor, parallel to the horizon, wide apart near the viewer and closer toward the horizon. At 24 lines the first line across is a third of the way from the panel's far edge to the horizon. They stop a little below the horizon, where two would be within 8 px of each other, and the fan goes on to the horizon. No line crosses the horizon or the panel's edge.
 - Step 10: 8 lines give few fan lines and few lines across, 96 give many of both. The lines across are equal steps on the floor and none is skipped. The fan has about one and a half times the number of lines in each case.
 - Step 11: the fans and the lines across come from the box's vanishing points; the lines across do not line up with the box's bottom face, and that is expected.
@@ -71,7 +72,8 @@ The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.7 or later) is
 - Step 13: the lines across follow the tilted horizon: they are parallel to it. The fan is the same as with the row off.
 - Step 14: the lines across are drawn above the horizon, on the ceiling side.
 - Step 15: the lines across are gone; the fans and horizon are the same as in step 9.
-- Step 16: with "Lines: Curved" and one cross, the "Floor grid" row shows. With it on, the arcs across below the horizon are wide apart near the viewer and close up toward the horizon, and the arcs start at the panel's far bottom corner, so both the bottom left and the bottom right corners of the panel have arcs across (build 1.1.6 left a gap there). With it off, the guides are as before: arcs across spread evenly. The row does not show for curved guides from a box or from two crosses.
+- Step 16: with "Lines: Curved" and one cross, the "Floor grid" row shows. With it on, the arcs across below the horizon are wide apart near the viewer and close up toward the horizon, and the arcs start at the panel's far bottom corner, so both the bottom left and the bottom right corners of the panel have arcs across (build 1.1.6 left a gap there). With it off, the guides are as before: arcs across spread evenly. The row does not show for curved guides from a box.
+- Step 17: with "4-point" the "Floor grid" row shows; with "2-point" it is hidden. With the row on, the arcs across below the horizon are wide apart near the viewer and close up toward the horizon, also when the pair is tilted; with it off they are spread evenly. In the tall panel, the arcs across beyond the circle through the two Xs stay evenly spread. The horizon, the arcs through the top and bottom points and the upright line are the same with the row on or off. The draw takes about 0.4 s longer with the row on (5 or 6 more curves).
 - Every straight guide, with the grid on or off: the lines from a point on the horizon are closer together near the horizon, and there are about one and a half times "Number of lines" of them.
 - At 24 lines, a draw with the grid takes no more than about 3 s longer than the same draw without it. Record the times from steps 9 and 10 in Evidence for [[RISK-0002-Line-Insert-Speed]].
 
