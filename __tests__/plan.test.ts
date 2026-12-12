@@ -642,11 +642,28 @@ describe('the "Floor grid" row', () => {
     expect(keys).toContain('grid');
     expect(keys.indexOf('grid')).toBe(keys.indexOf('spokes') + 1);
   });
-  it('is hidden for the other curved guides: two level points (2-point or 4-point, crosses or a box) and three points of a box', () => {
+  it('is hidden for the other curved guides: two level points with 2-point (crosses or a box) and three points of a box', () => {
     expect(rows([level(200), level(1200)], 'curved')).not.toContain('grid');
     expect(guidesRows(guidesScreenState([level(200), level(1200)], rect, 'curved', true), {hasPanels: false, isNote: true})).not.toContain('grid');
     expect(rows([{x: -3000, y: 1500}, {x: 4000, y: 1700}, {x: 700, y: -2500}], 'curved')).not.toContain('grid');
     expect(rows([], 'curved')).not.toContain('grid');
+  });
+  it('shows for curved lines from two level points with "4-point", after "Type", and not with "2-point" (TASK-0063)', () => {
+    const curved = (fromBox: boolean, twoPoints?: 'directions' | 'ends') =>
+      guidesRows(guidesScreenState([level(200), level(1200)], rect, 'curved', fromBox, twoPoints), {hasPanels: false, isNote: true});
+    for (const fromBox of [false, true]) {
+      const keys = curved(fromBox, 'ends');
+      expect(keys).toContain('grid');
+      expect(keys.indexOf('grid')).toBe(keys.indexOf('type') + 1);
+      expect(curved(fromBox, 'directions')).not.toContain('grid');
+      expect(curved(fromBox)).not.toContain('grid');
+    }
+    // "4-point" does not bring the row to marks the 4-point grid is not drawn for.
+    expect(guidesScreenState([level(200), vertical], rect, 'curved', false, 'ends').showGrid).toBe(false);
+    expect(guidesScreenState([{x: -3000, y: 1500}, {x: 4000, y: 1700}, {x: 700, y: -2500}], rect, 'curved', false, 'ends').showGrid).toBe(false);
+    expect(guidesScreenState([level(700)], rect, 'curved', false, 'ends').showGrid).toBe(true);
+    expect(guidesScreenState([level(1), level(2), level(3)], rect, 'straight', false, 'ends').showGrid).toBe(false);
+    expect(guidesScreenState([level(200), level(1200)], rect, 'straight', false, 'directions').showGrid).toBe(true);
   });
   it('is hidden for a single vertical point, three level points, two vertical points and no points', () => {
     expect(rows([vertical])).not.toContain('grid');

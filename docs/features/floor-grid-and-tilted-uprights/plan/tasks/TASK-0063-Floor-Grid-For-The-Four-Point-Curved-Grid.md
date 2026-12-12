@@ -45,9 +45,30 @@ He saw it as `/private/tmp/claude-502/s/821018871762/scratchpad/four-point-propo
 - Curved guides from a box or from two directions ("2-point"). They have no arcs across.
 
 ## Definition of Done
-- [ ] The row shows for Curved with two level points and "4-point", and not with "2-point" (a test).
-- [ ] With the flag on, tests check: a level pair in a comic panel (floor arcs follow the rule; the replaced arcs are gone; the other curves are untouched); a tilted pair; a tall panel that reaches below the circle (arcs beyond the circle stay); the mirrored case. With the flag off the output equals a fixture saved from the code before this change.
-- [ ] The fish-eye guides give exactly what build 1.1.7 gives (their tests pass unchanged).
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [x] The row shows for Curved with two level points and "4-point", and not with "2-point" (a test).
+- [x] With the flag on, tests check: a level pair in a comic panel (floor arcs follow the rule; the replaced arcs are gone; the other curves are untouched); a tilted pair; a tall panel that reaches below the circle (arcs beyond the circle stay); the mirrored case. With the flag off the output equals a fixture saved from the code before this change.
+- [x] The fish-eye guides give exactly what build 1.1.7 gives (their tests pass unchanged).
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
 - [ ] A rendering is compared with the picture; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
 - [ ] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] and the change note say what the build now does.
+
+## Outcome
+With "Floor grid" on, the 4-point curved grid now draws its arcs below the horizon by equal steps on the floor, by the same rule as the fish-eye guides. The row shows for Curved with two level points while "4-point" is chosen, and not while "2-point" is chosen.
+
+Curve counts at 24 lines, row off and then on, the same as the picture's script: a level pair (180, 420) and (1540, 420) in the comic panel {140, 80, 1580, 900}, 31 and 37; a tilted pair (180, 520) and (1540, 340) in the same panel, 31 and 36; a level pair (340, 900) and (1260, 900) in the tall panel {300, 200, 1300, 2100}, 30 and 36.
+
+- `src/guides.ts`: `arcsAcrossByFloorSteps` holds the rule for both guides. It takes the panel's corners in the grid's own axes (along the horizon, and at right angles to it toward the floor). `fishEyeAcross` passes the corners relative to the fish-eye centre; the new `fourPointAcross` passes them in the 4-point grid's tilted axes. `fourPointGuides` takes the flag as its fifth argument and leaves out the evenly spread floor-side arcs that cross the middle upright inside the circle. `curvedGuides` passes `options.floorGrid` to it.
+- `src/plan.ts`: `guidesScreenState` takes the "Type" choice as a fifth argument, `'directions'` by default, and shows the row for two level points with `'ends'`.
+- `App.tsx`: passes `twoPoints` to `guidesScreenState`.
+- `README.md`: the "Floor grid" bullet names the 4-point grid, and says the arcs beyond the circle stay evenly spread.
+- Tests: `__tests__/guides.test.ts` ("the 4-point grid with the floor grid (TASK-0063)") and `__tests__/plan.test.ts`. The flag-off output is compared with `__tests__/fixtures/four-point-before-floor-grid.json`, saved from the code before this change.
+
+Readings taken where the note is silent:
+- A tie between two corners (both pulled onto the circle, or a level pair centred in the panel) goes to the corner farther from the centre, then the one nearer p along the horizon. This keeps the fish-eye's "left on a tie" from TASK-0062. The picture's script picks the other corner on such a tie; for a level pair both give the same arcs.
+- An evenly spread arc counts as inside the circle when it crosses the middle upright within the radius plus 1e-6 px, as in the picture's script.
+
+One existing test in the fish-eye group changed: "applies to fish-eye only: the other curved guides ignore it" said the 4-point grid ignores the flag. It now checks the 2-point and three-point curves only. The fish-eye tests themselves are unchanged and pass.
+
+`npm test`: 487 passed, 0 failed. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing.
+
+Not done here: the rendering against the picture, the build and install (box 5), and the other notes (box 6).

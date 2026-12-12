@@ -373,9 +373,16 @@ export type GuidesScreenState = {showSpokes: boolean; showTwoPoints: boolean; sh
  * The screen's state. `rect` is the panel (or the page) the guides will fill; it tells a level point from a vertical one.
  * "Two points" shows for Curved with exactly two level points, from crosses or from a box (Edwin, 2026-12-10); "Both ends" is
  * the four-point grid. "Floor grid" shows for Straight with one or two level points plus at most one vertical point
- * (`floorGridApplies`), and for Curved with one point (fish-eye, TASK-0061).
+ * (`floorGridApplies`), for Curved with one point (fish-eye, TASK-0061), and for Curved with two level points while
+ * `twoPoints` is 'ends' ("4-point", TASK-0063); not while it is 'directions' ("2-point").
  */
-export function guidesScreenState(points: Point[], rect: Rect, lines: LinesChoice, fromBox: boolean = false): GuidesScreenState {
+export function guidesScreenState(
+  points: Point[],
+  rect: Rect,
+  lines: LinesChoice,
+  fromBox: boolean = false,
+  twoPoints: TwoPointsChoice = 'directions',
+): GuidesScreenState {
   if (lines === 'straight') {
     return {showSpokes: false, showTwoPoints: false, showVerticals: true, showGrid: floorGridApplies(rect, points), canDraw: true, message: null};
   }
@@ -386,7 +393,8 @@ export function guidesScreenState(points: Point[], rect: Rect, lines: LinesChoic
   const fishEye = points.length === 1;
   const twoLevel = points.length === 2 && points.every(q => !isVerticalPoint(rect, q));
   const ok = fishEye || (twoLevel && (!fromBox || fitView(points, rect) !== null));
-  return {showSpokes: fishEye, showTwoPoints: twoLevel, showVerticals: false, showGrid: fishEye, canDraw: ok, message: ok ? null : CURVED_NEEDS_MESSAGE};
+  const fourPoint = twoLevel && twoPoints === 'ends';
+  return {showSpokes: fishEye, showTwoPoints: twoLevel, showVerticals: false, showGrid: fishEye || fourPoint, canDraw: ok, message: ok ? null : CURVED_NEEDS_MESSAGE};
 }
 
 

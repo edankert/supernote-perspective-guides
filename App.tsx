@@ -465,7 +465,7 @@ function App(): React.JSX.Element {
 
   const input = marks ? guidesInput(marks, linesChoice) : null;
   const screen = input
-    ? guidesScreenState(input.points, input.panels[0] ?? pageRect(page?.size ?? {width: 1920, height: 2560}), linesChoice, input.fromBox)
+    ? guidesScreenState(input.points, input.panels[0] ?? pageRect(page?.size ?? {width: 1920, height: 2560}), linesChoice, input.fromBox, twoPoints)
     : null;
   const canDraw =
     !!page && !busy && !!input && !!screen && screen.canDraw && layerVerdict.canDraw && (!isNote || layerTarget !== null);

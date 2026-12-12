@@ -436,6 +436,7 @@ const MAX_FISH_EYE_ARCS = 4000;
  * can check the geometry exactly. Positions are relative to the centre, measured away from the horizon (down for a
  * floor, up for a ceiling).
  * - `corner`: Q, the panel's far floor-side corner (pulled onto the circle when on or outside it), on the page.
+ *   The four-point grid's floor arcs (`fourPointAcross`) use the same shape, measured along its own (possibly tilted) axes.
  * - `alpha0`: the angle away from the horizon (radians) at which the viewer sees floor line 0, the one through Q.
  * - `d0`: where arc 0 crosses the upright line through the centre. Arc 0 is not drawn.
  * - `step`: r (`acrossStep`); arc 1 goes through the point straight above Q at Q.y / (1 + r).
@@ -471,20 +472,29 @@ function fishEyeDepthFromCot(cot: number, radius: number): number {
 }
 
 /**
- * The arcs across of a fish-eye floor grid (TASK-0061, TASK-0062). The picture is read as a stereographic fish-eye whose
- * circle is 90 degrees from the centre: a floor line seen at angle alpha below the horizon is the arc through the
- * circle's far left and right points that crosses the upright line through the centre at d = radius * tan(alpha / 2),
- * and the viewer's distance to it is in proportion to cot(alpha). Arc 0 goes through Q, whichever of the panel's two
- * bottom corners gives the larger d (a corner on or outside the circle is pulled onto it, so its arc is the circle
- * itself, 90 degrees down; on a tie, the corner farther from the centre). Without `rect`, Q is the circle's lowest
- * point. Arc 0 only touches the panel at Q and is not drawn. Arc 1 goes through the point straight above Q at
- * Q.y / (1 + r), with r = acrossStep(count), so along the upright line through Q the first gap is the same share of the
- * floor height as in the straight grid. Then cot(alpha_j) = cot(alpha_0) + j * sigma, with sigma = cot(alpha_1) -
- * cot(alpha_0): equal steps on the floor. Arc 1 is always drawn; the walk stops at the first later arc closer than
- * ACROSS_MIN_GAP_PX to the one before. A panel wholly above the centre uses its top corners the same way, and the arcs
- * go above the horizon. Null when there is nothing to draw (a zero radius or count, or a panel of no height at the centre).
+ * The arcs across of a floor grid on a circle read as a stereographic fish-eye whose rim is 90 degrees from the centre
+ * (TASK-0061, TASK-0062, TASK-0063). The fish-eye guides and the 4-point grid both use it, each in its own axes. A floor
+ * line seen at angle alpha below the horizon is the arc through the circle's two ends on the horizon that crosses the
+ * upright line through the centre at d = radius * tan(alpha / 2), and the viewer's distance to it is in proportion to
+ * cot(alpha). `corners` are the panel's corners relative to the centre: x along the horizon, y at right angles to it
+ * toward the floor (down the page for a level horizon). Null means no panel.
+ *
+ * Arc 0 goes through Q, whichever corner on the floor side (y > 0) gives the larger d (a corner on or outside the circle
+ * is pulled onto it, so its arc is the circle itself, 90 degrees down). On a tie the corner farther from the centre wins,
+ * then the one with the smaller x (the left one for a level horizon). Without corners, Q is the circle's lowest point.
+ * Arc 0 only touches the panel at Q and is not drawn. Arc 1 goes through the point straight above Q at Q.y / (1 + r),
+ * with r = acrossStep(count), so along the upright line through Q the first gap is the same share of the floor height as
+ * in the straight grid. Then cot(alpha_j) = cot(alpha_0) + j * sigma, with sigma = cot(alpha_1) - cot(alpha_0): equal
+ * steps on the floor. Arc 1 is always drawn; the walk stops at the first later arc closer than ACROSS_MIN_GAP_PX to the
+ * one before. With no corner on the floor side the corners are mirrored (`ceiling`), and the same rule runs on the
+ * ceiling side. Q is returned in the same axes, its y measured away from the horizon on whichever side is used. Null when
+ * there is nothing to draw (a zero radius or count, or no corner off the horizon on either side).
  */
-export function fishEyeAcross(centre: Point, radius: number, count: number, rect?: Rect): FishEyeAcross | null {
+function arcsAcrossByFloorSteps(
+  radius: number,
+  count: number,
+  corners: Point[] | null,
+): {q: Point; d0: number; step: number; sigma: number; ceiling: boolean; ds: number[]} | null {
   if (!(radius >= 1) || !(count >= 1)) {
     return null;
   }
@@ -494,26 +504,30 @@ export function fishEyeAcross(centre: Point, radius: number, count: number, rect
   let qx = 0;
   let qy = radius;
   let d0 = radius;
-  if (rect) {
-    ceiling = rect.bottom <= centre.y;
-    const py = ceiling ? centre.y - rect.top : rect.bottom - centre.y;
-    if (!(py > 0)) {
-      return null;
-    }
+  if (corners) {
+    ceiling = !corners.some(k => k.y > 0);
     let best: {x: number; y: number; d: number; far: number} | null = null;
-    for (const px of [rect.left - centre.x, rect.right - centre.x]) {
+    for (const corner of corners) {
+      const px = corner.x;
+      const py = ceiling ? -corner.y : corner.y;
+      if (!(py > 0)) {
+        continue;
+      }
       const far = Math.hypot(px, py);
       const pulled = far >= radius;
       const x = pulled ? (px * radius) / far : px;
       const y = pulled ? (py * radius) / far : py;
       const d = pulled ? radius : fishEyeArcDepth(x, y, radius);
-      if (!best || d > best.d || (d === best.d && far > best.far)) {
+      if (!best || d > best.d || (d === best.d && (far > best.far || (far === best.far && x < best.x)))) {
         best = {x, y, d, far};
       }
     }
-    qx = best!.x;
-    qy = best!.y;
-    d0 = best!.d;
+    if (!best) {
+      return null;
+    }
+    qx = best.x;
+    qy = best.y;
+    d0 = best.d;
   }
   const cot0 = fishEyeCot(d0, radius);
   const d1 = fishEyeArcDepth(qx, qy / (1 + step), radius);
@@ -526,7 +540,30 @@ export function fishEyeAcross(centre: Point, radius: number, count: number, rect
     }
     ds.push(d);
   }
-  const corner = {x: centre.x + qx, y: ceiling ? centre.y - qy : centre.y + qy};
+  return {q: {x: qx, y: qy}, d0, step, sigma, ceiling, ds};
+}
+
+/** The four corners of `rect`. */
+const cornersOf = (rect: Rect): Point[] => [
+  {x: rect.left, y: rect.top},
+  {x: rect.right, y: rect.top},
+  {x: rect.right, y: rect.bottom},
+  {x: rect.left, y: rect.bottom},
+];
+
+/**
+ * The arcs across of a fish-eye floor grid (`arcsAcrossByFloorSteps`): the horizon is level through `centre`, the circle's
+ * far left and right points are its ends, and Q is one of the panel's bottom corners (top corners for a panel wholly above
+ * the centre). Without `rect`, Q is the circle's lowest point.
+ */
+export function fishEyeAcross(centre: Point, radius: number, count: number, rect?: Rect): FishEyeAcross | null {
+  const corners = rect ? cornersOf(rect).map(k => ({x: k.x - centre.x, y: k.y - centre.y})) : null;
+  const across = arcsAcrossByFloorSteps(radius, count, corners);
+  if (!across) {
+    return null;
+  }
+  const {q, d0, step, sigma, ceiling, ds} = across;
+  const corner = {x: centre.x + q.x, y: ceiling ? centre.y - q.y : centre.y + q.y};
   return {corner, alpha0: 2 * Math.atan(d0 / radius), d0, step, sigma, ceiling, ds};
 }
 
@@ -594,50 +631,102 @@ export function fishEyeGuides(centre: Point, radius: number, count: number, spok
 }
 
 /**
+ * The axes of the four-point grid between `p` and `q`: the centre halfway between them, the radius (half their
+ * distance), `u` along the horizon from p to q, and `down` at right angles to it toward the floor side (down the page;
+ * for an upright pair, to the left of p-q).
+ */
+function fourPointAxes(p: Point, q: Point): {c: Point; radius: number; u: Point; down: Point} {
+  const dist = Math.hypot(q.x - p.x, q.y - p.y);
+  const c = {x: (p.x + q.x) / 2, y: (p.y + q.y) / 2};
+  const u = dist > 0 ? {x: (q.x - p.x) / dist, y: (q.y - p.y) / dist} : {x: 1, y: 0};
+  let w = {x: -u.y, y: u.x};
+  if (w.y > 0) {
+    w = {x: -w.x, y: -w.y};
+  }
+  return {c, radius: dist / 2, u, down: {x: -w.x, y: -w.y}};
+}
+
+/**
+ * The floor arcs of the four-point grid (TASK-0063): the fish-eye rule (`arcsAcrossByFloorSteps`) in the grid's own axes,
+ * along the horizon through `p` and `q` and at right angles to it toward the floor. The circle between the points takes
+ * the fish-eye circle's place, and p and q its far left and right points. Q is chosen among all of the panel's corners on
+ * the floor side of the (possibly tilted) horizon; with none there, among those on the ceiling side, mirrored. `corner`
+ * is Q on the page; `ds` are measured from the centre along the upright line through it, toward the floor (toward the
+ * ceiling when `ceiling`).
+ */
+export function fourPointAcross(p: Point, q: Point, rect: Rect, count: number): FishEyeAcross | null {
+  const {c, radius, u, down} = fourPointAxes(p, q);
+  const corners = cornersOf(rect).map(k => ({
+    x: (k.x - c.x) * u.x + (k.y - c.y) * u.y,
+    y: (k.x - c.x) * down.x + (k.y - c.y) * down.y,
+  }));
+  const across = arcsAcrossByFloorSteps(radius, count, corners);
+  if (!across) {
+    return null;
+  }
+  const {q: corner, d0, step, sigma, ceiling, ds} = across;
+  const away = ceiling ? -corner.y : corner.y;
+  return {
+    corner: {x: c.x + u.x * corner.x + down.x * away, y: c.y + u.y * corner.x + down.y * away},
+    alpha0: 2 * Math.atan(d0 / radius),
+    d0,
+    step,
+    sigma,
+    ceiling,
+    ds,
+  };
+}
+
+/**
  * Four-point guides between `p` and `q`, the far left and right points of the view, inside `rect`. A circle is centred
  * between them with half their distance as its radius; the top and bottom points sit on it, on the line through the
  * centre at right angles to p-q, so a tilted pair tilts the whole grid. The guides are arcs through p and q (bowing up
  * and down as far as the rectangle's edges), arcs through the top and bottom points (bowing left and right the same
  * way), the straight upright line between top and bottom, and the straight horizon through p and q.
+ *
+ * With `withGrid` ("Floor grid", TASK-0063), the evenly spread arcs through p and q on the floor side that cross the
+ * upright line inside the circle give way to the floor arcs of `fourPointAcross`; on the ceiling side instead when no
+ * corner of the panel is on the floor side. Arcs that cross beyond the circle stay: the circle is where the floor reaches
+ * the viewer's feet. Without it the guides are as they were before TASK-0063.
  */
-export function fourPointGuides(p: Point, q: Point, rect: Rect, count: number): CurvedLines {
-  const dist = Math.hypot(q.x - p.x, q.y - p.y);
-  const radius = dist / 2;
+export function fourPointGuides(p: Point, q: Point, rect: Rect, count: number, withGrid: boolean = false): CurvedLines {
+  const {c, radius, u, down} = fourPointAxes(p, q);
   if (radius < 1 || count < 1) {
     return {horizons: [], others: []};
   }
-  const c = {x: (p.x + q.x) / 2, y: (p.y + q.y) / 2};
-  const u = {x: (q.x - p.x) / dist, y: (q.y - p.y) / dist};
-  let w = {x: -u.y, y: u.x};
-  if (w.y > 0) {
-    w = {x: -w.x, y: -w.y};
-  }
+  const w = {x: -down.x, y: -down.y};
   const top = {x: c.x + w.x * radius, y: c.y + w.y * radius};
   const bottom = {x: c.x - w.x * radius, y: c.y - w.y * radius};
-  const corners = [
-    {x: rect.left, y: rect.top},
-    {x: rect.right, y: rect.top},
-    {x: rect.right, y: rect.bottom},
-    {x: rect.left, y: rect.bottom},
-  ];
+  const corners = cornersOf(rect);
   const reach = (dir: Point) => Math.max(radius, ...corners.map(k => (k.x - c.x) * dir.x + (k.y - c.y) * dir.y));
   const neg = (v: Point) => ({x: -v.x, y: -v.y});
-  const [up, down, rightReach, leftReach] = [reach(w), reach(neg(w)), reach(u), reach(neg(u))];
+  const [up, downReach, rightReach, leftReach] = [reach(w), reach(down), reach(u), reach(neg(u))];
   const horizons: Curve[] = [];
   const others: Curve[] = [];
   const horizon = horizonLine(rect, p, q);
   if (horizon) {
     horizons.push([horizon.a, horizon.b]);
   }
+  const across = withGrid ? fourPointAcross(p, q, rect, count) : null;
   const h = (arcsPerFamily(count) - 1) / 2;
   for (let j = -h; j <= h; j++) {
     const along = j / (h + 1);
     if (j !== 0) {
-      const m = along * (j > 0 ? up : down);
-      others.push(arcThrough(p, {x: c.x + w.x * m, y: c.y + w.y * m}, q));
+      const m = along * (j > 0 ? up : downReach);
+      // With the floor grid, the evenly spread arcs on the floor side (below; above for a ceiling) inside the circle are replaced.
+      const replaced = across !== null && (across.ceiling ? j > 0 : j < 0) && Math.abs(m) <= radius + 1e-6;
+      if (!replaced) {
+        others.push(arcThrough(p, {x: c.x + w.x * m, y: c.y + w.y * m}, q));
+      }
     }
     const side = along * (j > 0 ? rightReach : leftReach);
     others.push(arcThrough(top, {x: c.x + u.x * side, y: c.y + u.y * side}, bottom));
+  }
+  if (across) {
+    for (const d of across.ds) {
+      const m = across.ceiling ? d : -d;
+      others.push(arcThrough(p, {x: c.x + w.x * m, y: c.y + w.y * m}, q));
+    }
   }
   return clipAll({horizons, others}, rect);
 }
@@ -954,8 +1043,8 @@ export type TwoPointsChoice = 'directions' | 'ends';
  * The curved guides the marks give inside `rect`: fish-eye for one point (the circle defaults to reach the rectangle's
  * corner farthest from the point, so the guides fill it; `circle` replaces both), curves that meet at the points for any three points (`boxGuides`),
  * and for two level points either those same two-direction curves (the default) or, with `twoPoints: 'ends'`, the
- * four-point grid, whether the points came from crosses or from a box. `floorGrid` applies to the fish-eye guides only
- * (TASK-0061). Null for any other marks, or when three points cannot be a square box's corners.
+ * four-point grid, whether the points came from crosses or from a box. `floorGrid` applies to the fish-eye guides
+ * (TASK-0061) and the four-point grid (TASK-0063), not to the two-direction or three-point curves. Null for any other marks, or when three points cannot be a square box's corners.
  */
 export function curvedGuides(
   points: Point[],
@@ -980,7 +1069,7 @@ export function curvedGuides(
     if (options.twoPoints !== 'ends') {
       return boxGuides(points, rect, count);
     }
-    return fourPointGuides(points[0], points[1], rect, count);
+    return fourPointGuides(points[0], points[1], rect, count, options.floorGrid ?? false);
   }
   return null;
 }

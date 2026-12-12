@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import {boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeAcross, fishEyeGuides, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN, type CurvedLines, type FishEyeAcross} from '../src/guides';
+import {boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeAcross, fishEyeGuides, fourPointAcross, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN, type CurvedLines, type FishEyeAcross} from '../src/guides';
 import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {fanOverRect, fanTowardHorizon} from '../src/perspective';
 import {ACROSS_MIN_GAP_PX, acrossStep, floorGrid} from '../src/grid';
@@ -1079,9 +1079,9 @@ describe('fish-eye guides with the floor grid', () => {
     expectSwapped(off, on, clip(evenArcs(c, radius, 24, -1)), clip(acrossArcs(c, radius, across.ds.map(d => -d))));
   });
 
-  it('applies to fish-eye only: the other curved guides ignore it', () => {
+  it('the two-direction and three-point curves ignore it (the 4-point grid takes it since TASK-0063)', () => {
     const level = [{x: 200, y: 900}, {x: 1200, y: 900}];
-    expect(curvedGuides(level, fishPage, 24, {twoPoints: 'ends', floorGrid: true})).toEqual(curvedGuides(level, fishPage, 24, {twoPoints: 'ends'}));
+    expect(curvedGuides(level, fishPage, 24, {twoPoints: 'directions', floorGrid: true})).toEqual(curvedGuides(level, fishPage, 24, {twoPoints: 'directions'}));
     expect(curvedGuides(level, fishPage, 24, {floorGrid: true})).toEqual(curvedGuides(level, fishPage, 24));
     const three = [{x: -3000, y: 1500}, {x: 4000, y: 1700}, {x: 700, y: -2500}];
     expect(curvedGuides(three, fishPage, 24, {floorGrid: true})).toEqual(curvedGuides(three, fishPage, 24));
@@ -1091,5 +1091,269 @@ describe('fish-eye guides with the floor grid', () => {
     expect(fishEyeAcross(point, 0, 24, fishPanel)).toBeNull();
     expect(fishEyeAcross(point, 500, 0, fishPanel)).toBeNull();
     expect(fishEyeGuides(point, 0, 24, 'straight', fishPanel, true)).toEqual({horizons: [], others: []});
+  });
+});
+
+describe('the 4-point grid with the floor grid (TASK-0063)', () => {
+  /** What fourPointGuides and curvedGuides returned before TASK-0063, saved from that code. */
+  const before = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'four-point-before-floor-grid.json'), 'utf8'));
+  const comic: Rect = {left: 140, top: 80, right: 1580, bottom: 900};
+  const tall: Rect = {left: 300, top: 200, right: 1300, bottom: 2100};
+  const above: Rect = {left: 0, top: 0, right: 1400, bottom: 900};
+  const fpPage: Rect = {left: 0, top: 0, right: 1400, bottom: 1800};
+  const keyOf = (k: Point[]) => k.map(pt => pt.x + ',' + pt.y).join(' ');
+  const clip = (ks: Point[][], rect: Rect) => ks.flatMap(k => clipCurve(k, rect));
+  const count = (g: CurvedLines) => g.horizons.length + g.others.length;
+
+  /** The grid's axes, worked out again here: centre, radius, u along p-q, down at right angles toward the floor (y down). */
+  function axes(p: Point, q: Point) {
+    const dist = Math.hypot(q.x - p.x, q.y - p.y);
+    const u = {x: (q.x - p.x) / dist, y: (q.y - p.y) / dist};
+    let down = {x: -u.y, y: u.x};
+    if (down.y < 0) {
+      down = {x: -down.x, y: -down.y};
+    }
+    return {c: {x: (p.x + q.x) / 2, y: (p.y + q.y) / 2}, radius: dist / 2, u, down};
+  }
+  /** A page point at (along, away) in the grid's axes; away > 0 is toward the floor. */
+  const at = (p: Point, q: Point, along: number, away: number) => {
+    const {c, u, down} = axes(p, q);
+    return {x: c.x + u.x * along + down.x * away, y: c.y + u.y * along + down.y * away};
+  };
+
+  /**
+   * The note's rule written out again with plain trigonometry, in the grid's axes: Q is the floor-side corner (y > 0)
+   * whose arc crosses the middle upright farthest from the centre, pulled onto the circle when outside it (ties: the
+   * farther corner, then the left one); arc 1 goes through the point straight above Q at Q.y / (1 + r); arc j has
+   * cot(alpha_j) = cot(alpha_0) + j * sigma; the walk stops at the first arc after arc 1 closer than 8 px to the one before.
+   * With no floor-side corner the corners are mirrored.
+   */
+  function expected(p: Point, q: Point, rect: Rect, n: number) {
+    const {c, radius, u, down} = axes(p, q);
+    const local = [
+      {x: rect.left, y: rect.top},
+      {x: rect.right, y: rect.top},
+      {x: rect.right, y: rect.bottom},
+      {x: rect.left, y: rect.bottom},
+    ].map(k => ({x: (k.x - c.x) * u.x + (k.y - c.y) * u.y, y: (k.x - c.x) * down.x + (k.y - c.y) * down.y}));
+    const ceiling = !local.some(k => k.y > 0);
+    const through = (px: number, py: number) => {
+      const k = (radius * radius - px * px - py * py) / (2 * py);
+      return Math.sqrt(radius * radius + k * k) - k;
+    };
+    let best: {x: number; y: number; d: number; far: number} | null = null;
+    for (const k of local) {
+      const y = ceiling ? -k.y : k.y;
+      if (y <= 0) {
+        continue;
+      }
+      const far = Math.hypot(k.x, y);
+      const s = far >= radius ? radius / far : 1;
+      const d = far >= radius ? radius : through(k.x, y);
+      if (!best || d > best.d + 1e-9 || (Math.abs(d - best.d) <= 1e-9 && (far > best.far || (far === best.far && k.x * s < best.x)))) {
+        best = {x: k.x * s, y: y * s, d, far};
+      }
+    }
+    const r = Math.min(12 / n, 1);
+    const cot = (d: number) => 1 / Math.tan(2 * Math.atan(d / radius));
+    const onCircle = best!.d >= radius - 1e-9;
+    const cot0 = onCircle ? 0 : cot(best!.d);
+    const ds = [through(best!.x, best!.y / (1 + r))];
+    const sigma = cot(ds[0]) - cot0;
+    for (let j = 2; j < 1000; j++) {
+      const d = radius * Math.tan(Math.atan2(1, cot0 + j * sigma) / 2);
+      if (ds[ds.length - 1] - d < 8) {
+        break;
+      }
+      ds.push(d);
+    }
+    return {ceiling, q: best!, d0: best!.d, cot0, sigma, ds, radius};
+  }
+
+  /** The arcs through p and q crossing the middle upright at `away` from the centre (toward the floor when > 0). */
+  const arcsAt = (p: Point, q: Point, aways: number[]) => aways.map(a => arcThrough(p, at(p, q, 0, a), q));
+  /** The evenly spread arcs through p and q on one side (1: floor, -1: ceiling), as fourPointGuides spreads them. */
+  function evenArcs(p: Point, q: Point, rect: Rect, n: number, side: 1 | -1) {
+    const {c, radius, down} = axes(p, q);
+    const dir = {x: side * down.x, y: side * down.y};
+    const reach = Math.max(radius, ...[rect.left, rect.right].flatMap(x => [rect.top, rect.bottom].map(y => (x - c.x) * dir.x + (y - c.y) * dir.y)));
+    const h = (arcsPerFamily(n) - 1) / 2;
+    const near: number[] = [];
+    const beyond: number[] = [];
+    for (let j = 1; j <= h; j++) {
+      const m = (reach * j) / (h + 1);
+      (m <= radius + 1e-6 ? near : beyond).push(side * m);
+    }
+    return {inside: arcsAt(p, q, near), beyond: arcsAt(p, q, beyond)};
+  }
+  /** Checks that `on` is `off` with the `removed` curves taken out and the `added` ones put in, and nothing else changed. */
+  function expectSwapped(off: CurvedLines, on: CurvedLines, removed: Point[][], added: Point[][]) {
+    expect(on.horizons).toEqual(off.horizons);
+    const keys = off.others.map(keyOf);
+    for (const k of removed.map(keyOf)) {
+      const i = keys.indexOf(k);
+      expect(i).toBeGreaterThanOrEqual(0);
+      keys.splice(i, 1);
+    }
+    expect(on.others.map(keyOf).sort()).toEqual([...keys, ...added.map(keyOf)].sort());
+    const onKeys = new Set(on.others.map(keyOf));
+    for (const k of removed.map(keyOf)) {
+      expect(onKeys.has(k)).toBe(false);
+    }
+  }
+  /** True when `pt` lies on the circle through a, m and b. */
+  function onArc(a: Point, m: Point, b: Point, pt: Point, tol: number): boolean {
+    const d = 2 * (a.x * (m.y - b.y) + m.x * (b.y - a.y) + b.x * (a.y - m.y));
+    const sa = a.x * a.x + a.y * a.y;
+    const sm = m.x * m.x + m.y * m.y;
+    const sb = b.x * b.x + b.y * b.y;
+    const o = {x: (sa * (m.y - b.y) + sm * (b.y - a.y) + sb * (a.y - m.y)) / d, y: (sa * (b.x - m.x) + sm * (a.x - b.x) + sb * (m.x - a.x)) / d};
+    return Math.abs(Math.hypot(pt.x - o.x, pt.y - o.y) - Math.hypot(a.x - o.x, a.y - o.y)) < tol;
+  }
+  /** Checks fourPointAcross against the rule written out above, and that arc 1 runs through the point straight above Q. */
+  function expectRule(p: Point, q: Point, rect: Rect, n: number) {
+    const want = expected(p, q, rect, n);
+    const across = fourPointAcross(p, q, rect, n)!;
+    expect(across.ceiling).toBe(want.ceiling);
+    const side = want.ceiling ? -1 : 1;
+    const corner = at(p, q, want.q.x, side * want.q.y);
+    expect(across.corner.x).toBeCloseTo(corner.x, 9);
+    expect(across.corner.y).toBeCloseTo(corner.y, 9);
+    expect(across.d0).toBeCloseTo(want.d0, 9);
+    expect(across.alpha0).toBeCloseTo(2 * Math.atan(want.d0 / want.radius), 12);
+    expect(across.sigma).toBeCloseTo(want.sigma, 9);
+    expect(across.ds).toHaveLength(want.ds.length);
+    across.ds.forEach((d, i) => expect(d).toBeCloseTo(want.ds[i], 8));
+    const overQ = at(p, q, want.q.x, (side * want.q.y) / (1 + across.step));
+    expect(onArc(p, at(p, q, 0, side * across.ds[0]), q, overQ, 1e-6)).toBe(true);
+    const gaps = across.ds.slice(1).map((d, i) => across.ds[i] - d);
+    gaps.forEach(g => expect(g).toBeGreaterThanOrEqual(ACROSS_MIN_GAP_PX));
+    return across;
+  }
+
+  it('with the flag off, the guides are exactly those drawn before TASK-0063', () => {
+    expect(fourPointGuides({x: 180, y: 420}, {x: 1540, y: 420}, comic, 24)).toEqual(before.level);
+    expect(fourPointGuides({x: 180, y: 420}, {x: 1540, y: 420}, comic, 24, false)).toEqual(before.level);
+    expect(fourPointGuides({x: 180, y: 520}, {x: 1540, y: 340}, comic, 24, false)).toEqual(before.tilted);
+    expect(fourPointGuides({x: 340, y: 900}, {x: 1260, y: 900}, tall, 24, false)).toEqual(before.tall);
+    expect(fourPointGuides({x: 200, y: 1000}, {x: 1200, y: 1000}, above, 24, false)).toEqual(before.ceiling);
+    expect(fourPointGuides({x: 200, y: 900}, {x: 1200, y: 800}, fpPage, 12, false)).toEqual(before.page12);
+    expect(curvedGuides([{x: 200, y: 900}, {x: 1200, y: 900}], fpPage, 24, {twoPoints: 'ends'})).toEqual(before.curvedEnds);
+    expect(curvedGuides([{x: 200, y: 900}, {x: 1200, y: 900}], fpPage, 24, {twoPoints: 'ends', floorGrid: false})).toEqual(before.curvedEnds);
+  });
+
+  it('a level pair in a comic panel: Q is the bottom left corner pulled onto the circle, and the six arcs below give way to 13', () => {
+    const p = {x: 180, y: 420};
+    const q = {x: 1540, y: 420};
+    const across = expectRule(p, q, comic, 24);
+    // The bottom corners are (-720, 480) and (720, 480) from the centre, both outside the circle of radius 680; they tie.
+    const far = Math.hypot(720, 480);
+    expect(across.corner.x).toBeCloseTo(860 - (720 * 680) / far, 9);
+    expect(across.corner.y).toBeCloseTo(420 + (480 * 680) / far, 9);
+    expect(across.ceiling).toBe(false);
+    expect(across.alpha0).toBeCloseTo(Math.PI / 2, 12);
+    expect(across.ds).toHaveLength(13);
+    const off = fourPointGuides(p, q, comic, 24);
+    const on = fourPointGuides(p, q, comic, 24, true);
+    const even = evenArcs(p, q, comic, 24, 1);
+    expect(even.inside).toHaveLength(6);
+    expect(even.beyond).toHaveLength(0);
+    expectSwapped(off, on, clip(even.inside, comic), clip(arcsAt(p, q, across.ds), comic));
+    // The floor arcs run through p and q and cross the middle upright at d_j below the centre.
+    arcsAt(p, q, across.ds).forEach((k, j) => {
+      expect(k[0]).toEqual(p);
+      expect(k[k.length - 1]).toEqual(q);
+      expect(k[16].y - 420).toBeCloseTo(across.ds[j], 9);
+    });
+    expect(count(off)).toBe(31);
+    expect(count(on)).toBe(37);
+    expect(curvedGuides([p, q], comic, 24, {twoPoints: 'ends', floorGrid: true})).toEqual(on);
+  });
+
+  it('a tilted pair: the rule runs in the tilted axes, and Q is the bottom right corner', () => {
+    const p = {x: 180, y: 520};
+    const q = {x: 1540, y: 340};
+    const across = expectRule(p, q, comic, 24);
+    // The horizon rises to the right, so the bottom right corner is the floor-side corner farthest from the centre.
+    const {c, radius, u, down} = axes(p, q);
+    const br = {x: (1580 - c.x) * u.x + (900 - c.y) * u.y, y: (1580 - c.x) * down.x + (900 - c.y) * down.y};
+    const far = Math.hypot(br.x, br.y);
+    expect(far).toBeGreaterThan(radius);
+    const want = at(p, q, (br.x * radius) / far, (br.y * radius) / far);
+    expect(across.corner.x).toBeCloseTo(want.x, 9);
+    expect(across.corner.y).toBeCloseTo(want.y, 9);
+    expect(across.ds).toHaveLength(12);
+    const off = fourPointGuides(p, q, comic, 24);
+    const on = fourPointGuides(p, q, comic, 24, true);
+    const even = evenArcs(p, q, comic, 24, 1);
+    expect(even.beyond).toHaveLength(0);
+    expectSwapped(off, on, clip(even.inside, comic), clip(arcsAt(p, q, across.ds), comic));
+    expect(count(off)).toBe(31);
+    expect(count(on)).toBe(36);
+  });
+
+  it('a tall panel that reaches below the circle: only the arcs inside it are replaced; the arcs beyond stay', () => {
+    const p = {x: 340, y: 900};
+    const q = {x: 1260, y: 900};
+    const across = expectRule(p, q, tall, 24);
+    expect(across.alpha0).toBeCloseTo(Math.PI / 2, 12);
+    expect(Math.max(...across.ds)).toBeLessThan(460);
+    const off = fourPointGuides(p, q, tall, 24);
+    const on = fourPointGuides(p, q, tall, 24, true);
+    const even = evenArcs(p, q, tall, 24, 1);
+    // The panel reaches 1200 px below the horizon: the arcs at 171 and 343 px are inside the circle (radius 460), four are beyond.
+    expect(even.inside).toHaveLength(2);
+    expect(even.beyond).toHaveLength(4);
+    const onKeys = new Set(on.others.map(keyOf));
+    clip(even.beyond, tall).forEach(k => expect(onKeys.has(keyOf(k))).toBe(true));
+    expectSwapped(off, on, clip(even.inside, tall), clip(arcsAt(p, q, across.ds), tall));
+    expect(count(off)).toBe(30);
+    expect(count(on)).toBe(36);
+  });
+
+  it('a panel wholly above the horizon gets the same arcs on the ceiling side, mirrored', () => {
+    const p = {x: 200, y: 1000};
+    const q = {x: 1200, y: 1000};
+    const across = expectRule(p, q, above, 24);
+    expect(across.ceiling).toBe(true);
+    // The top corners are (-700, 1000) and (700, 1000) from the centre, measured up; both lie outside the circle and tie.
+    const far = Math.hypot(700, 1000);
+    expect(across.corner.x).toBeCloseTo(700 - (700 * 500) / far, 9);
+    expect(across.corner.y).toBeCloseTo(1000 - (1000 * 500) / far, 9);
+    const off = fourPointGuides(p, q, above, 24);
+    const on = fourPointGuides(p, q, above, 24, true);
+    const even = evenArcs(p, q, above, 24, -1);
+    expect(even.inside).toHaveLength(3);
+    expect(even.beyond).toHaveLength(3);
+    expectSwapped(off, on, clip(even.inside, above), clip(arcsAt(p, q, across.ds.map(d => -d)), above));
+    // Nothing changes below the horizon, which is outside this panel anyway.
+    expect(clip(evenArcs(p, q, above, 24, 1).inside, above)).toEqual([]);
+  });
+
+  it('a tilted pair over a panel wholly above the horizon: Q is mirrored in the tilted axes', () => {
+    expectRule({x: 200, y: 1100}, {x: 1200, y: 1000}, above, 24);
+    const off = fourPointGuides({x: 200, y: 1100}, {x: 1200, y: 1000}, above, 24);
+    const on = fourPointGuides({x: 200, y: 1100}, {x: 1200, y: 1000}, above, 24, true);
+    expect(on.horizons).toEqual(off.horizons);
+    expect(on).not.toEqual(off);
+  });
+
+  it('the shared rule gives the fish-eye arcs for a level pair at the circle\'s far left and right points', () => {
+    const fish = fishEyeAcross({x: 860, y: 420}, 680, 24, comic)!;
+    const four = fourPointAcross({x: 180, y: 420}, {x: 1540, y: 420}, comic, 24)!;
+    expect(four).toEqual(fish);
+  });
+
+  it('the two-direction curves ignore the flag; the 4-point grid follows it through curvedGuides', () => {
+    const level = [{x: 200, y: 900}, {x: 1200, y: 900}];
+    expect(curvedGuides(level, fpPage, 24, {floorGrid: true})).toEqual(curvedGuides(level, fpPage, 24));
+    expect(curvedGuides(level, fpPage, 24, {twoPoints: 'ends', floorGrid: true})).toEqual(fourPointGuides(level[0], level[1], fpPage, 24, true));
+    expect(curvedGuides(level, fpPage, 24, {twoPoints: 'ends', floorGrid: true})).not.toEqual(before.curvedEnds);
+  });
+
+  it('gives no floor arcs for points closer than 2 px or a zero count', () => {
+    expect(fourPointAcross({x: 500, y: 500}, {x: 501, y: 500}, fpPage, 24)).toBeNull();
+    expect(fourPointAcross({x: 200, y: 900}, {x: 1200, y: 900}, fpPage, 0)).toBeNull();
+    expect(fourPointGuides({x: 500, y: 500}, {x: 500, y: 500}, fpPage, 24, true)).toEqual({horizons: [], others: []});
   });
 });
