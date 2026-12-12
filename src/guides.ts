@@ -132,9 +132,9 @@ function floorGridFor(points: Point[], rect: Rect, count: number, tilt: number |
   if (!floorGridApplies(rect, points)) {
     return null;
   }
+  // A vertical point does not change the lines across (TASK-0060), so only the level points go to the grid.
   const level = points.filter(p => !isVerticalPoint(rect, p));
-  const vertical = points.find(p => isVerticalPoint(rect, p));
-  const lines = floorGrid(level, rect, count, {...(vertical ? {vertical} : {}), ...(tilt !== undefined ? {tilt} : {})});
+  const lines = floorGrid(level, rect, count, tilt !== undefined ? {tilt} : {});
   return lines.length > 0 ? lines : null;
 }
 

@@ -772,12 +772,12 @@ describe('guideLines with the floor grid', () => {
     }
   });
 
-  const cases: Array<{name: string; pts: Point[]; rect: Rect; tilt?: number; level: Point[]; opts?: {vertical?: Point; tilt?: number}}> = [
+  const cases: Array<{name: string; pts: Point[]; rect: Rect; tilt?: number; level: Point[]; opts?: {tilt?: number}}> = [
     {name: 'one point', pts: one, rect: full, level: one},
     {name: 'one point in a wide panel', pts: [{x: 900, y: 300}], rect: comic, level: [{x: 900, y: 300}]},
     {name: 'two points', pts: two, rect: full, level: two},
     {name: 'two points outside a wide panel', pts: [{x: -300, y: 250}, {x: 1900, y: 250}], rect: comic, level: [{x: -300, y: 250}, {x: 1900, y: 250}]},
-    {name: 'two points and a vertical point', pts: three, rect: full, level: two, opts: {vertical: three[2]}},
+    {name: 'two points and a vertical point', pts: three, rect: full, level: two},
     {name: 'one point and a vertical point', pts: [{x: 960, y: 900}, {x: 960, y: -6000}], rect: full, level: one},
     {name: 'one tilted point', pts: one, rect: full, tilt: 12 * deg, level: one, opts: {tilt: 12 * deg}},
     {name: 'horizon below the panel', pts: [{x: -2000, y: 1000}, {x: 3000, y: 1000}], rect: {left: 100, top: 100, right: 1000, bottom: 700}, level: [{x: -2000, y: 1000}, {x: 3000, y: 1000}]},
@@ -804,9 +804,9 @@ describe('guideLines with the floor grid', () => {
     }
   });
 
-  it('one point in a 1440 x 820 panel at 24 lines: 9 lines across, two points outside it: 8', () => {
+  it('one point in a 1440 x 820 panel at 24 lines: 9 lines across, two points outside it on a higher horizon: 10', () => {
     expect(floorGrid([{x: 900, y: 300}], comic, 24)).toHaveLength(9);
-    expect(floorGrid([{x: -300, y: 250}, {x: 1900, y: 250}], comic, 24)).toHaveLength(8);
+    expect(floorGrid([{x: -300, y: 250}, {x: 1900, y: 250}], comic, 24)).toHaveLength(10);
   });
 
   it('the fans of level points crowd toward the horizon; a vertical point keeps its even fan', () => {

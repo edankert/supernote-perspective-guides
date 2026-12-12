@@ -1,9 +1,10 @@
-import {acrossStep, ACROSS_MIN_GAP_PX, floorGrid, floorGridAcross, LINES_PER_TILE, MIN_TILE_PX} from '../src/grid';
+import {acrossStep, ACROSS_MIN_GAP_PX, ACROSS_STEP_LINES, floorGrid, floorGridAcross} from '../src/grid';
 import type {FloorGridAcross} from '../src/grid';
 import {MIN_PIECE_PX} from '../src/pixels';
 import type {Point, Rect} from '../src/perspective';
 
 // TASK-0059: the floor grid is only lines across the floor, parallel to the horizon, at equal steps on the floor.
+// TASK-0060: the step between them is set by the line count alone, the same for one and two vanishing points.
 
 const page: Rect = {left: 0, top: 0, right: 1920, bottom: 2560};
 const panel: Rect = {left: 500, top: 1300, right: 1400, bottom: 1900};
@@ -18,7 +19,7 @@ function inside(rect: Rect, p: Point, slack = 0): boolean {
   return p.x >= rect.left - slack && p.x <= rect.right + slack && p.y >= rect.top - slack && p.y <= rect.bottom + slack;
 }
 
-function across(level: Point[], rect: Rect, count = 24, opts?: {vertical?: Point; tilt?: number}): FloorGridAcross {
+function across(level: Point[], rect: Rect, count = 24, opts?: {tilt?: number}): FloorGridAcross {
   const g = floorGridAcross(level, rect, count, opts);
   if (!g) {
     throw new Error('expected a grid');
@@ -29,7 +30,7 @@ function across(level: Point[], rect: Rect, count = 24, opts?: {vertical?: Point
 /** Height above the horizon on the grid's side. */
 const heightOf = (g: FloorGridAcross, p: Point): number => dot(sub(p, g.horizon.c), g.horizon.n);
 
-type Case = {name: string; level: Point[]; rect: Rect; opts?: {vertical?: Point; tilt?: number}};
+type Case = {name: string; level: Point[]; rect: Rect; opts?: {tilt?: number}};
 
 const twoPointCases: Case[] = [
   {name: 'two points, level horizon, full page', level: [{x: -800, y: 900}, {x: 3000, y: 900}], rect: page},
@@ -37,7 +38,6 @@ const twoPointCases: Case[] = [
   {name: 'two points on the page', level: [{x: 200, y: 700}, {x: 1700, y: 760}], rect: page},
   {name: 'two points, level horizon, panel', level: [{x: -300, y: 1350}, {x: 2400, y: 1350}], rect: panel},
   {name: 'two points, horizon above the panel', level: [{x: 100, y: 1000}, {x: 2000, y: 1040}], rect: panel},
-  {name: 'two points and a vertical point', level: [{x: -800, y: 900}, {x: 3000, y: 900}], rect: page, opts: {vertical: {x: 600, y: 7000}}},
   {name: 'two points outside a wide panel', level: [{x: -300, y: 250}, {x: 1900, y: 250}], rect: comic},
 ];
 
@@ -59,40 +59,27 @@ const ceilingCases: Case[] = [
 const allCases = [...twoPointCases, ...onePointCases, ...ceilingCases];
 
 describe('acrossStep', () => {
-  it('doubles the first gap: r = 2 * r0 / (1 - r0), so m - m / (1 + r) is twice m - m / (1 + r0)', () => {
-    for (const r0 of [0.05, 0.1, 0.2172, 0.3, 1 / 3]) {
-      const r = acrossStep(r0 * 1000, 1000);
-      expect(r).toBeCloseTo((2 * r0) / (1 - r0), 12);
-      const m = 500;
-      expect(m - m / (1 + r)).toBeCloseTo(2 * (m - m / (1 + r0)), 9);
-    }
+  it('is min(12 / count, 1): 0.5 at 24 lines, 1/8 at 96, 1 at 12 lines or fewer', () => {
+    expect(ACROSS_STEP_LINES).toBe(12);
+    expect(acrossStep(24)).toBe(0.5);
+    expect(acrossStep(96)).toBe(0.125);
+    expect(acrossStep(12)).toBe(1);
+    expect(acrossStep(4)).toBe(1);
   });
 
-  it('uses r = 1 when r0 is over 1/3, so the first line is never more than half way to the horizon', () => {
-    expect(acrossStep(400, 1000)).toBe(1);
-    expect(acrossStep(2000, 1000)).toBe(1);
-    expect(acrossStep(1000 / 3, 1000)).toBeCloseTo(1, 12);
+  it('puts the first line a third of the way to the horizon at 24 lines, a ninth at 96, half at 12 and at 4', () => {
+    const m = 900;
+    for (const [count, part] of [[24, 1 / 3], [96, 1 / 9], [12, 1 / 2], [4, 1 / 2]]) {
+      expect(m - m / (1 + acrossStep(count))).toBeCloseTo(part * m, 9);
+    }
   });
 });
 
-describe('floorGridAcross, the horizon and the viewing distance', () => {
-  it('two points: uses F = sqrt(a * b), with C at the foot of the panel middle, kept between 10% and 90% of the way from V1 to V2', () => {
+describe('floorGridAcross, the horizon and the step', () => {
+  it('two points: the horizon runs through both, left point first, C the foot of the panel centre on it', () => {
     const g = across([{x: 3000, y: 900}, {x: -800, y: 900}], page);
     expect(g.points[0].x).toBeLessThan(g.points[1].x);
     expect(g.horizon.c).toEqual({x: 960, y: 900});
-    expect(g.f).toBeCloseTo(Math.sqrt(dist(g.horizon.c, g.points[0]) * dist(g.points[1], g.horizon.c)), 6);
-    const near = across([{x: 0, y: 900}, {x: 200, y: 900}], page).horizon.c;
-    expect(near.x).toBeCloseTo(180, 6);
-    expect(near.y).toBeCloseTo(900, 6);
-  });
-
-  it('two points: a vertical point whose foot falls between V1 and V2 puts C at that foot; outside, the panel middle', () => {
-    const level = [{x: -800, y: 900}, {x: 3000, y: 900}];
-    const g = across(level, page, 24, {vertical: {x: 400, y: 7000}});
-    expect(g.horizon.c.x).toBeCloseTo(400, 6);
-    expect(g.horizon.c.y).toBeCloseTo(900, 6);
-    expect(g.f).toBeCloseTo(Math.sqrt(1200 * 2600), 6);
-    expect(across(level, page, 24, {vertical: {x: 3500, y: 7000}}).horizon.c).toEqual({x: 960, y: 900});
   });
 
   it('two points at different heights: the lines run along the line through both', () => {
@@ -100,34 +87,34 @@ describe('floorGridAcross, the horizon and the viewing distance', () => {
     const u = {x: 3100 / Math.hypot(3100, 500), y: 500 / Math.hypot(3100, 500)};
     expect(g.horizon.u.x).toBeCloseTo(u.x, 9);
     expect(g.horizon.u.y).toBeCloseTo(u.y, 9);
+    expect(cross(sub(g.horizon.c, g.points[0]), u)).toBeCloseTo(0, 6);
   });
 
-  it('one point: C is the point, F the panel diagonal, and u follows the tilt', () => {
+  it('one point: the horizon runs through the point and u follows the tilt', () => {
     const g = across([{x: 900, y: 1000}], page, 24, {tilt: 0.2});
-    expect(g.horizon.c).toEqual({x: 900, y: 1000});
-    expect(g.f).toBeCloseTo(3200, 9);
+    expect(cross(sub(g.horizon.c, {x: 900, y: 1000}), g.horizon.u)).toBeCloseTo(0, 6);
     expect(g.horizon.u.x).toBeCloseTo(Math.cos(0.2), 9);
     expect(g.horizon.u.y).toBeCloseTo(Math.sin(0.2), 9);
   });
 
-  it('sets the tile from the panel width and count: count / LINES_PER_TILE tiles across, at least 2, never under MIN_TILE_PX', () => {
-    expect(LINES_PER_TILE).toBe(6);
-    expect(across([{x: 960, y: 900}], page, 24).tile).toBeCloseTo(1920 / 4, 9);
-    expect(across([{x: 960, y: 900}], page, 96).tile).toBeCloseTo(1920 / 16, 9);
-    expect(across([{x: 960, y: 900}], page, 4).tile).toBeCloseTo(1920 / 2, 9);
-    expect(across([{x: 960, y: 900}], page, 8).tile).toBeCloseTo(1920 / 2, 9);
-    const narrow: Rect = {left: 500, top: 1300, right: 700, bottom: 1900};
-    expect(across([{x: 600, y: 1400}], narrow, 96).tile).toBe(MIN_TILE_PX);
+  it.each(allCases)('takes r from the count alone, whatever the points and panel ($name)', ({level, rect, opts}) => {
+    for (const count of [4, 12, 24, 96]) {
+      expect(across(level, rect, count, opts).step).toBe(acrossStep(count));
+    }
   });
 
-  it('takes r from today\'s tile and F: r0 = tile / F, with the first gap doubled', () => {
-    for (const {level, rect, opts} of allCases) {
-      const g = across(level, rect, 24, opts);
-      expect(g.step).toBeCloseTo(acrossStep(g.tile, g.f), 12);
+  it('one point and two points on the same level horizon in the same panel give identical lines across', () => {
+    const box: Rect = {left: 140, top: 80, right: 1580, bottom: 900};
+    for (const count of [4, 24, 96]) {
+      const one = across([{x: 1040, y: 380}], box, count);
+      const two = across([{x: -160, y: 380}, {x: 2040, y: 380}], box, count);
+      expect(two.m).toBe(one.m);
+      expect(two.lines.length).toBeGreaterThanOrEqual(3);
+      expect(two.lines.map(l => l.y)).toEqual(one.lines.map(l => l.y));
+      expect(floorGrid([{x: -160, y: 380}, {x: 2040, y: 380}], box, count)).toEqual(floorGrid([{x: 1040, y: 380}], box, count));
+      // Where the points sit along the horizon makes no difference either.
+      expect(floorGrid([{x: 300, y: 380}, {x: 900, y: 380}], box, count)).toEqual(floorGrid([{x: 1040, y: 380}], box, count));
     }
-    // The pictures Edwin approved: one point at (900, 300) and two points at (-300, 250) and (1900, 250) in 1440 x 820.
-    expect(across([{x: 900, y: 300}], comic).step).toBeCloseTo((2 * (360 / Math.hypot(1440, 820))) / (1 - 360 / Math.hypot(1440, 820)), 9);
-    expect(across([{x: -300, y: 250}, {x: 1900, y: 250}], comic).step).toBeGreaterThan(0.9);
   });
 
   it('puts the lines on the ceiling side when the horizon is below the whole panel', () => {
@@ -174,11 +161,10 @@ describe('floorGridAcross, the lines across', () => {
     }
   });
 
-  it.each(allCases)('doubles the first gap and makes the gaps shrink toward the horizon ($name)', ({level, rect, opts}) => {
+  it.each(allCases)('puts the first line a third of the way to the horizon at 24 lines and makes the gaps shrink toward it ($name)', ({level, rect, opts}) => {
     const g = across(level, rect, 24, opts);
-    const r0 = g.tile / g.f;
     const first = g.m - g.lines[0].y;
-    expect(first).toBeCloseTo(r0 <= 1 / 3 ? 2 * (g.m - g.m / (1 + r0)) : g.m / 2, 6);
+    expect(first).toBeCloseTo(g.m / 3, 6);
     for (let i = 1; i < g.lines.length; i++) {
       const gap = g.lines[i - 1].y - g.lines[i].y;
       expect(gap).toBeGreaterThan(0);
@@ -215,14 +201,15 @@ describe('floorGridAcross, the lines across', () => {
     const last = g.lines[8];
     expect(last.y - g.m / (1 + 10 * g.step)).toBeLessThan(8);
     expect(g.lines[7].y - last.y).toBeGreaterThanOrEqual(8);
-    expect(last.piece).toEqual({a: {x: 0, y: 387}, b: {x: 1440, y: 387}});
+    expect(last.piece).toEqual({a: {x: 0, y: 395}, b: {x: 1440, y: 395}});
   });
 
   it('gives closer lines for more lines, and more of them', () => {
     for (const {level, rect, opts} of [...twoPointCases.slice(0, 1), ...onePointCases.slice(0, 1)]) {
       const g24 = across(level, rect, 24, opts);
       const g48 = across(level, rect, 48, opts);
-      expect(g48.tile).toBeLessThan(g24.tile);
+      expect(g48.step).toBeLessThan(g24.step);
+      expect(g48.m - g48.lines[0].y).toBeLessThan(g24.m - g24.lines[0].y);
       expect(g48.lines.length).toBeGreaterThan(g24.lines.length);
     }
   });

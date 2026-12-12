@@ -37,9 +37,19 @@ Line `j` across is at page distance `m / (1 + j * r)` from the horizon ([[TASK-0
 - Values that only fed the old step (the tile, the viewing distance, the centre of view between two points) are removed from `src/grid.ts` with their tests, unless something else still uses them.
 
 ## Definition of Done
-- [ ] The step is `min(12 / count, 1)`; tests check 24, 96, 12 and 4 lines.
-- [ ] A test shows one point and two points on the same level horizon in the same panel get identical lines across.
-- [ ] Values and tests that only served the old step are gone.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [x] The step is `min(12 / count, 1)`; tests check 24, 96, 12 and 4 lines.
+- [x] A test shows one point and two points on the same level horizon in the same panel get identical lines across.
+- [x] Values and tests that only served the old step are gone.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
 - [ ] A rendering is looked at; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
 - [ ] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] and the change note say what the build now does.
+
+## Outcome
+The first line across now sits a third of the way from the panel's far edge to the horizon at 24 lines, for one point and for two. `acrossStep(count)` in `src/grid.ts` returns `min(ACROSS_STEP_LINES / count, 1)` with `ACROSS_STEP_LINES = 12`.
+
+- Removed from `src/grid.ts`: the tile and its constants `LINES_PER_TILE`, `MIN_TILES_ACROSS` and `MIN_TILE_PX`; the viewing distance; the centre of view between two points; and the `vertical` option, which only moved that centre. `FloorGridAcross` no longer has `f` or `tile`. `src/guides.ts` no longer passes the vertical point to the grid.
+- Kept: `horizon.c`, now the point on the horizon nearest the panel's centre. The lines need some point on the horizon, and which one does not change them.
+- Tests: `__tests__/grid.test.ts` checks the step at 24, 96, 12 and 4 lines, and checks that one point and two points on the horizon y = 380 in the panel (140, 80)-(1580, 900) give identical lines at 4, 24 and 96 lines. The tests of the tile and viewing distance are gone. Two numbers in pinned tests changed: in the 1440 x 820 panel, the last of the 9 lines for one point is at y = 395 (was 387), and two points at (-300, 250) and (1900, 250) now give 10 lines (were 8).
+- `npm test`: 464 passed, 0 failed. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` are clean.
+- The "Floor grid" text in `src/plan.ts` and the README still read true: a higher number of lines still puts the lines closer together. Neither was changed.
+- Not done here: the rendering, the build, the install and the notes in the last two boxes.
