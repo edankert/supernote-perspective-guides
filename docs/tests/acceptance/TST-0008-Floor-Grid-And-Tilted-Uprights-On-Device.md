@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"]
 issues: []
-tasks: ["[[TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon]]", "[[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]]", "[[TASK-0054-Floor-Grid-Row-And-Draw]]", "[[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]]", "[[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]"]
+tasks: ["[[TASK-0068-Curves-From-Two-Points-Or-A-Box-Closer-Near-The-Horizon]]", "[[TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon]]", "[[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]]", "[[TASK-0054-Floor-Grid-Row-And-Draw]]", "[[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]]", "[[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -30,12 +30,12 @@ after: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 # Floor grid and tilted upright lines on a Supernote
 
 ## Purpose
-Shows these things on the device. Upright lines stay at right angles to a tilted horizon. One cross whose flatter bar leans gives a horizon at exactly that lean. The "Floor grid" row adds lines across the floor that get closer toward the horizon, over the same fan of lines as with the row off. Fish-eye guides draw their spokes closer together near the horizon, and lean with a leaning cross. With "Spokes: Bent", a "Bend" row sets whether the spokes curve toward the upright line or toward the horizon.
+Shows these things on the device. Upright lines stay at right angles to a tilted horizon. One cross whose flatter bar leans gives a horizon at exactly that lean. The "Floor grid" row adds lines across the floor that get closer toward the horizon, over the same fan of lines as with the row off. Fish-eye guides draw their spokes closer together near the horizon, and lean with a leaning cross. With "Spokes: Bent", a "Bend" row sets whether the spokes curve toward the upright line or toward the horizon. Curved guides from two crosses or a box put the curves from each point on the horizon closer together near the horizon.
 
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
 ## Setup
-The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.12 or later) is installed (`npm run install:device`). Note pages with the 4-horizontal-panels comic template; each step uses a fresh, empty panel unless it says "again". Marks are drawn with the Smart Straight Line feature, which shows each line's angle in degrees while it is drawn. "Lines" is "Straight" and "Number of lines" is 24 unless a step says otherwise.
+The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.13 or later) is installed (`npm run install:device`). Note pages with the 4-horizontal-panels comic template; each step uses a fresh, empty panel unless it says "again". Marks are drawn with the Smart Straight Line feature, which shows each line's angle in degrees while it is drawn. "Lines" is "Straight" and "Number of lines" is 24 unless a step says otherwise.
 
 ## Steps
 1. **Two points at different heights.** Draw two Xs, the right one clearly higher than the left. Lasso them, tap "Draw guides", leave "Vertical lines: On", and tap "Draw".
@@ -57,6 +57,7 @@ The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.12 or later) i
 17. **4-point curved grid with "Floor grid" on.** Draw two Xs at the same height in a comic panel, about 100 px in from each side. Lasso them, switch to "Lines: Curved", choose "4-point", and look for the "Floor grid" row. Turn it on and draw; draw again in the same panel with it off; then choose "2-point" and look for the row. Repeat with the right X clearly higher than the left, and with two Xs low in a tall panel so the panel reaches below the circle through them.
 18. **Fish-eye guides under a leaning cross.** Draw one "+" whose flatter bar the Supernote shows at about 15 degrees, with its centre in the panel. Lasso it, switch to "Lines: Curved", and draw with "Floor grid" off; then draw again in the same panel with it on.
 19. **Bent spokes and the "Bend" row.** Draw one X above the panel's middle. Lasso it, open "Draw guides", switch to "Lines: Curved", and choose "Spokes: Bent". Look for a row "Bend" below "Spokes" and read its text and the "Spokes" text. Draw with "To upright"; draw again in a fresh panel with "To horizon". Repeat with a "+" leaning about 15 degrees. Count the rows on the screen.
+20. **Curves from two crosses and from a box.** Draw two Xs at the same height, about 100 px in from each side of a comic panel. Lasso them, open "Draw guides", switch to "Lines: Curved", choose "Type: 2-point", and draw. Then draw a box in perspective in a fresh panel, lasso it, keep "Lines: Curved", and draw. Look at the curves from each of the two points on the horizon, and at the curves from the third point.
 
 ## Expect
 - Step 1: the dark grey horizon runs through both Xs and tilts; every upright line is at right angles to it, and the upright lines cover the panel.
@@ -78,6 +79,7 @@ The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.12 or later) i
 - Step 17: with "4-point" the "Floor grid" row shows; with "2-point" it is hidden. With the row on, the arcs across below the horizon are wide apart near the viewer and close up toward the horizon, also when the pair is tilted; with it off they are spread evenly. In the tall panel, the arcs across beyond the circle through the two Xs stay evenly spread. The horizon, the arcs through the top and bottom points and the upright line are the same with the row on or off. The draw takes about 0.4 s longer with the row on (5 or 6 more curves).
 - Step 18: the horizon, the arcs, the spokes and the floor arcs all lean with the cross, as one picture turned about the centre; the circle keeps its centre and size. With the row on, the floor arcs follow the leaning horizon too.
 - Step 19: with "Spokes: Straight" the "Bend" row is hidden; with "Spokes: Bent" it shows right below "Spokes", on "To upright". The "Spokes" text says "A real lens keeps these lines straight. Bent curves them, for effect only." and the "Bend" text says "Bent spokes curve toward the upright line or toward the horizon." With "To upright" every spoke curves toward the upright line, with "To horizon" toward the horizon, and no two neighbours curve toward each other; the spokes along the horizon and the upright stay straight. With the leaning cross the bent picture leans with it. Ten rows still fit the screen (about 94 units a row, worked out and not yet seen). The number of curves is the same as with straight spokes.
+- Step 20: the curves from each of the two points on the horizon are closer together near the horizon and wider apart toward the upright, as the straight fan's lines are. None lies on the horizon, and the two sides of the upright mirror each other. The curves from the point above or below (the upright direction) are evenly spread. The number of curves is about the same as before build 1.1.13. The draw takes about the same time (0.4 s longer with two points outside the panel).
 - Every straight guide, with the grid on or off: the lines from a point on the horizon are closer together near the horizon, and there are about one and a half times "Number of lines" of them.
 - At 24 lines, a draw with the grid takes no more than about 3 s longer than the same draw without it. Record the times from steps 9 and 10 in Evidence for [[RISK-0002-Line-Insert-Speed]].
 

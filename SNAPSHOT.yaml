@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0068"
+  task: "TASK-0056"
   issue: ""
   release: ""
 
@@ -132,7 +132,7 @@ items:
   tasks:
     TASK-0068:
       file: docs/features/curved-guides/plan/tasks/TASK-0068-Curves-From-Two-Points-Or-A-Box-Closer-Near-The-Horizon.md
-      status: doing
+      status: done
       parent: FEAT-0003
     TASK-0067:
       file: docs/features/curved-guides/plan/tasks/TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon.md
@@ -501,7 +501,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 68
-    tasks_done: 42
+    tasks_done: 43
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

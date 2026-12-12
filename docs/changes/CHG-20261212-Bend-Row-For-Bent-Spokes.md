@@ -47,4 +47,4 @@ A rendering from the built code matches the two pictures Edwin chose between, bu
 
 ## Follow-ups
 - [ ] Edwin tries the "Bend" row on the device (step 19 of TST-0008).
-- [ ] Edwin answers cockpit card c115b0319f96: should curved guides from two points or a box also put their curves closer together near the horizon. Card 9a4e3c5166eb was withdrawn because his "Can we have the option between A and B?" settled its first question.
+- [x] Cockpit card c115b0319f96 (should curved guides from two points or a box also put their curves closer together near the horizon) is answered, "Yes, same rule", and built in build 1.1.13 ([[CHG-20261212-Two-Point-And-Box-Curves-Closer-Near-The-Horizon]]). Card 9a4e3c5166eb was withdrawn because his "Can we have the option between A and B?" settled its first question.
