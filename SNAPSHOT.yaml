@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0066"
+  task: "TASK-0056"
   issue: ""
   release: ""
 
@@ -132,7 +132,7 @@ items:
   tasks:
     TASK-0066:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0066-Fish-Eye-Spokes-Denser-Near-The-Horizon-And-Tilted-Horizon.md
-      status: doing
+      status: done
       parent: FEAT-0007
     TASK-0065:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0065-Compact-Guides-Screen-Old-Guides-First.md
@@ -493,7 +493,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 66
-    tasks_done: 40
+    tasks_done: 41
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
