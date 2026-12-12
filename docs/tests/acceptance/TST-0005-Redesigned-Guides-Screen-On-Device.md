@@ -43,19 +43,19 @@ The plugin `PerspectiveGuides.snplg` with [[TASK-0029-Form-Layout-And-Controls]]
 ## Steps
 1. In note A, draw a frame and one small X inside it. Lasso both and tap "Draw guides". Look at the screen before touching anything.
 2. Tap "+" on the "Number of lines" row until it stops, then "−" until it stops.
-3. Choose each line colour in turn, and each of the two "Lines" picture buttons, drawing once with each.
-4. Draw two Xs on a level line inside a new frame. Lasso them, tap "Draw guides", choose the curved "Lines" picture, and look at the "Type" row. Draw once with "2-point" and once with "4-point".
+3. Choose each line colour in turn, and each of the two "Lines" buttons (Straight and Curved), drawing once with each.
+4. Draw two Xs on a level line inside a new frame. Lasso them, tap "Draw guides", choose "Lines: Curved", and look at the "Type" row. Draw once with "2-point" and once with "4-point".
 5. On a page with no drawn frame and a template with boxes, lasso one X inside a box. Tap "Draw guides" and choose "Stop at: Don't stop". Tap "Draw".
 6. Open the guides screen for the first time since the plugin started, on a template page, with "Stop at: Template lines". Watch the message while the template is read.
 7. In note B, lasso marks inside a frame, tap "Draw guides" and look at the layer row. Draw. Then lasso again, choose "Sketch" on the layer row and draw.
 8. Lasso again, choose "New layer…", type the name "Perspective 1" and draw. Close and reopen the guides screen.
 9. In note C, lasso any marks and tap "Draw guides".
-10. Make a draw fail on purpose, for example with four Xs and the curved "Lines" picture, and look at whether the screen stays open.
+10. Make a draw fail on purpose, for example with four Xs and "Lines: Curved", and look at whether the screen stays open.
 
 ## Expect
 - Step 1: every row has its label in a fixed-width column on the left and its choices on the same line to the right. "Draw" is normal width, lined up with the choices column, under the last row. The screen does not say "No panel: drawing on the whole page."
 - Step 2: the count moves in steps of 4 and stops at 4 and at 96. It opens at 24.
-- Step 3: the colour row offers "Black", "Dark grey" and "Light grey", and the guides come out in the chosen colour. The two "Lines" buttons are pictures: a fan of straight lines and a fan of curved lines, each with a short caption under it.
+- Step 3: the colour row offers "Black", "Dark grey" and "Light grey", and the guides come out in the chosen colour. The two "Lines" buttons are text buttons, "Straight" and "Curved", like "Horizon". (Builds before 1.1.10 showed pictures here.)
 - Step 4: the row is labelled "Type" and offers "2-point" and "4-point". "2-point" draws two families that meet at the two Xs; "4-point" draws the four-point grid through both Xs.
 - Step 5: the guides fill the page and cross the template's box lines.
 - Step 6: the message reads "Reading your template…", with no "(only the first time)".

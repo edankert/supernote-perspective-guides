@@ -100,6 +100,16 @@ Build 1.1.9 (versionCode 68) adds an "Old guides" row, from [[TASK-0064-Old-Guid
 - With Keep the fan screen no longer clears its "Guides" layer.
 - Not yet tried on the device. It is one more thing for [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]].
 
+## What build 1.1.10 does
+Build 1.1.10 (versionCode 69) makes the guides screen compact, from [[TASK-0065-Compact-Guides-Screen-Old-Guides-First]]. Edwin wrote on build 1.1.9 (2026-12-12): "Two issues on the guides page ... 1, it scrolls off the bottom and it is unclear that there is more detail below, 2. it should be at the top. I think we need to look at making the options smaller so more can fit onto the main screen. Review and suggest how to handle?" On cockpit card 30d7c9d8a125 he chose "One short line per row" and "Plain buttons" for the Lines row.
+- "Old guides" is the first row on the guides screen and on the fan screen.
+- Each row has one line of explanation of at most 85 characters, and the spacing is tighter. The long texts are in the README. All nine rows should fit: about 1075 of the 1365 units are used, worked out from the styles and a screenshot of build 1.1.9.
+- The "Lines" row uses text buttons (Straight, Curved), like "Horizon". Its eight picture files under `assets/` are deleted.
+- A line "▼ More below" shows over the bottom of any list that is longer than the screen and not scrolled to its end.
+- While black is the line colour, the "Line colour" row shows a short warning in place of its usual line.
+- The "Old guides" line says "in this area", not "panel", because the fan screen has no panel.
+- Not yet seen on the device: whether the nine rows fit and each text stays on one line is unchecked. The picture `docs/images/guides-screen.png` in the README still shows the old screen.
+
 ## Verification
 Not built yet. [[TST-0005-Redesigned-Guides-Screen-On-Device]] is the acceptance check; [[TST-0001-Geometry-Unit-Tests]] (`npm test`) covers the pure parts in `src/plan.ts`.
 

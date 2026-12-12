@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0065
 title: "Compact guides screen: \"Old guides\" first, one short line per row"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -72,11 +72,11 @@ Nothing here can be seen on the device until Edwin installs the build and opens 
 - [x] The "Lines" row uses text buttons; no unused image, import or style is left.
 - [x] The "More below" decision is tested: shown when the list is longer than the window and not at its end; hidden when it fits or is scrolled to the end.
 - [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
-- [ ] A new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
-- [ ] [[FEAT-0004-Guides-Screen-Redesign]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] lists what Edwin should look at.
+- [x] A new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version. Evidence: build 1.1.10 (versionCode 69); the md5 on the device, `b4797007cabf69df00084273bd159efa`, matches the build.
+- [x] [[FEAT-0004-Guides-Screen-Redesign]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] lists what Edwin should look at. Evidence: the "What build 1.1.10 does" section of FEAT-0004, [[CHG-20261212-Compact-Guides-Screen]], and the "Decided" bullet under Next Actions in TASK-0056.
 
 ## Outcome
-The code is done and tested; the build, the install and the close-out notes (the last two boxes) are still to do.
+The code, the build (1.1.10, versionCode 69), the install and the close-out notes are done. Nothing has been seen on the device: Edwin has not tried build 1.1.10, so whether all nine rows fit and each text stays on one line there is unchecked. That check is part of [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]].
 
 - "Old guides" is the first row on the guides screen and on the fan screen, in `guidesRows`, `fanRows` and the JSX in `App.tsx`.
 - Every row has one line of at most 85 characters (`ROW_DESCRIPTION_MAX`). The drafts above are used as written, except "Old guides": "in this panel" became "in this area", because the fan screen has no panel and clears its whole layer. While black is chosen, the black-colour line replaces the "Line colour" line instead of being added to it.
