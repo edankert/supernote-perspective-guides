@@ -10,7 +10,7 @@ updated: 2026-12-10
 source: ["Edwin, 2026-12-09: \"And how do we handle fish eye?\"", "Edwin, 2026-12-10: \"how do we handle 4 point and fish-eye?\"", "Edwin, 2026-12-10, on the proposed design: \"1. yes 2. curve them too\", and on bending the spokes: \"add the bend option too, straight by default\""]
 goal: "The guides screen can draw curved guides: fish-eye (five-point) guides around one point, and four-point guides between two points on a horizon."
 requirements: []
-tasks: ["[[TASK-0022-Curve-Maths-And-Cutting]]", "[[TASK-0023-Draw-Curves-And-Screen-Choices]]", "[[TASK-0024-Run-Curved-Guides-On-Device]]", "[[TASK-0025-Curved-Guides-From-A-Box]]", "[[TASK-0026-Curve-Strength-Setting]]", "[[TASK-0027-Curves-Meet-At-The-Marks]]", "[[TASK-0028-Fish-Eye-Fills-The-Panel]]"]
+tasks: ["[[TASK-0022-Curve-Maths-And-Cutting]]", "[[TASK-0023-Draw-Curves-And-Screen-Choices]]", "[[TASK-0024-Run-Curved-Guides-On-Device]]", "[[TASK-0025-Curved-Guides-From-A-Box]]", "[[TASK-0026-Curve-Strength-Setting]]", "[[TASK-0027-Curves-Meet-At-The-Marks]]", "[[TASK-0028-Fish-Eye-Fills-The-Panel]]", "[[TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon]]"]
 fixes: ["[[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]]"]
 release: ""
 acceptance_exception: ""

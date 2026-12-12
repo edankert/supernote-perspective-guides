@@ -1,0 +1,57 @@
+---
+type: "[[task]]"
+id: TASK-0067
+title: "Bent fish-eye spokes curve toward the upright line or toward the horizon, by choice"
+status: doing
+phase:
+owner: user:edwin
+created: 2026-12-12
+updated: 2026-12-12
+source: ["Edwin, 2026-12-12, on build 1.1.10: \"Also the curved spokes seem to be a little all over the place, some spokes curve one way and others another way.\"", "Edwin, 2026-12-12, after the picture of choices A and B: \"Can we have the option between A and B?\""]
+parent: "[[FEAT-0003-Curved-Guides]]"
+effort: "S"
+due: ""
+depends: ["[[TASK-0066-Fish-Eye-Spokes-Denser-Near-The-Horizon-And-Tilted-Horizon]]"]
+blocks: []
+related: ["[[TASK-0065-Compact-Guides-Screen-Old-Guides-First]]", "[[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]"]
+tests: ["[[TST-0001-Geometry-Unit-Tests]]"]
+---
+
+# Bent fish-eye spokes curve toward the upright line or toward the horizon, by choice
+
+With "Spokes: Bent", each fish-eye spoke turns toward its nearest 45 degree diagonal, so neighbours on either side of a diagonal curve toward each other. After this task every bent spoke curves the same way in its quarter, and a new row "Bend" lets Edwin choose which way: toward the upright line or toward the horizon.
+
+> [!quote] Edwin, 2026-12-12, on build 1.1.10
+> Also the curved spokes seem to be a little all over the place, some spokes curve one way and others another way.
+
+> [!quote] Edwin, 2026-12-12, after the picture of choices A and B
+> Can we have the option between A and B?
+
+He saw the two choices in `/private/tmp/claude-502/s/821018871762/scratchpad/fish-eye-parity.png`, made by `render7.js` in the same folder. The function `variant(sign)` in that script drew them and is the reference for the rule. On cockpit card 9a4e3c5166eb I had recommended A; he asked for both.
+
+## The rule
+A spoke leaves the centre at its direction θ. ψ is its angle from the horizon, 0 to 90 degrees, measured in the horizon's own axes so a tilted horizon works. At the share t of its length (0 at the centre, 1 at the circle) its direction is θ plus a turn of `BEND_MAX_TURN × sin(2ψ) × t²`.
+- **Toward the upright line (choice A):** the turn raises ψ, so the spoke swings toward the upright line through the centre.
+- **Toward the horizon (choice B):** the same turn with the other sign, so the spoke flattens toward the horizon.
+
+The turn is zero along the horizon and along the upright, and largest (about 14 degrees at the circle) at 45 degrees. Left and right halves are mirror images, and so are top and bottom. The old rule (toward the nearer diagonal, `|sin(4θ)|`) goes.
+
+## The screen
+- **"Spokes"** keeps its two choices, Straight and Bent.
+- **A new row "Bend"** shows right below "Spokes" while Lines is Curved, the marks give one point, and Spokes is Bent. Its choices are "To upright" and "To horizon"; it starts on "To upright". The choice is kept while the plugin runs, as the "Spokes" choice is.
+- **Its one line of text**, within the 85-character limit: "Bent spokes curve toward the upright line or toward the horizon."
+- With the row showing, a fish-eye draw has ten rows. At about 94 each they still fit the screen ([[TASK-0065-Compact-Guides-Screen-Old-Guides-First]]).
+
+## What stays the same
+- Straight spokes, the spokes' directions and number, the arcs, the tilt and the floor arcs ([[TASK-0066-Fish-Eye-Spokes-Denser-Near-The-Horizon-And-Tilted-Horizon]]).
+
+## Impact and risks
+- [[FEAT-0003-Curved-Guides]] recorded Edwin's "add the bend option too, straight by default" (2026-12-10). Straight stays the start value; only the way a bent spoke curves changes.
+- Risk scan: no new dependency, setting file, path, long-running step or credential. The number of curves does not change.
+
+## Definition of Done
+- [ ] Bent spokes follow the rule for both choices (tests: the turn at the circle for a spoke at a known ψ; every spoke in a quarter turns the same way; left and right, top and bottom mirror each other; "To horizon" is "To upright" with the opposite turn; a tilted horizon turns the bent picture about the centre).
+- [ ] The "Bend" row shows only for Curved, one point, Spokes: Bent; it starts on "To upright" and its text is within 85 characters (tests for the rows).
+- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [ ] A rendering from the built code is compared with the picture; a new build is made with `npm run build:plugin`, installed with `npm run install:device`, and Edwin is told the version.
+- [ ] The README, [[FEAT-0003-Curved-Guides]] and a change note say what the build now does; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] lists the row as one more thing for Edwin to try.
