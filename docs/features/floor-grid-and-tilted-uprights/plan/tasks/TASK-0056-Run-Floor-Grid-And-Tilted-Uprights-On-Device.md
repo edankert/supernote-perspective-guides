@@ -85,3 +85,9 @@ Edwin tries the new guides on his Supernote and says whether they look right. A 
 > → Accept:
 > 1. How should the plugin let you keep the old guides in a panel when you draw a second set there? → New row "Old guides": Recommended. A row with Replace (as today, the start value) and Keep. With Keep the new guides are added on the same layer and nothing is removed. A later draw with Replace removes every set in that panel at once.
 > 2. If the row is added, should "Keep" stay chosen for the next draw? → Stay while the plugin runs: Recommended. Same as "Floor grid": handy when stacking several sets. The line after a draw says "Kept the old guides", so a forgotten Keep shows. Drawing the same marks twice with Keep doubles the lines.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-12 (user:edwin)
+> 2 questions
+> → Accept:
+> 1. Guides screen: how should the rows get smaller so that all nine fit, with "Old guides" as the first row? → One short line per row: Recommended, and what the picture shows. Each row keeps its name and one line of explanation; the long texts move to the README. Nine rows fit with about a fifth of the screen free.
+> 2. Should the "Lines" row keep its two picture buttons (Straight, Curved)? → Plain buttons: As drawn in the picture: Straight and Curved as text buttons like Thick and Thin. Every row is the same height.
