@@ -1,7 +1,8 @@
 /**
- * Floor grid: lines of equal square floor tiles that shrink toward the horizon, worked out from one or two level
- * vanishing points alone (FEAT-0007, TASK-0053). Pure maths; nothing here imports sn-plugin-lib.
- * Coordinates are page pixels: origin top-left, x to the right, y down.
+ * Floor grid: lines across the floor, parallel to the horizon, spaced by equal steps in depth on the floor, worked out
+ * from one or two level vanishing points alone (FEAT-0007, TASK-0053, TASK-0059). The lines from the vanishing points
+ * are the fans (`fanTowardHorizon` in `src/perspective.ts`); the grid adds only the lines across. Pure maths; nothing
+ * here imports sn-plugin-lib. Coordinates are page pixels: origin top-left, x to the right, y down.
  *
  * Words used below:
  * - Horizon direction `u`: unit vector along the horizon, pointing right on the page.
@@ -18,15 +19,14 @@ import type {Point, Rect, Segment} from './perspective';
 import {MIN_PIECE_PX} from './pixels';
 
 /**
- * Two neighbouring grid lines are never closer than this at both ends. Tiles shrink toward the horizon, so each family
- * of lines stops where its next line would be closer; every line before that is drawn, one tile apart (TASK-0058). A
- * first guess, to tune on the device.
+ * The lines across stop at the first one closer than this many pixels to the line before it: the floor steps shrink
+ * toward the horizon, and every later line would be closer still (TASK-0059). No line is skipped and no gap is widened.
  */
-export const MIN_GRID_GAP_PX = 20;
+export const ACROSS_MIN_GAP_PX = 8;
 
 /**
  * "Number of lines" divided by this is the number of tiles across the measuring line: 4 tiles at the default 24 lines.
- * A first guess, to tune on the device.
+ * The tile sets the floor step between the lines across. A first guess, to tune on the device.
  */
 export const LINES_PER_TILE = 6;
 
@@ -36,46 +36,37 @@ export const MIN_TILES_ACROSS = 2;
 /** A tile side on the measuring line is never shorter than this, however high the line count. A first guess, to tune on the device. */
 export const MIN_TILE_PX = 20;
 
-/**
- * Each family of grid lines has at most this many lines. A family that would have more is built again with twice the
- * gap, so it stops farther from the horizon. A first guess, to tune on the device.
- */
-export const MAX_GRID_LINES = 80;
-
-/** Safety limit on how many steps one walk along the measuring line may take, kept or not. */
+/** Safety limit on how many lines across one walk may try, kept or not. */
 const MAX_WALK_STEPS = 4000;
 
 /** A straight line as a point on it and a unit direction. */
 export type Line = {p: Point; dir: Point};
 
 /**
- * One kept grid line. `p` is where it crosses the measuring line (for the one-point lines across the view, a point on
- * the line straight below `C`), `dir` its unit direction, `k` its step number counted from the anchor line, and
- * `piece` the part inside the panel, rounded to whole pixels. Neighbours in a family are always one tile apart.
+ * One kept line across. `p` is where it crosses the line from C at right angles to the horizon, `dir` its unit
+ * direction (the horizon direction), `k` its step number j counted from the measuring line, `y` its page distance from
+ * the horizon before rounding, and `piece` the part inside the panel, rounded to whole pixels.
  */
-export type GridLine = Line & {k: number; piece: Segment};
+export type GridLine = Line & {k: number; y: number; piece: Segment};
 
 /**
- * Everything the grid is built from, before rounding, so tests can check the geometry exactly.
- * - `points`: the level vanishing points, left one first. Family 1 runs to points[0], family 2 to points[1] (two
- *   points); with one point, family 2 runs parallel to the horizon.
+ * Everything the lines across are built from, before rounding, so tests can check the geometry exactly.
+ * - `points`: the level vanishing points, left one first.
  * - `horizon`: `c` is C, `u` the horizon direction, `n` the side the grid is on (flipped for a ceiling grid).
- * - `f`: the viewing distance F. `m`: the measuring line's distance from the horizon. `tile`: s, a tile side's page
- *   length along the measuring line. `d1`, `d2`: the step between family-1 and family-2 lines on the measuring line
- *   (`d2` is null with one point, whose family-2 lines are spaced by depth instead).
+ * - `f`: the viewing distance F. `m`: the measuring line's distance from the horizon. `tile`: a tile side's page
+ *   length along the measuring line. `step`: r, so line j is at page distance m / (1 + j * r) from the horizon.
  * - `ceiling`: true when the horizon is below the whole panel and the grid is on the ceiling side.
+ * - `lines`: the kept lines across, nearest the viewer first.
  */
-export type FloorGridFamilies = {
+export type FloorGridAcross = {
   points: Point[];
   horizon: {c: Point; u: Point; n: Point};
   f: number;
   m: number;
   tile: number;
-  d1: number;
-  d2: number | null;
+  step: number;
   ceiling: boolean;
-  family1: GridLine[];
-  family2: GridLine[];
+  lines: GridLine[];
 };
 
 export type FloorGridOptions = {vertical?: Point; tilt?: number};
@@ -101,21 +92,28 @@ function corners(rect: Rect): Point[] {
 }
 
 /**
- * The lines of a floor grid inside the panel `rect`, rounded to whole pixels. `level` holds one or two level vanishing
- * points; any other number gives no lines. `count` is the "Number of lines" setting: more lines give smaller tiles.
- * `opts.vertical` is a third, vertical vanishing point (two points only). `opts.tilt` is the horizon's lean in radians
- * (one point only).
+ * The step r between lines across. `r0 = tile / f` puts the lines at equal floor steps one tile deep. The first gap on
+ * the page is made twice what r0 gives: r = 2 * r0 / (1 - r0) while r0 is at most 1/3, otherwise 1, so the first line is
+ * never more than half way from the measuring line to the horizon.
  */
-export function floorGrid(level: Point[], rect: Rect, count: number, opts?: FloorGridOptions): Segment[] {
-  const families = floorGridFamilies(level, rect, count, opts);
-  if (!families) {
-    return [];
-  }
-  return [...families.family1, ...families.family2].map(line => line.piece);
+export function acrossStep(tile: number, f: number): number {
+  const r0 = tile / f;
+  return r0 <= 1 / 3 ? (2 * r0) / (1 - r0) : 1;
 }
 
-/** The two families of grid lines, with the values they were built from; null when there is no grid to draw. */
-export function floorGridFamilies(level: Point[], rect: Rect, count: number, opts?: FloorGridOptions): FloorGridFamilies | null {
+/**
+ * The lines across of a floor grid inside the panel `rect`, rounded to whole pixels. `level` holds one or two level
+ * vanishing points; any other number gives no lines. `count` is the "Number of lines" setting: more lines give closer
+ * lines across. `opts.vertical` is a third, vertical vanishing point (two points only). `opts.tilt` is the horizon's
+ * lean in radians (one point only).
+ */
+export function floorGrid(level: Point[], rect: Rect, count: number, opts?: FloorGridOptions): Segment[] {
+  const across = floorGridAcross(level, rect, count, opts);
+  return across ? across.lines.map(line => line.piece) : [];
+}
+
+/** The lines across, with the values they were built from; null when there is no grid to draw. */
+export function floorGridAcross(level: Point[], rect: Rect, count: number, opts?: FloorGridOptions): FloorGridAcross | null {
   if (level.length < 1 || level.length > 2 || !level.every(finite)) {
     return null;
   }
@@ -127,8 +125,6 @@ export function floorGridFamilies(level: Point[], rect: Rect, count: number, opt
   let u: Point;
   let f: number;
   let points: Point[];
-  let a = 0;
-  let b = 0;
   if (level.length === 2) {
     // V1 is the left point, so u runs from left to right.
     const [v1, v2] = [...level].sort((p, q) => p.x - q.x || p.y - q.y);
@@ -146,10 +142,8 @@ export function floorGridFamilies(level: Point[], rect: Rect, count: number, opt
       }
     }
     c = add(v1, mul(u, t * span));
-    a = t * span;
-    b = (1 - t) * span;
     // Two level points at right angles fix the viewing distance: no lens is assumed.
-    f = Math.sqrt(a * b);
+    f = Math.sqrt(t * span * (1 - t) * span);
     points = [v1, v2];
   } else {
     const tilt = opts?.tilt !== undefined && Number.isFinite(opts.tilt) ? opts.tilt : 0;
@@ -175,190 +169,33 @@ export function floorGridFamilies(level: Point[], rect: Rect, count: number, opt
   }
   const extent = Math.abs((rect.right - rect.left) * u.x) + Math.abs((rect.bottom - rect.top) * u.y);
   const tile = Math.max(extent / Math.max(count / LINES_PER_TILE, MIN_TILES_ACROSS), MIN_TILE_PX);
-  const anchor = add(c, mul(n, m)); // C's foot on the measuring line
-  const horizon = {c, u, n};
-
-  if (level.length === 2) {
-    const [v1, v2] = points;
-    const d1 = (tile * Math.sqrt(b * b + f * f)) / b;
-    const d2 = (tile * Math.sqrt(a * a + f * f)) / a;
-    return {
-      points,
-      horizon,
-      f,
-      m,
-      tile,
-      d1,
-      d2,
-      ceiling,
-      family1: fanFamily(v1, anchor, u, n, d1, rect, box),
-      family2: fanFamily(v2, anchor, u, n, d2, rect, box),
-    };
-  }
+  const step = acrossStep(tile, f);
   const minHeight = Math.max(0, Math.min(...heights));
-  return {
-    points,
-    horizon,
-    f,
-    m,
-    tile,
-    d1: tile,
-    d2: null,
-    ceiling,
-    family1: fanFamily(c, anchor, u, n, tile, rect, box),
-    family2: depthFamily(c, u, n, m, tile, f, minHeight, rect),
-  };
+  return {points, horizon: {c, u, n}, f, m, tile, step, ceiling, lines: acrossLines(c, u, n, m, step, minHeight, rect)};
 }
 
 /**
- * The range of measuring-line positions, as distances along u from the anchor, whose line from `v` meets the part of
- * the panel on the grid's side of the horizon. Either end can be infinite: when that part of the panel touches the
- * horizon, lines in that direction meet the panel ever closer to the horizon and never stop meeting it.
+ * Lines across: parallel to the horizon, at page distance m / (1 + j * r) from it for j = 1, 2, 3, ... (equal steps in
+ * depth on the floor). Line j = 0 is the measuring line itself. It passes through the panel's farthest corner, so it only
+ * touches the panel at that corner or runs along its edge, and is always left out. The walk stops at the first line that
+ * passes beyond the panel, or that is closer than ACROSS_MIN_GAP_PX to the line before it (the measuring line, for j = 1).
  */
-function reachOnMeasuringLine(v: Point, anchor: Point, u: Point, n: Point, m: number, box: Point[]): {lo: number; hi: number} {
-  const h = box.map(p => dot(sub(p, v), n));
-  // The panel's corners on the grid side, and the points where its edges cross the horizon.
-  const shape: Point[] = [];
-  for (let i = 0; i < box.length; i++) {
-    const j = (i + 1) % box.length;
-    if (h[i] >= 0) {
-      shape.push(box[i]);
-    }
-    if ((h[i] < 0 && h[j] > 0) || (h[i] > 0 && h[j] < 0)) {
-      shape.push(add(box[i], mul(sub(box[j], box[i]), h[i] / (h[i] - h[j]))));
-    }
-  }
-  const offset = dot(sub(v, anchor), u);
-  let lo = Infinity;
-  let hi = -Infinity;
-  for (const q of shape) {
-    const height = dot(sub(q, v), n);
-    const side = dot(sub(q, v), u);
-    let x: number;
-    if (height > 1e-9) {
-      // Where the line from v through q crosses the measuring line.
-      x = offset + (side * m) / height;
-    } else if (Math.abs(side) > 1e-9) {
-      x = side > 0 ? Infinity : -Infinity;
-    } else {
-      continue; // q is the vanishing point itself
-    }
-    lo = Math.min(lo, x);
-    hi = Math.max(hi, x);
-  }
-  return {lo, hi};
-}
-
-/** True when both ends of the piece are within `gap` of the matching ends of the previous kept piece. */
-function bunched(piece: Segment, prev: Segment | null, gap: number): boolean {
-  return prev !== null && dist(piece.a, prev.a) <= gap && dist(piece.b, prev.b) <= gap;
-}
-
-/** Builds a family with the usual gap; while it has more than MAX_GRID_LINES lines, builds it again with twice the gap. */
-function withinLimit(build: (gap: number) => GridLine[]): GridLine[] {
-  let gap = MIN_GRID_GAP_PX;
-  let lines = build(gap);
-  for (let tries = 0; tries < 8 && lines.length > MAX_GRID_LINES; tries++) {
-    gap *= 2;
-    lines = build(gap);
-  }
-  return nearestToAnchor(lines);
-}
-
-function pieceLength(s: Segment): number {
-  return dist(s.a, s.b);
-}
-
-/** Keeps at most MAX_GRID_LINES lines, those nearest the anchor; `lines` is sorted by k. */
-function nearestToAnchor(lines: GridLine[]): GridLine[] {
-  let lo = 0;
-  let hi = lines.length;
-  while (hi - lo > MAX_GRID_LINES) {
-    if (Math.abs(lines[lo].k) > Math.abs(lines[hi - 1].k)) {
-      lo++;
-    } else {
-      hi--;
-    }
-  }
-  return lines.slice(lo, hi);
-}
-
-/**
- * Lines from the vanishing point `v` through measuring-line points `step` apart, anchored at `anchor`. The walk goes
- * outward from the anchor, first along u, then against it. A direction stops when its lines can no longer meet the
- * panel, or when a line bunches against the previous kept one (both ends within the gap): tiles shrink toward the
- * horizon, and every later line would bunch too.
- */
-function fanFamily(v: Point, anchor: Point, u: Point, n: Point, step: number, rect: Rect, box: Point[]): GridLine[] {
-  const m = dot(sub(anchor, v), n);
-  const reach = reachOnMeasuringLine(v, anchor, u, n, m, box);
-  if (!(reach.hi >= reach.lo)) {
-    return [];
-  }
-  const kLo = reach.lo / step;
-  const kHi = reach.hi / step;
-  const walk = (sign: 1 | -1, prevStart: Segment | null, gap: number): GridLine[] => {
-    const kept: GridLine[] = [];
-    let prev = prevStart;
-    // Skip ahead over lines that miss the panel but are followed by lines that meet it.
-    let k = sign > 0 ? Math.max(0, Math.ceil(kLo)) : Math.min(-1, Math.floor(kHi));
-    for (let steps = 0; steps < MAX_WALK_STEPS; steps++) {
-      if (k < kLo || k > kHi) {
-        break;
-      }
-      const p = add(anchor, mul(u, k * step));
-      const cut = clipToPage(v, p, rect);
-      if (cut) {
-        const piece = {a: roundPoint(cut.a), b: roundPoint(cut.b)};
-        if (bunched(piece, prev, gap)) {
-          break;
-        }
-        if (pieceLength(piece) >= MIN_PIECE_PX) {
-          kept.push({p, dir: unit(sub(p, v)), k, piece});
-          prev = piece;
-        }
-      }
-      k += sign;
-    }
-    return kept;
-  };
-  return withinLimit(gap => {
-    const right = walk(1, null, gap);
-    // The walk against u compares its first line with the kept line nearest the anchor on the other side.
-    const left = walk(-1, right.length > 0 ? right[0].piece : null, gap);
-    return [...left.reverse(), ...right];
-  });
-}
-
-/**
- * One-point lines across the view: parallel to the horizon, at page distance m / (1 + j * tile / f) from it for
- * j = 1, 2, 3, ... (equal steps in depth on the floor). Line j = 0 is the measuring line itself. It passes through the
- * panel's farthest corner, so it only touches the panel at that corner or runs along its edge, and is always left out.
- * As in `fanFamily`, the walk stops at the first line that bunches against the one before.
- */
-function depthFamily(c: Point, u: Point, n: Point, m: number, tile: number, f: number, minHeight: number, rect: Rect): GridLine[] {
+function acrossLines(c: Point, u: Point, n: Point, m: number, step: number, minHeight: number, rect: Rect): GridLine[] {
   const reach = 2 * (rect.right - rect.left + rect.bottom - rect.top) + dist(c, {x: rect.left, y: rect.top});
-  return withinLimit(gap => depthWalk(c, u, n, m, tile, f, minHeight, rect, reach, gap));
-}
-
-function depthWalk(c: Point, u: Point, n: Point, m: number, tile: number, f: number, minHeight: number, rect: Rect, reach: number, gap: number): GridLine[] {
   const kept: GridLine[] = [];
-  let prev: Segment | null = null;
+  let prev = m;
   for (let j = 1; j <= MAX_WALK_STEPS; j++) {
-    const y = m / (1 + (j * tile) / f);
-    if (y < minHeight) {
-      break; // this line, and every deeper one, passes beyond the panel
+    const y = m / (1 + j * step);
+    if (y < minHeight || prev - y < ACROSS_MIN_GAP_PX) {
+      break; // this line, and every deeper one, passes beyond the panel or crowds the one before
     }
+    prev = y;
     const p = add(c, mul(n, y));
     const cut = clipToPage(add(p, mul(u, -reach)), add(p, mul(u, reach)), rect);
     if (cut) {
       const piece = {a: roundPoint(cut.a), b: roundPoint(cut.b)};
-      if (bunched(piece, prev, gap)) {
-        break;
-      }
-      if (pieceLength(piece) >= MIN_PIECE_PX) {
-        kept.push({p, dir: u, k: j, piece});
-        prev = piece;
+      if (dist(piece.a, piece.b) >= MIN_PIECE_PX) {
+        kept.push({p, dir: u, k: j, y, piece});
       }
     }
   }

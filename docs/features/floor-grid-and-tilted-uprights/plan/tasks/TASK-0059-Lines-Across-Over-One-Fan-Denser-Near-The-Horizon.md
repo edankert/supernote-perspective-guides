@@ -72,12 +72,12 @@ The 1.5 factor and the power 2.2 are the values of the picture Edwin saw. Each i
 - The "Floor grid" bullet in `README.md` says the same, and any sentence there or in `ROW_DESCRIPTIONS` that calls the fan "evenly spaced" is corrected.
 
 ## Definition of Done
-- [ ] `fanTowardHorizon` exists with unit tests: the line count inside the panel at 24 and 96 lines, gaps that only grow away from the horizon within a quarter, no line within 1.2 degrees of the horizon, a point outside the panel whose lines all cross the panel, a tilted horizon.
-- [ ] Every level point's fan in straight guides uses it; a vertical point's fan is unchanged. With "Floor grid" on and off, the lines from the vanishing points are identical (a test compares them).
-- [ ] "Floor grid: On" adds only lines parallel to the horizon, for one point and for two points, spaced as in Part B (tests check the first gap, the equal-floor-step positions and the 8 px stop).
-- [ ] `fanFamily`, `replaces` and `withinLimit` are gone, and no test refers to them.
-- [ ] The row text and the README are updated.
-- [ ] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
+- [x] `fanTowardHorizon` exists with unit tests: the line count inside the panel at 24 and 96 lines, gaps that only grow away from the horizon within a quarter, no line within 1.2 degrees of the horizon, a point outside the panel whose lines all cross the panel, a tilted horizon.
+- [x] Every level point's fan in straight guides uses it; a vertical point's fan is unchanged. With "Floor grid" on and off, the lines from the vanishing points are identical (a test compares them).
+- [x] "Floor grid: On" adds only lines parallel to the horizon, for one point and for two points, spaced as in Part B (tests check the first gap, the equal-floor-step positions and the 8 px stop).
+- [x] `fanFamily`, `replaces` and `withinLimit` are gone, and no test refers to them.
+- [x] The row text and the README are updated.
+- [x] `npm test`, `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass.
 - [ ] A rendering of one point and of two points from the built code matches the second picture; then build with `npm run build:plugin`, install with `npm run install:device`, and tell Edwin the version.
 - [ ] [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], [[RISK-0002-Line-Insert-Speed]] (line counts) and the change note say what the build now does.
 
@@ -89,3 +89,15 @@ He asked what other products and artists' guidelines do before settling the fan 
 - **Printed and hand-made grids** (Studio Chalkboard, artincontext.org generator): equal marks along a ground line joined to the vanishing point, then a diagonal for the lines across. Those lines also crowd toward the horizon.
 - No product found spreads a plain fan closer toward the horizon by a rule of its own. The crowding in true grids is the same effect Edwin asked for. On a screen those tools draw hundreds of lines to reach the horizon; at about 63 ms a line here, the power rule above gets the same look from 36.
 - Adobe (Illustrator, Fresco), Affinity and Lazy Nezumi pages could not be read (refused or empty).
+
+## Outcome
+The code and tests are done; the device build, the install and the notes in the last two boxes are still to do.
+
+- Every level point's fan now comes from `fanTowardHorizon` in `src/perspective.ts`. That covers straight guides in `src/guides.ts` and the toolbar fan in `App.tsx`, which had its own `onePointFan` call. A vertical point keeps `fanOverRect`.
+- `src/grid.ts` now only builds lines across (`floorGridAcross`, `floorGrid`, `acrossStep`, `ACROSS_MIN_GAP_PX = 8`). `fanFamily`, `withinLimit`, `nearestToAnchor`, `reachOnMeasuringLine`, `bunched`, `MIN_GRID_GAP_PX` and `MAX_GRID_LINES` are gone. `floorGridFor` in `src/guides.ts` returns only lines, and the fans are no longer filtered.
+- The fan angles match `proposal2.js` (`fanDense`) to within 0.1 degree for the three points of the picture, and the line counts are the same: 32 for one point, 29 for each of the two points.
+- Lines drawn in a 1440 x 820 panel at 24 lines, counting the horizon:
+  - One point at (900, 300): 57 with the grid off and 66 with it on (33 and 42 with "Vertical lines" off). The grid adds 9 lines across.
+  - Two points at (-300, 250) and (1900, 250): 83 off and 91 on (59 and 67 with "Vertical lines" off). The grid adds 8 lines across.
+- A point exactly on the panel edge counts as outside, so it uses the angles from `angleRangeToRect` rather than all four quarters.
+- `npm test`: 457 passed, 0 failed. `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` are clean.

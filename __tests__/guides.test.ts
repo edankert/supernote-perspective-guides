@@ -1,7 +1,7 @@
 import {boxGuides, fitView, arcThrough, arcsPerFamily, clipCurve, curvedGuides, fanWithHorizon, fishEyeGuides, fourPointGuides, guideLines, guideSet, paintCurves, paintGuides, BEND_MAX_TURN} from '../src/guides';
 import {HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
-import {fanOverRect, onePointFan} from '../src/perspective';
-import {floorGrid, floorGridFamilies, MIN_GRID_GAP_PX} from '../src/grid';
+import {fanOverRect, fanTowardHorizon} from '../src/perspective';
+import {floorGrid} from '../src/grid';
 import type {Point, Rect, Segment} from '../src/perspective';
 
 const page: Rect = {left: 0, top: 0, right: 1404, bottom: 1872};
@@ -30,18 +30,19 @@ describe('guideSet', () => {
     const segs = guideSet([{x: 700, y: 900}], page, 12);
     const verticals = segs.filter(isVertical);
     expect(verticals.length).toBeGreaterThanOrEqual(12);
-    // 12 verticals + 12 rays, where the two rays along y = 900 become one horizon.
-    expect(segs.length).toBe(23);
+    // 12 verticals + the horizon + 16 rays: 18 rays (12 * 1.5), less the 2 within 1.2 degrees of the horizon.
+    expect(segs.length).toBe(29);
     expect(segs.every(s => inside(page, s))).toBe(true);
     noDuplicates(segs);
     const xs = verticals.filter(s => s.a.y === 0 && s.b.y === 1872).map(s => s.a.x);
     expect(xs.slice(0, 3)).toEqual([59, 176, 293]);
   });
 
-  it('drops a fan ray that falls on a vertical line', () => {
-    // Point at x = 59 is where the first vertical line sits; its 90 and 270 degree rays would repeat it.
+  it('a point on a vertical line: no line is drawn twice', () => {
+    // Point at x = 59 is where the first vertical line sits. Its fan crowds toward the horizon and has no ray straight up
+    // or down (TASK-0059), so nothing repeats the vertical line: 12 verticals + the horizon + 16 rays.
     const segs = guideSet([{x: 59, y: 900}], page, 12);
-    expect(segs.length).toBeLessThan(24);
+    expect(segs.length).toBe(29);
     noDuplicates(segs);
   });
 
@@ -86,13 +87,14 @@ describe('guideSet', () => {
     const p = {x: 700, y: 900};
     const segs = guideSet([p, p], page, 4);
     noDuplicates(segs);
-    expect(segs.length).toBe(8);
+    // 4 verticals + one fan of 8 rays (4 * 1.5, rounded per quarter), the second point's fan dropped as repeats.
+    expect(segs.length).toBe(12);
   });
 
   it('three points: fans from each and no separate vertical lines', () => {
     const segs = guideSet([{x: -2000, y: 900}, {x: 3400, y: 900}, {x: 700, y: -4000}], page, 10);
-    // Three fans of 10, plus the horizon through the two level points.
-    expect(segs.length).toBe(31);
+    // The vertical point's fan of 10, two level fans of 11 that crowd toward the horizon, and the horizon.
+    expect(segs.length).toBe(33);
     expect(segs.filter(s => isVertical(s) && s.a.y === 0 && s.b.y === 1872 && s.a.x % 1 === 0 && [88, 263, 439, 614, 790, 965, 1141, 1316].includes(s.a.x)).length).toBe(0);
     expect(segs.every(s => inside(page, s))).toBe(true);
     noDuplicates(segs);
@@ -102,7 +104,8 @@ describe('guideSet', () => {
     const segs = guideSet([{x: 300, y: 500}, {x: 1100, y: 600}, {x: 700, y: 1500}], page, 8);
     expect(segs.every(s => inside(page, s))).toBe(true);
     noDuplicates(segs);
-    expect(segs.length).toBeLessThanOrEqual(24);
+    // Three level fans of at most 8 * 1.5 rays each, and one level line.
+    expect(segs.length).toBeLessThanOrEqual(37);
   });
 
   it('keeps every line inside a panel', () => {
@@ -309,11 +312,11 @@ describe('guideSet with four or more points', () => {
     });
     it('the toolbar fan gets a level horizon through its point', () => {
       const vp = {x: 700, y: 900};
-      const rays = onePointFan({width: 1404, height: 1872}, vp, 12);
+      const rays = fanTowardHorizon(page, vp, 12);
       const lines = fanWithHorizon(page, vp, rays);
       expect(lines.horizons).toEqual([{a: {x: 0, y: 900}, b: {x: 1404, y: 900}}]);
-      // The rays at 0 and 180 degrees lie on the horizon, so one line replaces both.
-      expect(lines.horizons.length + lines.others.length).toBe(rays.length - 1);
+      // The fan has no ray along the horizon (TASK-0059), so every ray stays and the horizon is added.
+      expect(lines.others).toEqual(rays);
     });
     it('paints horizons in the horizon colour and everything else in the chosen shade', () => {
       const lines = guideLines([{x: -2000, y: 900}, {x: 3400, y: 900}], page, 6);
@@ -705,9 +708,9 @@ describe('guideLines with a tilted one-point horizon', () => {
     for (const s of ups.filter(u => Math.hypot(u.b.x - u.a.x, u.b.y - u.a.y) > 200)) {
       expect(Math.abs(between(s, h) - 90)).toBeLessThan(0.5);
     }
-    // No fan ray lies along the horizon: both rays at 12 and 192 degrees were dropped as repeats of it.
+    // No fan ray lies along the horizon: the fan crowds toward it but stays 1.2 degrees clear (TASK-0059).
     expect(rays.some(s => between(s, h) < 0.5)).toBe(false);
-    expect(rays).toHaveLength(10);
+    expect(rays).toHaveLength(16);
     noDuplicates([...lines.horizons, ...lines.others]);
     expect(lines.others.every(s => inside(page, s))).toBe(true);
   });
@@ -718,7 +721,7 @@ describe('guideLines with a tilted one-point horizon', () => {
   it('with "Vertical lines" off, the tilt still sets the horizon and the fan, with no upright lines', () => {
     const lines = guideLines([p], page, 12, {tilt: 12 * deg, verticals: false});
     expect(Math.abs(dirDeg(lines.horizons[0]) - 12)).toBeLessThan(0.5);
-    expect(lines.others).toHaveLength(10);
+    expect(lines.others).toHaveLength(16);
   });
   it('inside a panel, the tilted guides stay in the panel', () => {
     const lines = guideLines([{x: 500, y: 700}], panel, 9, {tilt: 20 * deg});
@@ -747,31 +750,19 @@ describe('guideLines with a tilted one-point horizon', () => {
   });
 });
 
-// TASK-0054: "Floor grid: On" adds the floor grid and leaves out the fan rays on the grid's side of the horizon.
+// TASK-0059: "Floor grid: On" only adds lines across the floor; every line from a vanishing point stays as it is.
 describe('guideLines with the floor grid', () => {
   const full = {left: 0, top: 0, right: 1920, bottom: 2560};
-  const key = (s: Segment) => `${s.a.x},${s.a.y},${s.b.x},${s.b.y}`;
-  const keys = (list: Segment[]) => new Set(list.map(key));
-  // Which side of the line through p and q the segment's middle lies on: positive is below a left-to-right line on the page.
-  const side = (p: Point, q: Point, s: Segment) => {
-    const len = Math.hypot(q.x - p.x, q.y - p.y);
-    const mx = (s.a.x + s.b.x) / 2;
-    const my = (s.a.y + s.b.y) / 2;
-    return ((q.x - p.x) * (my - p.y) - (q.y - p.y) * (mx - p.x)) / len;
-  };
+  const comic = {left: 0, top: 0, right: 1440, bottom: 820};
   const one = [{x: 960, y: 900}];
   const two = [{x: -800, y: 900}, {x: 2700, y: 1000}];
   const three = [...two, {x: 960, y: -6000}];
-  type Families = NonNullable<ReturnType<typeof floorGridFamilies>>;
-  // How far a direction on the grid's side leans along the horizon: 0 straight away from it, large along it.
-  const lean = (g: Families, d: Point) => (d.x * g.horizon.u.x + d.y * g.horizon.u.y) / (d.x * g.horizon.n.x + d.y * g.horizon.n.y);
-  const farEnd = (p: Point, s: Segment) => (Math.hypot(s.a.x - p.x, s.a.y - p.y) >= Math.hypot(s.b.x - p.x, s.b.y - p.y) ? s.a : s.b);
-  // True when the ray from p falls where tile lines to p are drawn: between the family's two outermost lines.
-  const amongTiles = (g: Families, family: Families['family1'], p: Point, s: Segment) => {
-    const far = farEnd(p, s);
-    const ray = lean(g, {x: far.x - p.x, y: far.y - p.y});
-    const leans = family.map(l => lean(g, l.dir));
-    return ray >= Math.min(...leans) && ray <= Math.max(...leans);
+  const deg = Math.PI / 180;
+  const direction = (s: Segment) => Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x);
+  /** The angle between a segment and a direction, 0 to 90 degrees. */
+  const offBy = (s: Segment, angle: number) => {
+    const d = Math.abs(((direction(s) - angle) / deg) % 180);
+    return Math.min(d, 180 - d);
   };
 
   it('with floorGrid false, the output equals the output without the option, for one, two and three points', () => {
@@ -781,127 +772,65 @@ describe('guideLines with the floor grid', () => {
     }
   });
 
-  it('two level points: the grid is added, the fan rays among the tiles go, the rays above, the horizon and the upright lines stay', () => {
-    const off = guideLines(two, full, 24);
-    const on = guideLines(two, full, 24, {floorGrid: true});
-    const got = keys(on.others);
-    const grid = floorGrid(two, full, 24);
-    expect(grid.length).toBeGreaterThan(20);
-    grid.forEach(s => expect(got.has(key(s))).toBe(true));
-    const [v1, v2] = two;
-    const fans = two.flatMap(p => fanOverRect(full, p, 24));
-    const below = fans.filter(s => side(v1, v2, s) > 1);
-    const above = fans.filter(s => side(v1, v2, s) < -1);
-    expect(below.length).toBeGreaterThan(5);
-    expect(above.length).toBeGreaterThan(5);
-    const g = floorGridFamilies(two, full, 24)!;
-    let gone = 0;
-    let keptBelow = 0;
-    for (const [p, family] of [[v1, g.family1], [v2, g.family2]] as const) {
-      for (const s of fanOverRect(full, p, 24).filter(r => side(v1, v2, r) > 1)) {
-        if (amongTiles(g, family, p, s)) {
-          expect(got.has(key(s))).toBe(false);
-          gone++;
-        } else if (got.has(key(s))) {
-          keptBelow++;
-        }
-      }
-    }
-    expect(gone).toBeGreaterThan(5);
-    above.forEach(s => expect(got.has(key(s))).toBe(true));
+  const cases: Array<{name: string; pts: Point[]; rect: Rect; tilt?: number; level: Point[]; opts?: {vertical?: Point; tilt?: number}}> = [
+    {name: 'one point', pts: one, rect: full, level: one},
+    {name: 'one point in a wide panel', pts: [{x: 900, y: 300}], rect: comic, level: [{x: 900, y: 300}]},
+    {name: 'two points', pts: two, rect: full, level: two},
+    {name: 'two points outside a wide panel', pts: [{x: -300, y: 250}, {x: 1900, y: 250}], rect: comic, level: [{x: -300, y: 250}, {x: 1900, y: 250}]},
+    {name: 'two points and a vertical point', pts: three, rect: full, level: two, opts: {vertical: three[2]}},
+    {name: 'one point and a vertical point', pts: [{x: 960, y: 900}, {x: 960, y: -6000}], rect: full, level: one},
+    {name: 'one tilted point', pts: one, rect: full, tilt: 12 * deg, level: one, opts: {tilt: 12 * deg}},
+    {name: 'horizon below the panel', pts: [{x: -2000, y: 1000}, {x: 3000, y: 1000}], rect: {left: 100, top: 100, right: 1000, bottom: 700}, level: [{x: -2000, y: 1000}, {x: 3000, y: 1000}]},
+  ];
+
+  it.each(cases)('"Floor grid: On" keeps every line of "Off" and only adds the lines across ($name)', ({pts, rect, tilt, level, opts}) => {
+    const off = guideLines(pts, rect, 24, tilt !== undefined ? {tilt} : {});
+    const on = guideLines(pts, rect, 24, {floorGrid: true, ...(tilt !== undefined ? {tilt} : {})});
+    const across = floorGrid(level, rect, 24, opts);
+    expect(across.length).toBeGreaterThanOrEqual(3);
     expect(on.horizons).toEqual(off.horizons);
-    const fanKeys = keys(fans);
-    const uprights = off.others.filter(s => !fanKeys.has(key(s)));
-    expect(uprights).toHaveLength(24);
-    uprights.forEach(s => expect(got.has(key(s))).toBe(true));
-    // Nothing else: the upright lines, the rays above, the rays in the strip under the horizon, and the grid.
-    expect(on.others).toHaveLength(uprights.length + above.length + keptBelow + grid.length);
+    // The fans, the upright lines and their order are the same; the lines across come after them.
+    expect(on.others).toEqual([...off.others, ...across]);
   });
 
-  it('three points: the vertical point fixes the centre of view, and its own fan stays whole', () => {
-    const on = guideLines(three, full, 24, {floorGrid: true});
-    const got = keys(on.others);
-    floorGrid(two, full, 24, {vertical: three[2]}).forEach(s => expect(got.has(key(s))).toBe(true));
-    fanOverRect(full, three[2], 24).forEach(s => expect(got.has(key(s))).toBe(true));
-    const g = floorGridFamilies(two, full, 24, {vertical: three[2]})!;
-    const among = fanOverRect(full, two[0], 24).filter(s => side(two[0], two[1], s) > 1 && amongTiles(g, g.family1, two[0], s));
-    expect(among.length).toBeGreaterThan(3);
-    among.forEach(s => expect(got.has(key(s))).toBe(false));
+  it.each(cases)('the added lines run parallel to the horizon ($name)', ({pts, rect, tilt}) => {
+    const off = guideLines(pts, rect, 24, tilt !== undefined ? {tilt} : {});
+    const on = guideLines(pts, rect, 24, {floorGrid: true, ...(tilt !== undefined ? {tilt} : {})});
+    const horizon = on.horizons[0] ?? null;
+    const angle = horizon ? direction(horizon) : 0;
+    for (const s of on.others.slice(off.others.length)) {
+      // Rounding to whole pixels turns a short line by a little; the shortest here are hundreds of pixels long.
+      expect(offBy(s, angle)).toBeLessThan(0.5);
+    }
   });
 
-  it('fan rays between the horizon and the outermost tile line stay, so the strip the tiles leave is not empty (TASK-0058)', () => {
-    const comic = {left: 140, top: 80, right: 1580, bottom: 900};
-    const pts = [{x: -300, y: 250}, {x: 1900, y: 250}];
-    const got = keys(guideLines(pts, comic, 24, {floorGrid: true}).others);
-    const g = floorGridFamilies(pts, comic, 24)!;
-    for (const [p, family] of [[pts[0], g.family1], [pts[1], g.family2]] as const) {
-      const below = fanOverRect(comic, p, 24).filter(s => side(pts[0], pts[1], s) > 1);
-      const kept = below.filter(s => got.has(key(s)));
-      expect(kept.length).toBeGreaterThanOrEqual(1);
-      expect(kept.length).toBeLessThan(below.length);
-      // The outermost tile line toward the horizon: the one that leans most along it.
-      const outer = family.reduce((best, l) => (Math.abs(lean(g, l.dir)) > Math.abs(lean(g, best.dir)) ? l : best));
-      for (const s of kept) {
-        const far = farEnd(p, s);
-        // Nearer the horizon than the outermost tile line, and not on top of it.
-        expect(Math.abs(lean(g, {x: far.x - p.x, y: far.y - p.y}))).toBeGreaterThan(Math.abs(lean(g, outer.dir)));
-        const apart = Math.abs((far.x - outer.p.x) * outer.dir.y - (far.y - outer.p.y) * outer.dir.x);
-        expect(apart).toBeGreaterThan(MIN_GRID_GAP_PX);
+  it('one point in a 1440 x 820 panel at 24 lines: 9 lines across, two points outside it: 8', () => {
+    expect(floorGrid([{x: 900, y: 300}], comic, 24)).toHaveLength(9);
+    expect(floorGrid([{x: -300, y: 250}, {x: 1900, y: 250}], comic, 24)).toHaveLength(8);
+  });
+
+  it('the fans of level points crowd toward the horizon; a vertical point keeps its even fan', () => {
+    const has = (list: Segment[], s: Segment) => list.some(t => t.a.x === s.a.x && t.a.y === s.a.y && t.b.x === s.b.x && t.b.y === s.b.y);
+    const all = (pts: Point[], opts = {}) => guideSet(pts, full, 24, opts);
+    // One level point: crowding toward a level horizon, or toward the tilted one.
+    fanTowardHorizon(full, one[0], 24).forEach(s => expect(has(all(one), s)).toBe(true));
+    const tilted = all(one, {tilt: 12 * deg});
+    fanTowardHorizon(full, one[0], 24, 12 * deg).forEach(s => expect(has(tilted, s)).toBe(true));
+    // Two level points, with or without a vertical point: toward the line through both.
+    const angle = Math.atan2(two[1].y - two[0].y, two[1].x - two[0].x);
+    for (const pts of [two, three]) {
+      const set = all(pts);
+      for (const p of two) {
+        const fan = fanTowardHorizon(full, p, 24, angle);
+        expect(fan.length).toBeGreaterThan(10);
+        fan.forEach(s => expect(has(set, s)).toBe(true));
       }
-      below.filter(s => amongTiles(g, family, p, s)).forEach(s => expect(got.has(key(s))).toBe(false));
     }
-  });
-
-  it('one level point and one vertical point: a one-point grid, and the vertical fan stays', () => {
-    const pts = [{x: 960, y: 900}, {x: 960, y: -6000}];
-    const on = guideLines(pts, full, 24, {floorGrid: true});
-    const got = keys(on.others);
-    floorGrid([pts[0]], full, 24).forEach(s => expect(got.has(key(s))).toBe(true));
-    fanOverRect(full, pts[1], 24).forEach(s => expect(got.has(key(s))).toBe(true));
-  });
-
-  it('one tilted point: the grid follows the tilted horizon, and the rays on its floor side go', () => {
-    const deg = Math.PI / 180;
-    const tilt = 12 * deg;
-    const on = guideLines(one, full, 24, {floorGrid: true, tilt});
-    const got = keys(on.others);
-    const families = floorGridFamilies(one, full, 24, {tilt});
-    expect(families).not.toBeNull();
-    // The measuring line, and every line across the view, runs along the tilted horizon.
-    expect(families!.horizon.u.x).toBeCloseTo(Math.cos(tilt), 9);
-    expect(families!.horizon.u.y).toBeCloseTo(Math.sin(tilt), 9);
-    expect(families!.family2.length).toBeGreaterThan(3);
-    for (const line of families!.family2) {
-      const s = line.piece;
-      expect(got.has(key(s))).toBe(true);
-      expect(Math.abs(Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x) - tilt)).toBeLessThan(0.5 * deg);
-    }
-    floorGrid(one, full, 24, {tilt}).forEach(s => expect(got.has(key(s))).toBe(true));
-    const q = {x: one[0].x + 100 * Math.cos(tilt), y: one[0].y + 100 * Math.sin(tilt)};
-    const fan = fanOverRect(full, one[0], 24, tilt);
-    // The fan ray straight down from the point (at right angles to the horizon) is also the grid's middle line.
-    const gridKeys = keys(floorGrid(one, full, 24, {tilt}));
-    const below = fan.filter(s => side(one[0], q, s) > 1);
-    expect(below.length).toBeGreaterThan(5);
-    below.filter(s => !gridKeys.has(key(s))).forEach(s => expect(got.has(key(s))).toBe(false));
-    fan.filter(s => side(one[0], q, s) < -1).forEach(s => expect(got.has(key(s))).toBe(true));
-    expect(on.horizons).toEqual(guideLines(one, full, 24, {tilt}).horizons);
-  });
-
-  it('the horizon below the panel: the grid goes on the ceiling side, and the ceiling-side rays are the ones left out', () => {
-    const low = {left: 100, top: 100, right: 1000, bottom: 700};
-    const pts = [{x: -2000, y: 1000}, {x: 3000, y: 1000}];
-    const families = floorGridFamilies(pts, low, 24);
-    expect(families!.ceiling).toBe(true);
-    const on = guideLines(pts, low, 24, {floorGrid: true});
-    const got = keys(on.others);
-    const grid = floorGrid(pts, low, 24);
-    expect(grid.length).toBeGreaterThan(10);
-    grid.forEach(s => expect(got.has(key(s))).toBe(true));
-    // The whole panel is above the horizon, so every ray of both points is on the ceiling side.
-    pts.flatMap(p => fanOverRect(low, p, 24)).forEach(s => expect(got.has(key(s))).toBe(false));
-    // The upright lines stay.
-    expect(on.others).toHaveLength(grid.length + 24);
+    fanOverRect(full, three[2], 24).forEach(s => expect(has(all(three), s)).toBe(true));
+    // Three or more level points: toward a level line.
+    const threeLevel = [{x: -800, y: 900}, {x: 960, y: 1000}, {x: 2700, y: 900}];
+    const set3 = all(threeLevel);
+    threeLevel.forEach(p => fanTowardHorizon(full, p, 24).forEach(s => expect(has(set3, s)).toBe(true)));
   });
 
   it('for points the row does not show for, the grid changes nothing', () => {

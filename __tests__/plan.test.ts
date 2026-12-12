@@ -647,7 +647,7 @@ describe('the "Floor grid" row', () => {
   });
   it('has a description in plain words', () => {
     expect(ROW_DESCRIPTIONS.grid).toBe(
-      'Draws floor tiles below the horizon that shrink with distance, so you can place figures and objects in scale. The tiles replace the guide lines below the horizon, except close to the horizon, where tiles would be too small to draw. A higher number of lines gives smaller tiles.',
+      'Adds lines across the floor below the horizon. They get closer together toward the horizon, the way equal steps on a floor do, so figures standing on one line are the same size. A higher number of lines puts them closer together.',
     );
     expect(rowDescription('grid')).toBe(ROW_DESCRIPTIONS.grid);
   });

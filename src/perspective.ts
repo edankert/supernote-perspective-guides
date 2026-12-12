@@ -153,3 +153,93 @@ export function fanOverRect(rect: Rect, vp: Point, count: number, startAngle: nu
   }
   return segments;
 }
+
+
+/** A level point's fan has `count` times this many lines in total: 36 at the default 24 (TASK-0059). */
+export const FAN_LINES_FACTOR = 1.5;
+
+/** How strongly a level point's fan crowds toward the horizon: 1 would be even angles, higher packs more lines near it. */
+export const FAN_HORIZON_POWER = 2.2;
+
+/** A fan line closer than this many degrees to the horizon is left out; the horizon itself is drawn anyway. */
+export const FAN_HORIZON_CLEAR_DEG = 1.2;
+
+/** A fan line whose piece inside the rectangle is shorter than this many pixels is left out. */
+const FAN_MIN_PIECE_PX = 20;
+
+function strictlyInside(rect: Rect, p: Point): boolean {
+  return p.x > rect.left && p.x < rect.right && p.y > rect.top && p.y < rect.bottom;
+}
+
+/**
+ * The fan of a level vanishing point (one on the horizon), with its lines closer together near the horizon (TASK-0059).
+ * `horizonAngle` is the horizon's direction in radians (page coordinates, y down; 0 for a level horizon).
+ *
+ * The horizon through the point and the line at right angles to it split the directions into four quarters. In each
+ * quarter a direction is named by its angle from the horizon, 0 to 90 degrees. A point inside the rectangle uses the
+ * whole 0 to 90 degrees in every quarter. A point outside uses, per quarter, only the angles that reach the rectangle
+ * (`angleRangeToRect`, cut at the quarter boundaries); a quarter with none gets no lines.
+ *
+ * The fan has `Math.round(count * FAN_LINES_FACTOR)` lines, shared between the quarters in proportion to their range of
+ * angles, at least 1 each. In a quarter with `n` lines and angles `lo` to `hi`, line `i` (1 to `n`) is at
+ * `lo + (hi - lo) * ((i - 0.5) / n) ** FAN_HORIZON_POWER`, so the gaps grow away from the horizon. A line within
+ * FAN_HORIZON_CLEAR_DEG of the horizon, or whose piece inside the rectangle is under 20 px, is left out. Each line is
+ * cut to the rectangle and rounded to whole pixels, as in `fanOverRect`.
+ */
+export function fanTowardHorizon(rect: Rect, vp: Point, count: number, horizonAngle: number = 0): Segment[] {
+  if (!(count > 0) || rect.right <= rect.left || rect.bottom <= rect.top) {
+    return [];
+  }
+  const h = Number.isFinite(horizonAngle) ? horizonAngle : 0;
+  const quarter = Math.PI / 2;
+  // Quarter k covers directions h + k * 90 to h + (k + 1) * 90 degrees. Its angle from the horizon is measured from
+  // the horizon edge of the quarter: the start for quarters 0 and 2, the end for quarters 1 and 3.
+  const ranges: Array<{k: number; lo: number; hi: number}> = [];
+  if (strictlyInside(rect, vp)) {
+    for (let k = 0; k < 4; k++) {
+      ranges.push({k, lo: 0, hi: quarter});
+    }
+  } else {
+    const {start, span} = angleRangeToRect(rect, vp);
+    const twoPi = 2 * Math.PI;
+    const a = (((start - h) % twoPi) + twoPi) % twoPi; // the range is a to a + span, relative to the horizon
+    for (let k = 0; k < 4; k++) {
+      const q0 = k * quarter;
+      const q1 = q0 + quarter;
+      for (const shift of [0, -twoPi]) {
+        const t0 = Math.max(q0, a + shift);
+        const t1 = Math.min(q1, a + span + shift);
+        if (t1 - t0 > 1e-12) {
+          // Angles from the horizon: from the quarter's start for k = 0 and 2, from its end for k = 1 and 3.
+          const lo = k % 2 === 0 ? t0 - q0 : q1 - t1;
+          const hi = k % 2 === 0 ? t1 - q0 : q1 - t0;
+          ranges.push({k, lo, hi});
+        }
+      }
+    }
+  }
+  const totalSpan = ranges.reduce((sum, r) => sum + (r.hi - r.lo), 0);
+  if (!(totalSpan > 0)) {
+    return [];
+  }
+  const total = Math.round(count * FAN_LINES_FACTOR);
+  const clear = (FAN_HORIZON_CLEAR_DEG * Math.PI) / 180;
+  const reach = 2 * (rect.right - rect.left + rect.bottom - rect.top) + Math.abs(vp.x) + Math.abs(vp.y);
+  const segments: Segment[] = [];
+  for (const {k, lo, hi} of ranges) {
+    const n = Math.max(1, Math.round((total * (hi - lo)) / totalSpan));
+    for (let i = 1; i <= n; i++) {
+      const psi = lo + (hi - lo) * ((i - 0.5) / n) ** FAN_HORIZON_POWER;
+      if (psi < clear) {
+        continue;
+      }
+      const angle = k % 2 === 0 ? h + k * quarter + psi : h + (k + 1) * quarter - psi;
+      const end = {x: vp.x + reach * Math.cos(angle), y: vp.y + reach * Math.sin(angle)};
+      const clipped = clipToPage(vp, end, rect);
+      if (clipped && length(clipped) >= FAN_MIN_PIECE_PX) {
+        segments.push(roundSegment(clipped));
+      }
+    }
+  }
+  return segments;
+}

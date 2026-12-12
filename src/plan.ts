@@ -399,7 +399,7 @@ export const BLACK_COLOUR_NOTE =
 
 /** The text under each row's name, checked against the code (TASK-0032). */
 export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
-  count: 'How many guide lines fan out from each vanishing point. More lines make a denser grid. The upright lines use the same number.',
+  count: 'Sets how many guide lines fan out from each vanishing point. A point on the horizon gets about one and a half times this number, closer together near the horizon. More lines make a denser grid. The upright lines use this number.',
   colour: 'The colour of the guide lines. Light grey is easiest to draw over.',
   horizon:
     'The horizon is the level line through your vanishing points. It is drawn one shade darker than the guides (black when the guides are dark grey or black). Thick also draws it wider, so it stands out.',
@@ -411,7 +411,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
     '2-point: the curves meet at your two vanishing points, as the two sides of a box do. 4-point: the two points are read as the far left and right of the view, and two more are added above and below the middle, so arcs run through all four.',
   verticals:
     'Adds straight upright lines, evenly spaced, for walls and posts. When the horizon tilts, they lean with it. With three vanishing points the third point has its own lines, so none are added.',
-  grid: 'Draws floor tiles below the horizon that shrink with distance, so you can place figures and objects in scale. The tiles replace the guide lines below the horizon, except close to the horizon, where tiles would be too small to draw. A higher number of lines gives smaller tiles.',
+  grid: 'Adds lines across the floor below the horizon. They get closer together toward the horizon, the way equal steps on a floor do, so figures standing on one line are the same size. A higher number of lines puts them closer together.',
   stopAt:
     "Guides stop at the edges of the panel around your marks: the template's boxes plus the straight lines on this layer. White paint on this layer removes an edge. None: guides cover the whole page.",
   layer:

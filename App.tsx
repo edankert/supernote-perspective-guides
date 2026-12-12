@@ -9,7 +9,7 @@ import {PluginManager} from 'sn-plugin-lib';
 import {BUTTON_GUIDES} from './src/buttons';
 import {curvedGuides, fanWithHorizon, guideLines, paintCurves, paintGuides, type CurvedLines, type GuideLines, type TwoPointsChoice} from './src/guides';
 import {readMarks, type MarksResult} from './src/marks';
-import {onePointFan, pageRect, type Rect} from './src/perspective';
+import {fanTowardHorizon, pageRect, type Rect} from './src/perspective';
 import {
   CURVED_NEEDS_MESSAGE,
   HORIZON_CHOICES,
@@ -302,7 +302,7 @@ function App(): React.JSX.Element {
       const lines = fanWithHorizon(
         {left: 0, top: 0, right: page.size.width, bottom: page.size.height},
         vp,
-        onePointFan(page.size, vp, count),
+        fanTowardHorizon(pageRect(page.size), vp, count),
       );
       const painted = paintGuides(lines, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon));
       const drawn = await drawSegments(
