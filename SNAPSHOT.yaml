@@ -50,7 +50,7 @@ counters:
     last_date: 0
   DES: 0
   FEAT: 7
-  ISS: 2
+  ISS: 3
   PHASE: 0
   REQ: 0
   RISK: 8
@@ -403,6 +403,13 @@ items:
       severity: low
       component: "guides"
       features: ["FEAT-0003"]
+    ISS-0003:
+      file: "docs/issues/ISS-0003-A-Draw-Stops-While-The-Tablet-Sleeps.md"
+      title: "A draw stops while the Supernote sleeps, and the progress bar stands still until a touch"
+      status: triage
+      severity: medium
+      component: "src/supernote.ts, App.tsx, src/plan.ts"
+      features: ["FEAT-0006"]
   requirements: {}
   phases: {}
   risks:
@@ -510,7 +517,7 @@ metrics:
     tests_passing: 0
     tests_failing: 0
     issues_open: 1
-    issues_triage: 0
+    issues_triage: 1
     risks_open: 8
     releases_total: 2
     decisions_total: 0

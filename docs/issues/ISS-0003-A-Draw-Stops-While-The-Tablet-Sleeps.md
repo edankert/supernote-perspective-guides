@@ -1,0 +1,83 @@
+---
+type: "[[issue]]"
+id: ISS-0003
+title: "A draw stops while the Supernote sleeps, and the progress bar stands still until a touch"
+status: triage
+phase:
+owner: unassigned
+created: 2026-12-14
+updated: 2026-12-14
+source: ["Edwin, 2026-12-14, in another plugin's project (Tone Fill), after its sleep fix: \"In that case we also need the sleep fix for the perspective guides, the figure guides and the leyer merge plugins. (can you create an issue in the respective projects and suggest the fix)\""]
+reported_by: "user:edwin"
+question: ""
+severity: medium
+component: "src/supernote.ts (drawSegments, readTemplateInkMap, readPageStrokes, say), App.tsx (progress bar, finishDraw), src/plan.ts (drawShare, closesAfterDraw)"
+parent: ""
+related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[TASK-0046-Show-Progress-While-Drawing]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[RISK-0002-Line-Insert-Speed]]"]
+tests: []
+---
+
+# A draw stops while the Supernote sleeps, and the progress bar stands still until a touch
+
+## Problem
+When Edwin taps "Draw guides" or "Draw fan" and then leaves the Supernote alone, the tablet goes to sleep about five seconds later and the draw stops until he touches the screen or brings the pen near. The progress bar stands still while the tablet sleeps, and then jumps. A draw takes about 19 s, and about 45 s when the template is read first, so most draws run long enough to be caught.
+
+This was found in another plugin of Edwin's, Tone Fill, not in this one. Nothing in this note was run on the tablet with Perspective Guides. The fix below is suggested from Tone Fill's code and is unverified here.
+
+> [!quote] As reported — 2026-12-14 (user:edwin, said in the Tone Fill project)
+> In that case we also need the sleep fix for the perspective guides, the figure guides and the leyer merge plugins. (can you create an issue in the respective projects and suggest the fix)
+
+## Repro
+Not yet tried with this plugin. Expected to reproduce like this:
+1. Lasso marks on a busy page whose template has not been read since the plugin started, and tap "Draw guides" with "Panel edges" set to read the template.
+2. Put the pen down away from the screen and do not touch the tablet.
+3. Watch the progress bar, and read the device log over USB (`adb logcat`, tag ReactNativeJS, prefix PGTIME).
+
+## Expected
+The screen says that the draw waits while the tablet sleeps and that keeping the pen near the screen keeps it going. The progress bar counts only the time the tablet was awake. The device log says how long the tablet slept during each step.
+
+## Actual
+In Tone Fill, with the same plugin library (`sn-plugin-lib` 0.2.5) on the same tablet, the screen showed nothing about sleep, the bar stood still, and the steps took several times longer than awake. In this plugin the bar is filled by wall-clock time (`Date.now() - step.since` in `drawBar`, `App.tsx`), so after a sleep it jumps by the whole time asleep.
+
+## Evidence
+
+### What Tone Fill found
+The evidence lives in the Tone Fill repo, at `/Users/Edwin/Dev/repos/supernote-tone-fill`:
+- `/Users/Edwin/Dev/repos/supernote-tone-fill/docs/features/tone-fill-first-version/plan/tasks/TASK-0033-A-Fill-And-The-Sleep-Of-The-Tablet.md`, "What the device log showed": the tablet goes to sleep about five seconds after the last pen event, with the plugin's screen still showing. The kernel log shows "Disabling non-boot CPUs" at that moment. Nothing runs while it sleeps: not the plugin's JavaScript, not its timers, and not the note app's work on a call the plugin waits for. A touch or the pen coming near wakes it.
+- The same note: a fill of 1,823 lines took 12 min 53 s, of which the tablet slept about 10 min. `reloadFile` alone took 212.8 s, 193 s of it silent. A USB cable plugged in did not stop the sleep.
+- The same note, Outcome, "Keeping the tablet awake": no way was found for a plugin to keep the tablet awake. The plugin API docs name none. `setFullAuto` is an empty method in the host app. The host's own wake lock (`setSystemDormancyState`) has no caller a plugin can reach. That note's Outcome also holds a report text for Supernote. This plugin uses the same `sn-plugin-lib` 0.2.5 and the same host app, so the finding applies here as it stands.
+- Commit `34c26d5` in that repo is the fix. The sleep rule is pure code in `/Users/Edwin/Dev/repos/supernote-tone-fill/src/plan.ts` (`SLEEP_TICK_MS`, `SLEEP_GAP_MS`, `asleepBetween`, `startSleepClock`, `tickSleepClock`, `awakeSince`, `sleepLine`, `sleptSentence`, `SLEEP_NOTICE`), with tests in `/Users/Edwin/Dev/repos/supernote-tone-fill/__tests__/plan.test.ts` ("the tablet's sleep during a fill"). The clock that runs during the device calls is `startFillClock` in `/Users/Edwin/Dev/repos/supernote-tone-fill/src/supernote.ts`.
+
+### Where the sleep would hold up this plugin
+Each step below takes longer than the five seconds the tablet stays awake. The times are from this repo's notes, measured on the device before anyone knew about the sleep.
+- **Reading the template** (`readTemplateInkMap` and `decodeTemplate` in `src/supernote.ts`): `generateNoteTemplatePng`, then about 26 s of the plugin's own decoding, the first time a template is read ([[TASK-0046-Show-Progress-While-Drawing]]). The decoding runs in parts with `setTimeout(0)` between them, and a sleeping tablet runs none of them.
+- **Reading the page's strokes** (`readPageStrokes`): one `getElements` call, about 6.5 s on a busy page ([[TASK-0044-One-Page-Read-Per-Draw]]).
+- **Removing old guides and drawing** (`drawSegments`): `deleteElements` at about 0.065 s a guide, then `insertElements` at about 0.175 s a guide. A full page at 96 lines has 335 to 375 guides ([[RISK-0002-Line-Insert-Speed]]), so about a minute awake.
+- **Reloading the note** (`reloadFile` at the end of `drawSegments`): not timed in this plugin and not shown as a step of its own. In Tone Fill this call slept longest.
+- **The progress bar** (`App.tsx`): a `setInterval` ticks every second while `busy`, and `drawBar` passes the seconds since the step started to `drawShare` (`src/plan.ts`). A sleep stops the ticks, and the first tick after waking counts the sleep as progress.
+- **The screen closing after a clean draw** (`finishDraw` in `App.tsx`, `closesAfterDraw` in `src/plan.ts`): a line after the draw saying how long the tablet slept would never be seen, because the screen closes.
+- **Older timings.** The step lengths in [[TASK-0046-Show-Progress-While-Drawing]] and [[RISK-0002-Line-Insert-Speed]] came from device logs. Some may include time asleep, for example "a draw took 35 s" in `timed`'s comment (TASK-0041). That is not known.
+
+Sibling search: no sibling found (searched: sleep, wake, asleep in `docs/issues/` and `docs/risks/`).
+
+## Suggested fix
+Adapted from Tone Fill's commit `34c26d5`. Unverified in this plugin; nothing of it was built or run on the tablet for Perspective Guides.
+
+1. **The sleep rule, in `src/plan.ts`.** Copy the pure functions and constants named under Evidence, with their tests, into `src/plan.ts` and `__tests__/plan.test.ts`. The rule: a clock ticks every second (`SLEEP_TICK_MS`, 1,000 ms). When two ticks are more than `SLEEP_GAP_MS` (3,000 ms) apart, the tablet slept between them, for the gap minus one tick.
+2. **One clock for the whole draw, in `src/supernote.ts`.** Start it when a draw starts and stop it when the draw ends, also when the draw throws. A draw from marks starts before the template is read, not inside `drawSegments`, so both screens' draw handlers in `App.tsx` (`draw` for the fan, and the draw from marks) start and stop it around the whole draw. `say` ticks the clock at each change of step, so a sleep is put down to the step it happened in. The steps are the existing `DrawStage` values (`template`, `strokes`, `panel`, `save`, `remove`, `draw`) and a new `reload` around `reloadFile`.
+3. **The progress bar counts awake time.** The listener set by `setProgressListener` gets the seconds the tablet was awake since the step started (`awakeSince`), and `drawBar` passes those to `drawShare` instead of `Date.now() - step.since`. The clock's tick can then redraw the screen, and the `setInterval` in `App.tsx` goes. The template step's bar follows the real share decoded and needs no change.
+4. **A line on the screen during a draw.** While `busy`, one line under the progress row in `footer` (`App.tsx`): "The tablet goes to sleep when it is not touched, and the draw waits while it sleeps. Keep the pen near the screen to keep it going." It is always shown during a draw, because no way to keep the tablet awake exists.
+5. **A line after a draw the tablet slept through.** `afterDrawMessage` adds `sleptSentence`, for example "The tablet slept for 1 min 10 s of the 1 min 32 s." `closesAfterDraw` keeps the screen open when the tablet slept, as Tone Fill's `closesAfterFill` does; otherwise the line is never seen.
+6. **The device log.** One line per sleep, with this plugin's prefix: "PGTIME sleep: 298.9 s asleep during draw". One last line per draw with the total: "PGTIME draw: total 92000 ms, asleep 70000 ms". The existing `timed` lines stay; a step that slept shows its time asleep in the sleep line beside it.
+7. **No wake lock.** Do not look for a way to keep the tablet awake again. Tone Fill's Outcome lists what was searched, and this plugin uses the same library and host.
+
+Assumption recorded instead of asked: step 5 changes today's rule that a clean draw closes the screen by itself, but only for a draw the tablet slept through. Tone Fill made the same choice, and Edwin asked for "the sleep fix" as it is there. Edwin can dispute it at triage.
+
+Verification sketch: unit tests for the copied functions, for `drawShare` fed awake time, and for `closesAfterDraw` with a sleep. On the device, a new step in [[TST-0007-Drawn-Panels-On-Device]] or [[TST-0003-Guides-From-Marks-On-Device]]: tap "Draw guides" on a page with many guides, leave the tablet alone, and check that the log shows "PGTIME sleep" lines and that the screen's lines match the log.
+
+Risk scan: no trigger applies. The fix adds no dependency, permission, env var or path, and holds no wake lock, so it cannot drain the battery. Impact analysis: this repo has no `REQ-*` notes, so no requirement conflicts; the one rule it changes is the screen closing after a clean draw (step 5 and the assumption above).
+
+## Next Actions
+- [ ] Triage: Edwin accepts the issue and the assumption in step 5, or changes it.
+- [ ] Plan a `TASK-*` for the fix under the feature Edwin chooses ([[FEAT-0006-Panels-Drawn-On-The-Page]] is done; a new feature or [[FEAT-0004-Guides-Screen-Redesign]] are the likely homes).
+- [ ] Build it, run it on the tablet, and record in this note whether the sleep happened during a draw and how long it lasted.
