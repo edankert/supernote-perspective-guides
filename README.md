@@ -72,6 +72,10 @@ The Layers panel of the Supernote shows the plugin's layer. Hide it to see your 
 
 The toolbar has a "Perspective" button in notes and in documents. It opens a smaller screen that draws one fan of lines for one-point perspective, from a vanishing point in the middle of the page, a little above the centre. It has the same "Number of lines", "Line colour" and "Horizon" rows, and a "Draw fan" button. In a note it also has the "Old guides" row, at the top: Replace clears the plugin's "Guides" layer before the fan is drawn, and Keep adds the fan to what is already on that layer. Use it when you want a quick one-point fan and have no marks to draw.
 
+## A long draw and the tablet's sleep
+
+The Supernote goes to sleep 20 seconds after the last touch, even with the plugin's screen showing, and nothing runs while it sleeps. A draw can take longer than that, so the plugin asks the tablet to stay awake from the start of a draw until it ends. If a draw still seems to stand still, switch off "No Load Shutdown" in the tablet's Settings, under Battery. The tablet then stays awake between touches, at the cost of battery.
+
 ## Install
 
 Install Perspective Guides from InkHub, the Supernote plugin directory, once it is listed there. Until then, download `PerspectiveGuides.snplg` from the [latest release](https://github.com/edankert/supernote-perspective-guides/releases/latest) and install it like any other Supernote plugin.

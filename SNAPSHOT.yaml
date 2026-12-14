@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 8
   REL: 2
-  TASK: 69
+  TASK: 70
   TST: 8
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -100,7 +100,7 @@ items:
       title: "Redesigned guides screen: a form, more colours and a choice of layer"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038", "TASK-0048", "TASK-0049", "TASK-0064", "TASK-0065", "TASK-0069"]
+      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038", "TASK-0048", "TASK-0049", "TASK-0064", "TASK-0065", "TASK-0069", "TASK-0070"]
       tests: ["TST-0005"]
       risks: ["RISK-0003", "RISK-0005"]
     FEAT-0005:
@@ -130,6 +130,10 @@ items:
       tests: ["TST-0008", "TST-0001"]
       risks: ["RISK-0002"]
   tasks:
+    TASK-0070:
+      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0070-A-Draw-Keeps-The-Tablet-Awake.md
+      status: doing
+      parent: FEAT-0004
     TASK-0069:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout.md
       status: done
@@ -406,7 +410,7 @@ items:
     ISS-0003:
       file: "docs/issues/ISS-0003-A-Draw-Stops-While-The-Tablet-Sleeps.md"
       title: "A draw stops while the Supernote sleeps, and the progress bar stands still until a touch"
-      status: triage
+      status: open
       severity: medium
       component: "src/supernote.ts, App.tsx, src/plan.ts"
       features: ["FEAT-0006"]
@@ -511,13 +515,13 @@ metrics:
     features_done: 2
     phases_total: 1
     phases_done: 0
-    tasks_total: 69
+    tasks_total: 70
     tasks_done: 44
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
-    issues_open: 1
-    issues_triage: 1
+    issues_open: 2
+    issues_triage: 0
     risks_open: 8
     releases_total: 2
     decisions_total: 0

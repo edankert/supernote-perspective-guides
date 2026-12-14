@@ -893,3 +893,52 @@ describe('the "More below" line under a list (TASK-0065)', () => {
     expect(showsMoreBelow(1600, 1100, -30)).toBe(true);
   });
 });
+
+describe('keeping the tablet awake during a draw (TASK-0070)', () => {
+  it('asks for twice the expected time of the draw plus 30 s, between one and ten minutes', () => {
+    expect(plan.HOLD_MIN_MS).toBe(60_000);
+    expect(plan.HOLD_MAX_MS).toBe(600_000);
+    // 0 s: 30 s, raised to the minute.
+    expect(plan.holdMs(0)).toBe(60_000);
+    expect(plan.holdMs(-5)).toBe(60_000);
+    // 100 s: 2 × 100 s + 30 s.
+    expect(plan.holdMs(100)).toBe(230_000);
+    expect(plan.holdMs(12.3456)).toBe(60_000);
+    expect(plan.holdMs(40.0004)).toBe(110_001);
+    expect(plan.holdMs(1000)).toBe(600_000);
+  });
+  it('asks for 5 min when the draw cannot be estimated', () => {
+    expect(plan.HOLD_UNKNOWN_MS).toBe(300_000);
+    expect(plan.holdMs(null)).toBe(300_000);
+    expect(plan.holdMs(NaN)).toBe(300_000);
+  });
+  it('estimates a fan from saving, clearing the layer and inserting each line', () => {
+    // 0.5 s save + 2 s clear + 145 × 0.175 s insert.
+    expect(plan.fanDrawSeconds(145)).toBeCloseTo(0.5 + 2 + 145 * 0.175, 9);
+    // Inserting takes at least a second.
+    expect(plan.fanDrawSeconds(0)).toBeCloseTo(3.5, 9);
+    expect(plan.fanDrawSeconds(-3)).toBeCloseTo(3.5, 9);
+    // A full fan of 96 lines and its horizon stays near a minute and a half.
+    expect(plan.holdMs(plan.fanDrawSeconds(145))).toBe(Math.round(2 * (2.5 + 145 * 0.175) * 1000 + 30_000));
+    expect(Number.isInteger(plan.holdMs(plan.fanDrawSeconds(37)))).toBe(true);
+  });
+  it('plays a pattern that waits the whole hold and then vibrates 1 ms', () => {
+    expect(plan.holdPattern(300_000)).toEqual([300_000, 1]);
+  });
+  it('asks again when less than 30 s of the pattern is left, checking every 5 s', () => {
+    expect(plan.HOLD_REARM_MS).toBe(30_000);
+    expect(plan.HOLD_CHECK_MS).toBe(5_000);
+    expect(plan.asksAgain(100_000, 60_000)).toBe(false);
+    expect(plan.asksAgain(100_000, 70_000)).toBe(false);
+    expect(plan.asksAgain(100_000, 70_001)).toBe(true);
+    // A pattern that ended during a sleep is asked for again at once.
+    expect(plan.asksAgain(100_000, 400_000)).toBe(true);
+  });
+  it('writes what happened to the hold to the device log', () => {
+    expect(plan.awakeAskedLine(300_000)).toBe('PGTIME awake: asked for 300 s');
+    expect(plan.awakeAskedLine(110_001)).toBe('PGTIME awake: asked for 110 s');
+    expect(plan.awakeFailedLine("'Vibration' could not be found.")).toBe("PGTIME awake: asking failed: 'Vibration' could not be found.");
+    expect(plan.AWAKE_RELEASED_LINE).toBe('PGTIME awake: released');
+    expect(plan.awakeReleaseFailedLine('no vibrator')).toBe('PGTIME awake: release failed: no vibrator');
+  });
+});

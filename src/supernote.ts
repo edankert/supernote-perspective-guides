@@ -2,10 +2,11 @@
  * Thin wrappers around sn-plugin-lib. Everything that talks to the device lives here.
  */
 import {Inflate} from 'pako';
+import {Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
-import {GUIDES_LAYER_NAME, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, WHITE_PEN, type DrawStage, chooseGuidesLayer, guideElementsToRemove, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
+import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, chooseGuidesLayer, holdPattern, guideElementsToRemove, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 
 /** Pen colours the SDK accepts. */
@@ -123,6 +124,76 @@ export function setProgressListener(listener: ProgressListener | null): void {
  */
 function say(stage: DrawStage, label: string, fraction?: number, expectedSeconds?: number): void {
   progressListener?.(stage, label, fraction, expectedSeconds);
+}
+
+// ---- Keeping the tablet awake during a draw ---------------------------------------------------------------------------
+
+/** The message of a thrown value. */
+function messageOf(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+/**
+ * Asks the tablet's vibration service to play a pattern that waits `ms` and then vibrates 1 ms; the service holds the
+ * tablet awake while the pattern plays (TASK-0070). Gives true when the call did not throw. Never throws: the host may
+ * not offer the vibration module, and a failure here must not fail the draw.
+ */
+function askToStayAwake(ms: number): boolean {
+  try {
+    Vibration.vibrate(holdPattern(ms));
+  } catch (e) {
+    console.log(awakeFailedLine(messageOf(e)));
+    return false;
+  }
+  console.log(awakeAskedLine(ms));
+  return true;
+}
+
+/** Stops the pattern, so the tablet may sleep again. Never throws. */
+function letTabletSleep(): void {
+  try {
+    Vibration.cancel();
+  } catch (e) {
+    console.log(awakeReleaseFailedLine(messageOf(e)));
+    return;
+  }
+  console.log(AWAKE_RELEASED_LINE);
+}
+
+/**
+ * Runs a draw with the tablet held awake, so it does not stand still while the tablet sleeps (ISS-0003). Call it before
+ * the draw's first device call. It asks the vibration service for a pattern of `holdForMs`, checks every HOLD_CHECK_MS
+ * and asks again when less than HOLD_REARM_MS of the pattern is left (asksAgain), and stops the pattern when `run`
+ * ends, also when it throws. A failed request is logged and the draw goes on without a hold.
+ */
+export async function whileAwake<T>(holdForMs: number, run: () => Promise<T>): Promise<T> {
+  /** When the pattern playing now ends; null when no request is in force. */
+  let heldUntil: number | null = null;
+  /** True once the vibration service took a request during this draw, so the pattern is stopped at the end. */
+  let everHeld = false;
+  const ask = (now: number): void => {
+    if (askToStayAwake(holdForMs)) {
+      heldUntil = now + holdForMs;
+      everHeld = true;
+    } else {
+      heldUntil = null;
+    }
+  };
+  ask(Date.now());
+  const timer = setInterval(() => {
+    const now = Date.now();
+    if (heldUntil !== null && asksAgain(heldUntil, now)) {
+      ask(now);
+    }
+  }, HOLD_CHECK_MS);
+  try {
+    return await run();
+  } finally {
+    clearInterval(timer);
+    if (everHeld) {
+      letTabletSleep();
+    }
+  }
 }
 
 /** Lets the screen redraw during long plugin work. */
@@ -337,7 +408,7 @@ export async function drawSegments(
     const count = panels && extra.listed ? guideElementsToRemove(extra.listed, layerId, panels, undefined, extra.region).length : null;
     note = keptSentence(count, panels !== null);
   } else if (action === 'clear-layer') {
-    say('remove', 'Removing the old guides', undefined, 2);
+    say('remove', 'Removing the old guides', undefined, CLEAR_LAYER_SECONDS);
     const cleared = (await PluginFileAPI.clearLayerElements(page.filePath, page.page, layerId)) as ApiResponse<boolean>;
     if (!cleared?.success) {
       throw new Error('clearLayerElements failed: ' + describeError(cleared));
@@ -378,7 +449,7 @@ export async function drawSegments(
     }
   }
   const elements = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths));
-  say('draw', elements.length === 1 ? 'Drawing 1 guide' : 'Drawing ' + elements.length + ' guides', undefined, Math.max(1, elements.length * 0.175));
+  say('draw', elements.length === 1 ? 'Drawing 1 guide' : 'Drawing ' + elements.length + ' guides', undefined, Math.max(1, elements.length * INSERT_SECONDS_PER_GUIDE));
   const res = (await timed('draw: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
   const ok = !!res?.success && res.result !== false;
   // The file changed under the open note; reload so the app's page matches it. A failed reload is reported, not fatal.

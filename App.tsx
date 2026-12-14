@@ -63,6 +63,8 @@ import {
   fanRows,
   type OldGuidesChoice,
   showsMoreBelow,
+  fanDrawSeconds,
+  holdMs,
 } from './src/plan';
 import {
   PEN_COLOR,
@@ -75,6 +77,7 @@ import {
   closeScreen,
   setProgressListener,
   readLassoShapes,
+  whileAwake,
   type DrawReport,
   type PageInfo,
 } from './src/supernote';
@@ -358,13 +361,16 @@ function App(): React.JSX.Element {
         fanTowardHorizon(pageRect(page.size), vp, count),
       );
       const painted = paintGuides(lines, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon));
-      const drawn = await drawSegments(
-        painted.map(p => p.segment),
-        page,
-        null,
-        {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
-        painted.map(p => p.penColor),
-        {widths: painted.map(p => p.penWidth), oldGuides},
+      // The tablet is held awake from before the first device call (TASK-0070); the fan's length is known, so is its time.
+      const drawn = await whileAwake(holdMs(fanDrawSeconds(painted.length)), () =>
+        drawSegments(
+          painted.map(p => p.segment),
+          page,
+          null,
+          {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
+          painted.map(p => p.penColor),
+          {widths: painted.map(p => p.penWidth), oldGuides},
+        ),
       );
       setMessage(afterDrawMessage(drawn, true));
     } catch (e) {
@@ -469,49 +475,53 @@ function App(): React.JSX.Element {
     setBusy(true);
     setMessage('Drawing…');
     try {
-      if (curved) {
-        await drawCurved(page, points, panels, input.circle, input.fromBox, tilt);
-        return;
-      }
-      let lines: GuideLines = {horizons: [], others: []};
-      let removeIn: Rect[] = panels.length > 0 ? panels : [pageRect(page.size)];
-      let found: Awaited<ReturnType<typeof prepareTemplateRegion>> | null = null;
-      if (panels.length > 0) {
-        // Frames drawn by hand win over template boxes.
-        for (const rect of targetRects(panels, page.size)) {
-          const one = guideLines(points, rect, count, {verticals, tilt, floorGrid: grid});
-          lines.horizons.push(...one.horizons);
-          lines.others.push(...one.others);
-        }
-      } else {
-        found = await prepareTemplateRegion(page, markCentre(lasso), lasso, stopAt, () => setMessage(READING_TEMPLATE_MESSAGE));
-        if (found.target) {
-          const whole = guideLines(points, found.target.bounds, count, {verticals, tilt, floorGrid: grid});
-          const region = found.target.region;
-          lines = await timed('panel: cut guides', async () => ({
-            horizons: cutGuides(whole.horizons, points, region, null),
-            others: cutGuides(whole.others, points, region, null),
-          }));
-          removeIn = [found.target.bounds];
-        } else {
-          lines = guideLines(points, targetRects([], page.size)[0], count, {verticals, tilt, floorGrid: grid});
-        }
-        if (lines.horizons.length + lines.others.length === 0) {
-          setMessage('No guide line fits inside the box. ' + found.notes.join(' '));
+      // The tablet is held awake from before the first device call, the template read (TASK-0070). The number of guides
+      // is known only after it, so the draw's time cannot be estimated here.
+      await whileAwake(holdMs(null), async () => {
+        if (curved) {
+          await drawCurved(page, points, panels, input.circle, input.fromBox, tilt);
           return;
         }
-        setMessage('Drawing…');
-      }
-      const painted = paintGuides(lines, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon));
-      const drawn = await drawSegments(
-        painted.map(p => p.segment),
-        page,
-        removeIn,
-        {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
-        painted.map(p => p.penColor),
-        {widths: painted.map(p => p.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
-      );
-      await finishDraw(drawn);
+        let lines: GuideLines = {horizons: [], others: []};
+        let removeIn: Rect[] = panels.length > 0 ? panels : [pageRect(page.size)];
+        let found: Awaited<ReturnType<typeof prepareTemplateRegion>> | null = null;
+        if (panels.length > 0) {
+          // Frames drawn by hand win over template boxes.
+          for (const rect of targetRects(panels, page.size)) {
+            const one = guideLines(points, rect, count, {verticals, tilt, floorGrid: grid});
+            lines.horizons.push(...one.horizons);
+            lines.others.push(...one.others);
+          }
+        } else {
+          found = await prepareTemplateRegion(page, markCentre(lasso), lasso, stopAt, () => setMessage(READING_TEMPLATE_MESSAGE));
+          if (found.target) {
+            const whole = guideLines(points, found.target.bounds, count, {verticals, tilt, floorGrid: grid});
+            const region = found.target.region;
+            lines = await timed('panel: cut guides', async () => ({
+              horizons: cutGuides(whole.horizons, points, region, null),
+              others: cutGuides(whole.others, points, region, null),
+            }));
+            removeIn = [found.target.bounds];
+          } else {
+            lines = guideLines(points, targetRects([], page.size)[0], count, {verticals, tilt, floorGrid: grid});
+          }
+          if (lines.horizons.length + lines.others.length === 0) {
+            setMessage('No guide line fits inside the box. ' + found.notes.join(' '));
+            return;
+          }
+          setMessage('Drawing…');
+        }
+        const painted = paintGuides(lines, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon));
+        const drawn = await drawSegments(
+          painted.map(p => p.segment),
+          page,
+          removeIn,
+          {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
+          painted.map(p => p.penColor),
+          {widths: painted.map(p => p.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
+        );
+        await finishDraw(drawn);
+      });
     } catch (e) {
       setMessage((e as Error).message);
     } finally {

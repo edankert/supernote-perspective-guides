@@ -733,3 +733,81 @@ export function progressBar(share: number): string {
   const filled = Math.max(0, Math.min(PROGRESS_BLOCKS, Math.floor(share * PROGRESS_BLOCKS)));
   return '■'.repeat(filled) + '□'.repeat(PROGRESS_BLOCKS - filled);
 }
+
+// ---- Keeping the tablet awake during a draw ---------------------------------------------------------------------------
+
+/*
+ * The Supernote goes to sleep 20 s after the last touch, with the plugin's screen still showing, and nothing runs while
+ * it sleeps (ISS-0003). The tablet's vibration service holds a wake lock (a request to keep the processor running) while
+ * it plays a pattern, and the Supernote has no vibration motor, so a pattern that waits a long time and then "vibrates"
+ * for 1 ms keeps the tablet awake with nothing felt or heard (TASK-0070). The pattern ends by itself, so a hold is never
+ * left behind for long if the plugin's code dies. Each new request replaces the pattern playing, so a draw asks for one
+ * long pattern and asks again only when it runs short.
+ */
+
+/** The shortest hold the plugin asks for. */
+export const HOLD_MIN_MS = 60_000;
+/** The longest hold the plugin asks for at once: the most the tablet stays awake after the plugin's code dies. */
+export const HOLD_MAX_MS = 600_000;
+/** The hold for a draw whose length the plugin cannot estimate when it asks. */
+export const HOLD_UNKNOWN_MS = 300_000;
+/** The draw asks again with a fresh pattern when less than this is left of the one playing. */
+export const HOLD_REARM_MS = 30_000;
+/** How often the draw checks whether the pattern runs short. */
+export const HOLD_CHECK_MS = 5_000;
+
+/** How long inserting one guide usually takes on the device, in seconds (RISK-0002). */
+export const INSERT_SECONDS_PER_GUIDE = 0.175;
+/** How long clearing the guides layer usually takes on the device, in seconds. */
+export const CLEAR_LAYER_SECONDS = 2;
+
+/**
+ * How long a draw of the "Draw fan" button usually takes, in seconds: saving the note, clearing the old guides and
+ * inserting `guides` lines. Reloading the note is not timed in this plugin, so it is not counted; holdMs doubles the
+ * estimate and adds 30 s.
+ */
+export function fanDrawSeconds(guides: number): number {
+  const save = DRAW_STAGES.find(s => s.stage === 'save')?.seconds ?? 0;
+  return save + CLEAR_LAYER_SECONDS + Math.max(1, Math.max(0, guides) * INSERT_SECONDS_PER_GUIDE);
+}
+
+/**
+ * How long to ask the tablet to stay awake for a draw expected to take `expectedSeconds`: twice that plus 30 s, at least
+ * HOLD_MIN_MS and at most HOLD_MAX_MS, in whole milliseconds. Null, when the plugin cannot estimate the draw, gives
+ * HOLD_UNKNOWN_MS.
+ */
+export function holdMs(expectedSeconds: number | null): number {
+  if (expectedSeconds === null || !Number.isFinite(expectedSeconds)) {
+    return HOLD_UNKNOWN_MS;
+  }
+  const ms = Math.round(2 * Math.max(0, expectedSeconds) * 1000 + 30_000);
+  return Math.min(HOLD_MAX_MS, Math.max(HOLD_MIN_MS, ms));
+}
+
+/** The pattern for the vibration service: wait `ms`, then vibrate 1 ms. A single duration would hold nothing. */
+export function holdPattern(ms: number): number[] {
+  return [ms, 1];
+}
+
+/** Whether the draw asks again: less than HOLD_REARM_MS is left of the pattern that ends at `heldUntilMs`. */
+export function asksAgain(heldUntilMs: number, nowMs: number): boolean {
+  return heldUntilMs - nowMs < HOLD_REARM_MS;
+}
+
+/** The device log line when the vibration service took the request, for example "PGTIME awake: asked for 300 s". */
+export function awakeAskedLine(ms: number): string {
+  return `PGTIME awake: asked for ${Math.round(ms / 1000)} s`;
+}
+
+/** The device log line when asking threw. */
+export function awakeFailedLine(message: string): string {
+  return `PGTIME awake: asking failed: ${message}`;
+}
+
+/** The device log line when the draw gave the hold back. */
+export const AWAKE_RELEASED_LINE = 'PGTIME awake: released';
+
+/** The device log line when giving the hold back threw. */
+export function awakeReleaseFailedLine(message: string): string {
+  return `PGTIME awake: release failed: ${message}`;
+}

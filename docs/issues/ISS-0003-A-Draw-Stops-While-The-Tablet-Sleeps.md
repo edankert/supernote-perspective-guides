@@ -2,7 +2,7 @@
 type: "[[issue]]"
 id: ISS-0003
 title: "A draw stops while the Supernote sleeps, and the progress bar stands still until a touch"
-status: triage
+status: open
 phase:
 owner: unassigned
 created: 2026-12-14
@@ -13,7 +13,7 @@ question: ""
 severity: medium
 component: "src/supernote.ts (drawSegments, readTemplateInkMap, readPageStrokes, say), App.tsx (progress bar, finishDraw), src/plan.ts (drawShare, closesAfterDraw)"
 parent: ""
-related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[TASK-0046-Show-Progress-While-Drawing]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[RISK-0002-Line-Insert-Speed]]"]
+related: ["[[TASK-0070-A-Draw-Keeps-The-Tablet-Awake]]", "[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[TASK-0046-Show-Progress-While-Drawing]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[RISK-0002-Line-Insert-Speed]]"]
 tests: []
 ---
 
@@ -80,7 +80,7 @@ Adapted from Tone Fill's commit `34c26d5`. Unverified in this plugin; nothing of
 4. **A line on the screen during a draw.** While `busy`, one line under the progress row in `footer` (`App.tsx`): "The tablet goes to sleep when it is not touched, and the draw waits while it sleeps. Keep the pen near the screen to keep it going." It is always shown during a draw, because no way to keep the tablet awake exists.
 5. **A line after a draw the tablet slept through.** `afterDrawMessage` adds `sleptSentence`, for example "The tablet slept for 1 min 10 s of the 1 min 32 s." `closesAfterDraw` keeps the screen open when the tablet slept, as Tone Fill's `closesAfterFill` does; otherwise the line is never seen.
 6. **The device log.** One line per sleep, with this plugin's prefix: "PGTIME sleep: 298.9 s asleep during draw". One last line per draw with the total: "PGTIME draw: total 92000 ms, asleep 70000 ms". The existing `timed` lines stay; a step that slept shows its time asleep in the sleep line beside it.
-7. **No wake lock.** Do not look for a way to keep the tablet awake again. Tone Fill's Outcome lists what was searched, and this plugin uses the same library and host.
+7. **The keep-awake call.** Built as [[TASK-0070-A-Draw-Keeps-The-Tablet-Awake]]: a draw asks the tablet's vibration service for one silent pattern and stops it when the draw ends. Tone Fill showed on the tablet on 2026-12-14 that this holds the tablet awake.
 
 Assumption recorded instead of asked: step 5 changes today's rule that a clean draw closes the screen by itself, but only for a draw the tablet slept through. Tone Fill made the same choice, and Edwin asked for "the sleep fix" as it is there. Edwin can dispute it at triage.
 
@@ -90,5 +90,5 @@ Risk scan: no trigger applies. The fix adds no dependency, permission, env var o
 
 ## Next Actions
 - [ ] Triage: Edwin accepts the issue and the assumption in step 5, or changes it.
-- [ ] Plan a `TASK-*` for the fix under the feature Edwin chooses ([[FEAT-0006-Panels-Drawn-On-The-Page]] is done; a new feature or [[FEAT-0004-Guides-Screen-Redesign]] are the likely homes).
+- [x] Plan a `TASK-*` for the keep-awake call: [[TASK-0070-A-Draw-Keeps-The-Tablet-Awake]], under [[FEAT-0004-Guides-Screen-Redesign]], built 2026-12-14 after Tone Fill's build 0.1.15 held the tablet awake on the tablet. Both draw buttons ask the tablet's vibration service to hold the tablet awake until the draw ends. The sleep clock and the notice are not planned.
 - [ ] Build it, run it on the tablet, and record in this note whether the sleep happened during a draw and how long it lasted.
