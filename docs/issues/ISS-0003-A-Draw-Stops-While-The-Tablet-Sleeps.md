@@ -60,6 +60,17 @@ Each step below takes longer than the five seconds the tablet stays awake. The t
 
 Sibling search: no sibling found (searched: sleep, wake, asleep in `docs/issues/` and `docs/risks/`).
 
+## Update of 2026-12-14, evening: the tablet has a switch for this sleep, and a plugin may be able to hold it awake
+
+Edwin did not accept a notice as the fix ("I don't like that fix ... can you review this fully again and make sure there is no way around this"). A second look at the tablet over USB found more than the first. The full record is in the Tone Fill repo, `supernote-tone-fill/docs/features/tone-fill-first-version/plan/tasks/TASK-0035-A-Fill-Keeps-The-Tablet-Awake.md`.
+
+- **The sleep comes 20 seconds after the last touch, not about five.** The system value `persist.sys.idle-delay` is 20000 on Edwin's tablet. Only a touch resets the timer; a screen update does not, so a progress bar that keeps moving does not keep the tablet awake.
+- **The tablet's Settings has a switch for it: "No Load Shutdown", on the Battery page.** Its own text: "If there is no activity for 20 seconds, the system will be in the "No load shutdown" state." Switched off, the Settings app sets the value to 0, and the power service starts no sleep timer at 0. With it off the tablet stays awake between touches and uses more battery. This is read from the code of the Settings app and the power service; a long operation with the switch off has not been run yet.
+- **On the USB cable the tablet did not sleep** in over an hour of the device log. Seen on the Mac's cable only.
+- **A plugin may be able to hold the tablet awake by itself.** The tablet's vibration service holds a wake lock (a request to keep the processor running) while a pattern plays, the plugin host may call it, and React Native's `Vibration` reaches it. A pattern that waits for the length of the operation and then vibrates 1 ms, cancelled at the end, would hold the tablet awake; the Supernote has no vibration motor, so nothing is felt. Tone Fill builds this as TASK-0035. It is unproven until a fill has run with it, cable out.
+
+What this changes in the suggested fix below: the notice names the switch ('switch off "No Load Shutdown" in the tablet's Settings, under Battery'), and the keep-awake call is added once Tone Fill has shown on the tablet that it works.
+
 ## Suggested fix
 Adapted from Tone Fill's commit `34c26d5`. Unverified in this plugin; nothing of it was built or run on the tablet for Perspective Guides.
 
