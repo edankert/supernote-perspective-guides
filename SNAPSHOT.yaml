@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-12-11T11:30Z"
+updated: "2026-12-15T20:45Z"
 
 template:
   replace_me: false
@@ -49,7 +49,7 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 7
+  FEAT: 8
   ISS: 5
   PHASE: 0
   REQ: 0
@@ -129,6 +129,12 @@ items:
       tasks: ["TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0061", "TASK-0062", "TASK-0063", "TASK-0066", "TASK-0071", "TASK-0072"]
       tests: ["TST-0008", "TST-0001"]
       risks: ["RISK-0002"]
+    FEAT-0008:
+      file: "docs/features/guides-in-recognition-notes/FEAT-0008-Guides-In-Real-Time-Recognition-Notes.md"
+      title: "Guides in real-time recognition notes, drawn as in a PDF (later)"
+      status: backlog
+      phase: PHASE-999
+      owner: "user:edwin"
   tasks:
     TASK-0071:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0071-No-Tilt-Sentence-When-The-Tilt-Is-Not-Drawn.md
@@ -525,7 +531,7 @@ items:
 
 metrics:
   counts:
-    features_total: 7
+    features_total: 8
     features_done: 3
     phases_total: 1
     phases_done: 0
