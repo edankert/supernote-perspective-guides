@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0007"
-  task: "TASK-0056"
+  task: ""
   issue: ""
   release: "REL-0003"
 
@@ -124,7 +124,7 @@ items:
     FEAT-0007:
       file: "docs/features/floor-grid-and-tilted-uprights/FEAT-0007-Floor-Grid-And-Tilted-Uprights.md"
       title: "Floor grid in perspective, and upright lines at right angles to a tilted horizon"
-      status: doing
+      status: review
       owner: "user:edwin"
       tasks: ["TASK-0052", "TASK-0053", "TASK-0054", "TASK-0055", "TASK-0056", "TASK-0057", "TASK-0058", "TASK-0059", "TASK-0060", "TASK-0061", "TASK-0062", "TASK-0063", "TASK-0066"]
       tests: ["TST-0008", "TST-0001"]
@@ -132,7 +132,7 @@ items:
   tasks:
     TASK-0070:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0070-A-Draw-Keeps-The-Tablet-Awake.md
-      status: doing
+      status: done
       parent: FEAT-0004
     TASK-0069:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout.md
@@ -184,17 +184,17 @@ items:
       parent: FEAT-0007
     TASK-0056:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device.md
-      status: backlog
+      status: done
       parent: FEAT-0007
       depends: [TASK-0052, TASK-0054, TASK-0055]
     TASK-0055:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross.md
-      status: doing
+      status: done
       parent: FEAT-0007
       depends: [TASK-0052]
     TASK-0054:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0054-Floor-Grid-Row-And-Draw.md
-      status: doing
+      status: done
       parent: FEAT-0007
       depends: [TASK-0053, TASK-0055]
     TASK-0053:
@@ -203,7 +203,7 @@ items:
       parent: FEAT-0007
     TASK-0052:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon.md
-      status: doing
+      status: done
       parent: FEAT-0007
     TASK-0051:
       file: docs/features/first-public-release/plan/tasks/TASK-0051-Docs-Check-Skips-Pictures.md
@@ -477,7 +477,7 @@ items:
     TST-0008:
       file: "docs/tests/acceptance/TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device.md"
       title: "Floor grid and tilted upright lines on a Supernote"
-      status: draft
+      status: active
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
@@ -523,7 +523,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 70
-    tasks_done: 44
+    tasks_done: 49
     tests_total: 1
     tests_passing: 0
     tests_failing: 0

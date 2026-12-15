@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0054
 title: "Floor grid row on the guides screen, and the grid drawn with the guides"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-15
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\"", "Edwin, 2026-12-12, cockpit card 0ea4b8537e36 (verbatim in TASK-0052, Decision record)"]
 parent: "[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"
 effort: "M"
@@ -69,6 +69,7 @@ The guides screen gets a "Floor grid" row. With it on, the floor grid from [[TAS
 - Tests: `npm test` 437 passed, 0 failed (10 suites). `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` pass with no warnings.
 
 ## Notes
+- 2026-12-15: Edwin ran the floor grid on the tablet ([[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]): "Both the stay awake and tghe floor-grid have been run on the tablet". He raised no point about it. The task is `done`.
 - Each grid line is one element at about 63 ms ([[RISK-0002-Line-Insert-Speed]]). The device run records the draw time at 24 and 96 lines.
 - The "Number of lines" row's own description says the upright lines use the same number. Adding "and sets the floor grid's tile size" to it is allowed in this task if the grid row's description alone reads unclear.
 

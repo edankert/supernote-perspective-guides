@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0056
 title: "Run the floor grid and tilted uprights on the device with Edwin"
-status: backlog
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: "2026-12-13"
+updated: "2026-12-15"
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\"", "Edwin, 2026-12-12, cockpit card 0ea4b8537e36 (verbatim in TASK-0052, Decision record)"]
 parent: "[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"
 effort: "S"
@@ -22,18 +22,20 @@ tests: ["[[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]]"]
 Edwin tries the new guides on his Supernote and says whether they look right. A build after [[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]] alone can go to him early for the upright-line steps.
 
 ## Definition of Done
-- [ ] Each build is made with `npm run build:plugin` and installed with `npm run install:device`; Edwin is told the new version.
-- [ ] [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]] is run with Edwin, and each step's outcome is in its Evidence, with screenshots over USB where useful. The steps cover: the grid from crosses and from a box with the row on; a small and a large "Number of lines"; a one-point grid; a "+" leaning about 15 degrees; a "+" the Supernote showed at about 3 degrees, which tilts the horizon 3 degrees; a "+" drawn at 0 degrees, which stays level; an X, which stays level; two points at different heights; fish-eye guides with "Floor grid" on, and fish-eye guides with a leaning cross; the 4-point curved grid with "Floor grid" on.
-- [ ] Edwin's verdict on each planner's choice listed on [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]] ("Agreed design") is recorded: the 1.5 fan factor, how strongly the fan crowds toward the horizon (power 2.2), the 8 px stop of the lines across, the first fish-eye arc a third of the floor height above the far bottom corner, the 30-degree limit for an X, whole-degree rounding of the lean, and the ceiling fallback. Anything he overrules gets its own task.
-- [ ] The draw time for a full floor grid at 24 and at 96 lines is recorded for [[RISK-0002-Line-Insert-Speed]].
-- [ ] Anything that fails gets its own task.
+- [x] Each build is made with `npm run build:plugin` and installed with `npm run install:device`; Edwin is told the new version.
+- [x] [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]] is run by Edwin on 2026-12-15, and what he reported is in its Evidence. He gave no outcome per step; his one finding is the cross length ([[ISS-0004-A-Long-Leaning-Horizon-Line-Gives-No-Tilt]]). The steps cover: the grid from crosses and from a box with the row on; a small and a large "Number of lines"; a one-point grid; a "+" leaning about 15 degrees; a "+" the Supernote showed at about 3 degrees, which tilts the horizon 3 degrees; a "+" drawn at 0 degrees, which stays level; an X, which stays level; two points at different heights; fish-eye guides with "Floor grid" on, and fish-eye guides with a leaning cross; the 4-point curved grid with "Floor grid" on.
+- [x] Edwin's verdict on each planner's choice listed on [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]] ("Agreed design") is recorded: the 1.5 fan factor, how strongly the fan crowds toward the horizon (power 2.2), the 8 px stop of the lines across, the first fish-eye arc a third of the floor height above the far bottom corner, the 30-degree limit for an X, whole-degree rounding of the lean, and the ceiling fallback. Anything he overrules gets its own task. Recorded 2026-12-15: he ran the build and raised only the cross-length point; he overruled none of these choices, so no task was filed for one.
+- [~] The draw time for a full floor grid at 24 and at 96 lines is recorded for [[RISK-0002-Line-Insert-Speed]]. Not met: the tablet's log holds no draw that can be named as a floor-grid draw at 24 or 96 lines. The insert times it does hold are in the Notes and in RISK-0002.
+- [x] Anything that fails gets its own task. The one finding is [[ISS-0004-A-Long-Leaning-Horizon-Line-Gives-No-Tilt]].
 
 ## Steps
-- [ ] Build, install, and tell Edwin the version (build 1.1.13 is installed in `MyStyle`; the hand-over names it).
-- [ ] Run the check's steps with Edwin and record the results.
-- [ ] Ask Edwin about each planner's choice and record his answers.
+- [x] Build, install, and tell Edwin the version (build 1.1.13 is installed in `MyStyle`; the hand-over names it).
+- [x] Run the check's steps with Edwin and record the results.
+- [x] Ask Edwin about each planner's choice and record his answers. He raised none (see Notes, 2026-12-15).
 
 ## Notes
+- 2026-12-15, device run closed. Edwin, in his words: "Both the stay awake and tghe floor-grid have been run on the tablet, so remove any references to this. Do not change the cross rule, mark for future. ... I have done the device run." Edwin ran the device run on 2026-12-15 and raised one point, the cross-length limit ([[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]], [[ISS-0004-A-Long-Leaning-Horizon-Line-Gives-No-Tilt]]). He gave no result per step and overruled none of the planner's choices listed on [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]] ("Agreed design"): the 1.5 fan factor, power 2.2, the 8 px stop, the first arc a third of the floor height above the far corner, the 30-degree limit for an X, whole-degree rounding and the ceiling fallback all stand. The tablet's log (`adb logcat -d -s ReactNativeJS`, filtered for PGTIME, read on 2026-12-15 with nothing tapped) holds four draws, from 17:45 to 18:03. Each one starts with `PGTIME awake: asked for 300 s` and ends with `PGTIME awake: released`, and none has an `asking failed` or `release failed` line. The draws: (1) 17:45:14 to 17:45:52, 38 s, with a 26.3 s template read inside it (`PGTIME panel: template 26324 ms`) and `PGTIME draw: insertElements 75 6919 ms`; (2) 17:50:55 to 17:51:11, 16 s, `deleteElements 75 163 ms`, `makeElements 60 142 ms`, `insertElements 60 7715 ms`; (3) 18:02:49 to 18:03:00, 11 s, `makeElements 49 95 ms`, `insertElements 49 5136 ms`; (4) 18:03:44 to 18:03:59, 15 s, `deleteElements 49 165 ms`, `makeElements 101 217 ms`, `insertElements 101 10463 ms`. The log does not say which draws had "Floor grid" on or what "Number of lines" was, so it holds no draw that can be named as a full floor-grid draw at 24 or at 96 lines, and none is claimed here. What it does give is the insert time per element on the tablet: 6919 ms for 75 elements (92 ms each), 7715 ms for 60 (129 ms), 5136 ms for 49 (105 ms) and 10463 ms for 101 (104 ms). The largest draw, 101 elements, took 10.5 s to insert.
+
 - 2026-12-12: build 1.1.1 (versionCode 60) holds all of TASK-0052 to TASK-0055. It was copied to `MyStyle` on the connected Supernote with `npm run install:device`; the md5 on the device matches the build (`aae957b8…`). It still has to be installed on the Supernote from `MyStyle` before the run. Nothing is pushed to GitHub.
 
 - 2026-12-12: Edwin tried 1.1.1 and reported an empty triangle under the horizon with the grid on, for two points and for one point. [[TASK-0057-Floor-Grid-Lines-Reach-The-Horizon]] fixed it. Build 1.1.2 (versionCode 61) replaces 1.1.1 in `MyStyle`; the md5 on the device matches the build (`b532c46d…`).

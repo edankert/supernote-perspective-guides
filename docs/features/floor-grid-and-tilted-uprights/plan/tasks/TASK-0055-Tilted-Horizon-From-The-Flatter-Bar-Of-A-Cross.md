@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0055
 title: "Tilted horizon for one point, from the flatter bar of a cross"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
@@ -80,6 +80,7 @@ Built on 2026-12-12; not yet seen on the device. A lone "+" whose flatter bar le
 - [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], the tilted-cross steps.
 
 ## Notes
+- 2026-12-15: Edwin ran the device run ([[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]). His one finding is the cross length under "Found on the device" above, kept for a later version as [[ISS-0004-A-Long-Leaning-Horizon-Line-Gives-No-Tilt]]; the rule of this task is unchanged. The task is `done`.
 - `src/marks.ts` rule 6 reads a nearly flat line that two or more others cross as the horizon. This task does not change that rule; the tilt comes only from a cross.
 - The code of [[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]] (`uprightLines` in `src/guides.ts`) is in the working tree, built and unit-tested but not yet committed or seen on the device. This task builds on it.
 

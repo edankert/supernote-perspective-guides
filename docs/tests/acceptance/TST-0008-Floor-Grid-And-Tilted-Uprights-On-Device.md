@@ -2,16 +2,17 @@
 type: "[[test]]"
 id: TST-0008
 title: "Floor grid and tilted upright lines on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-15
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\""]
 scope: feature
 level: acceptance
 entrypoint: "Draw guides lasso button"
 command: ""
 last_verified: ""
+mark: done
 covers: ["[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"]
 issues: []
 tasks: ["[[TASK-0068-Curves-From-Two-Points-Or-A-Box-Closer-Near-The-Horizon]]", "[[TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon]]", "[[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]]", "[[TASK-0054-Floor-Grid-Row-And-Draw]]", "[[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]]", "[[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]"]
@@ -89,4 +90,7 @@ The plugin `PerspectiveGuides.snplg` with this feature (build 1.1.13 or later) i
 - The grid maths in detail: the unit tests under [[TST-0001-Geometry-Unit-Tests]].
 
 ## Evidence (fill after running)
-- Not run yet.
+- 2026-12-15, run by Edwin on the Supernote ([[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]). His words: "Both the stay awake and tghe floor-grid have been run on the tablet, so remove any references to this. Do not change the cross rule, mark for future. ... I have done the device run." He gave no result per step. His one finding is that a long leaning line with one line across it gives no tilt (the crosses of steps 4 to 7); it is kept for a later version as [[ISS-0004-A-Long-Leaning-Horizon-Line-Gives-No-Tilt]] and [[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]], and 1.2.0 keeps the rule.
+- Choices of the planner on [[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]: Edwin ran the build and raised only the cross-length point; no other choice was overruled.
+- Draw times from the tablet's log of 2026-12-15 (`PGTIME draw: insertElements`): 75 elements in 6919 ms, 60 in 7715 ms, 49 in 5136 ms and 101 in 10463 ms. The log does not say which draws had "Floor grid" on or what "Number of lines" was, so it holds no full floor-grid draw at 24 or 96 lines; those two times for steps 9 and 10 were not recorded. The times are in [[RISK-0002-Line-Insert-Speed]].
+- `mark: done` records that Edwin ran the check, as on [[TST-0002-Fan-Draws-On-Device]] and [[TST-0007-Drawn-Panels-On-Device]]. It is not a per-step pass: he gave no result per step, and the note rests at `active`.

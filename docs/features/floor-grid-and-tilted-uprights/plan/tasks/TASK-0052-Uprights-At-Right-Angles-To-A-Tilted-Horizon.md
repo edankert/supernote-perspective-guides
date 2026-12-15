@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0052
 title: "Upright lines at right angles to a tilted horizon, for two points at different heights"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: "2026-12-12"
+updated: "2026-12-15"
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\""]
 parent: "[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"
 effort: "S"
@@ -40,6 +40,7 @@ When two level vanishing points sit at different heights, the horizon tilts but 
 - [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], steps 1 to 3.
 
 ## Notes
+- 2026-12-15: Edwin ran the device run ([[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]] steps 1 to 3) and raised no point about the upright lines. The task is `done`.
 - Built 2026-12-12: `uprightLines` in `src/guides.ts`, used by `guideLines` for exactly two level points. No existing test changed; six new tests sit under "upright lines under a tilted horizon (TASK-0052)" in `__tests__/guides.test.ts`. `npm test` passes (285 tests), and `npx tsc --noEmit` and `npx eslint src App.tsx __tests__` report nothing.
 - With a steep tilt and a high line count, the outermost lines only clip a corner of the panel. A piece under `MIN_PIECE_PX` (20 px) is dropped, so such a draw can hold a few lines fewer than the count.
 - Texts changed: the "Vertical lines" row description in `src/plan.ts` and the same bullet in `README.md` now say the lines lean with a tilted horizon. The row keeps its name.

@@ -5,7 +5,7 @@ title: "Drawing many lines may be too slow, or undo may remove only one"
 status: open
 owner: user:edwin
 created: 2026-12-09
-updated: 2026-12-12
+updated: 2026-12-15
 source: ["https://docs.supernote.com/en/api-reference/supernote-plugin/plugin-comm-api/insert-geometry.md"]
 likelihood: medium
 impact: medium
@@ -51,6 +51,7 @@ The SDK has no batch insert for shapes, so each guide line is its own `insertGeo
   The straight grid now adds 17 lines at 24 lines (about 1.1 s) and 30 at 96 lines (about 1.9 s), both inside the 3 s target. The build 1.1.4 figures that follow are kept for the denser fan.
   At about 63 ms a line, the denser fan adds roughly 0.6 s per vanishing point at 24 lines with the grid off, compared with build 1.1.3. The grid itself adds 13 to 20 lines at 24 lines (about 0.8 to 1.3 s), inside the 3 s target, and 18 to 36 at 96 lines (about 1.1 to 2.3 s). `ACROSS_MIN_GAP_PX` (8 px) and the factor 1.5 are first guesses, and Edwin tunes them on the device; [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]] records the real draw time at 24 and 96 lines.
 - Since [[TASK-0064-Old-Guides-Row-Replace-Or-Keep]] (build 1.1.9) the "Old guides" row can be set to Keep. Drawing the same marks twice with Keep doubles the lines on the page, so the page gets heavier and later draws are slower; each draw still adds only its own lines. Not timed.
+- Measured on the tablet, 2026-12-15 (the log of Edwin's device run, [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]): `PGTIME draw: insertElements 75 6919 ms` (92 ms an element), `60 7715 ms` (129 ms), `49 5136 ms` (105 ms) and `101 10463 ms` (104 ms). An element took 92 to 129 ms, more than the 63 ms used above. The log holds no draw that can be named as a floor-grid draw at 24 or 96 lines (it does not record the row or the number of lines), so the floor grid's own added time is still not measured. The 101-element draw, the largest, inserted in 10.5 s, and the whole draw (asked to stay awake to released) took 15 s.
 - 3-point perspective at 48 lines per point is about 144 lines, roughly 50 seconds at the measured speed. If batch insert does not help, offer fewer lines per point.
 
 ## Triggers

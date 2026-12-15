@@ -2,11 +2,11 @@
 type: "[[feature]]"
 id: FEAT-0007
 title: "Floor grid in perspective, and upright lines at right angles to a tilted horizon"
-status: doing
+status: review
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-15
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\""]
 goal: "The guides screen can draw lines across the floor that get closer together toward the horizon, and upright lines that stay at right angles to the horizon when the horizon tilts."
 requirements: []
@@ -34,7 +34,7 @@ Edwin's "together" is read as one feature for both. His other suggestions are gr
 
 ## What happens today
 - **No depth in the spacing.** Each fan's lines are spread evenly by angle (`fanOverRect` in `src/perspective.ts`), and the upright lines are spread evenly across the panel's width (`verticalLines` in `src/guides.ts`). Nothing on the page shows how far away a spot on the floor is, so two figures drawn at the same size can be at different distances.
-- **Upright lines under a tilted horizon.** With two level vanishing points at different heights, the horizon through both tilts (`horizonLine` in `src/guides.ts`). Since [[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]] (built, not yet seen on the device) the upright lines lean with it (`uprightLines`).
+- **Upright lines under a tilted horizon.** With two level vanishing points at different heights, the horizon through both tilts (`horizonLine` in `src/guides.ts`). Since [[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]] (run on the device on 2026-12-15) the upright lines lean with it (`uprightLines`).
 - **One point cannot give a tilted horizon.** With one point, the horizon is always a level line through it (`levelLine`), so a tilted one-point shot cannot be set up.
 
 Already true, and used below: a cross (two short lines crossing, read by `takeXMarks` in `src/marks.ts`) gives one vanishing point. A box drawn in perspective gives two or three. Every guide is inserted as a straight-line element. The plugin cannot snap the pen; it can only read lassoed marks and add lines.
@@ -57,6 +57,9 @@ Out of scope:
 Edwin answered the three open questions on cockpit card 0ea4b8537e36. His answers are recorded word for word in [[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]] under "Decision record" and quoted under "Answered questions" below. This section has two kinds of content, and each item says which it is:
 - **Edwin's decision:** settled by his answer. Changing it needs Edwin.
 - **Planner's choice:** a reading built on his answer by the agent that planned this feature. Each is a first guess that Edwin can overrule after the device run. None of them blocks work.
+
+### Device run, 2026-12-15
+Edwin ran the device run on the tablet and raised one point. His words: "Both the stay awake and tghe floor-grid have been run on the tablet, so remove any references to this. Do not change the cross rule, mark for future. ... I have done the device run." The point is the cross length: a long leaning line with one line across it gives no tilt ([[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]], [[ISS-0004-A-Long-Leaning-Horizon-Line-Gives-No-Tilt]]). 1.2.0 keeps the 250 px rule and the point is kept for a later version. He overruled none of the planner's choices below: the 1.5 fan factor, power 2.2, the 8 px stop, the first arc a third of the floor height above the far corner, the 30-degree limit for an X, whole-degree rounding and the ceiling fallback all stand. He gave no result per step, and the tablet's log holds no full floor-grid draw at 24 or 96 lines, so the draw time of a floor grid is still not measured ([[RISK-0002-Line-Insert-Speed]]).
 
 ### Floor grid
 - **Edwin's decision: no drawn tile.** The grid is worked out from the vanishing points alone, with a default spacing.
@@ -122,7 +125,7 @@ These readings are not in Edwin's words. Each is the one the request most direct
 - At the default 24 lines, a floor grid adds no more than about 3 s to a draw on the device.
 
 ## Verification
-TASK-0052 to TASK-0063 and TASK-0066 are built and unit-tested (build 1.1.13, which also holds TASK-0067 and TASK-0068; `npm test`: 537 passed). Unit tests run under [[TST-0001-Geometry-Unit-Tests]] (`npm test`); the device check is [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]].
+TASK-0052 to TASK-0063 and TASK-0066 are built and unit-tested (build 1.1.13, which also holds TASK-0067 and TASK-0068; `npm test`: 537 passed). Unit tests run under [[TST-0001-Geometry-Unit-Tests]] (`npm test`); the device check is [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], which Edwin ran on 2026-12-15 (see "Device run, 2026-12-15" under "Agreed design"). TASK-0052, TASK-0054, TASK-0055 and TASK-0056 are `done`. The independent review is owed before the feature reaches `done`.
 
 ## Impact analysis
 Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-Lines-On-Off]] and [[TASK-0020-Always-A-Horizon-Line]]; [[FEAT-0003-Curved-Guides]] (`doing`); [[FEAT-0004-Guides-Screen-Redesign]] (`doing`); [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`). No `REQ-*` or `ADR-*` exists in this repo. Tensions found:
