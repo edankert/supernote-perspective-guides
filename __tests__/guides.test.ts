@@ -1066,13 +1066,20 @@ describe('fish-eye guides with the floor grid', () => {
   const point = {x: 1040, y: 380};
   const rad = (deg: number) => (deg * Math.PI) / 180;
   const farthest = (c: Point, r: Rect) => Math.max(...[r.left, r.right].flatMap(x => [r.top, r.bottom].map(y => Math.hypot(x - c.x, y - c.y))));
-  const keyOf = (k: Point[]) => k.map(p => p.x + ',' + p.y).join(' ');
+  /**
+   * Coordinates are compared rounded to 1e-6 px, not as exact text: the last digits of Math.sin, Math.cos and Math.pow differ
+   * between CPU types (CI's x64 Linux against an Apple-silicon Mac), so the saved fixtures only match to about 1e-13 px (TASK-0072).
+   * An arc that really moves changes a coordinate by far more than 1e-6 px. The `+ 0` turns -0 into 0.
+   */
+  const snap = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
+  const snapCurve = (k: Point[]): Point[] => k.map(p => ({x: snap(p.x), y: snap(p.y)}));
+  const keyOf = (k: Point[]) => k.map(p => snap(p.x) + ',' + snap(p.y)).join(' ');
   /**
    * The saved fixture holds the old evenly spread spokes; TASK-0066 changed only the spokes, so the comparisons below use
    * its arcs: every curve that does not start at the centre `c` (all spokes start there; no arc does).
    */
   const startsAt = (k: Point[], c: Point) => k[0].x === c.x && k[0].y === c.y;
-  const arcsOnly = (lines: CurvedLines, c: Point): CurvedLines => ({horizons: lines.horizons, others: lines.others.filter(k => !startsAt(k, c))});
+  const arcsOnly = (lines: CurvedLines, c: Point): CurvedLines => ({horizons: lines.horizons.map(snapCurve), others: lines.others.filter(k => !startsAt(k, c)).map(snapCurve)});
   /** The fixture's arcs with today's spokes (those of `now`) in place of the old ones. */
   const withSpokesOf = (old: CurvedLines, now: CurvedLines, c: Point): CurvedLines => ({
     horizons: old.horizons,
