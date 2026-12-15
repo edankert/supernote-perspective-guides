@@ -2,9 +2,9 @@
 
 Perspective Guides is a plugin for Supernote tablets that draws perspective guide lines on the page you are working on. You mark where the vanishing points are, select the marks with the lasso, and tap "Draw guides". The plugin then draws light grey lines that fan out from each vanishing point, plus a darker horizon line, so you can sketch a room, a street or a box with the right angles. The lines go on their own layer, so you can hide or delete them in one go. It works in notes and in documents, with straight guides for ordinary perspective, curved guides for a fish-eye look, and an optional floor grid.
 
-![A box drawn in two-point perspective, with grey guide lines fanning out from its two vanishing points](docs/images/two-point-box.png)
+![A box drawn in two-point perspective, with grey guide lines fanning out from its two vanishing points, vertical lines, and lines across the floor](docs/images/two-point-box.png)
 
-*Guides drawn from a box: the plugin found the box's two vanishing points and drew the lines that run to them.*
+*Guides drawn from a box: the plugin found the box's two vanishing points and drew the lines that run to them, with vertical lines and a floor grid.*
 
 ## Draw guides from your marks
 
@@ -34,15 +34,19 @@ Do not draw your own marks with the thinnest pen width in black, dark grey or li
 
 The plugin draws its guides in the thinnest pen width and in black, dark grey or light grey. That is how it recognises its own lines when you select a frame that already has guides in it.
 
-![Four panels with straight guides drawn from boxes](docs/images/straight-from-boxes.png)
+![Four panels with straight guides: a floor tile with one vanishing point, a floor tile with two, a box with two vanishing points, and a box with three](docs/images/straight-from-boxes.png)
 
-*Straight guides drawn from box marks. The guides run through the vanishing points that the boxes' sides point to.*
+*Straight guides drawn from shapes. From the top: a floor tile with one vanishing point and the floor grid, a floor tile with two vanishing points, a box with two, and a box with three, whose horizon tilts. The guides run through the vanishing points that the shapes' sides point to.*
+
+![A cube in three-point perspective on a full page, with guides to two vanishing points beside the page and vertical lines leaning toward a third point below it](docs/images/three-point-cube.png)
+
+*A cube seen from above gives three vanishing points. The vertical lines lean toward the third point, below the page.*
 
 ## The guides screen
 
 The screen opens when you tap "Draw guides". At the top it says what it found. Below that is one row for each setting, with its name and one line of explanation. The bullets below explain each row in full. Some rows only appear when they apply to your marks. "Number of lines" and "Line colour" start at 24 and dark grey each time the screen opens; the other rows, apart from Layer, keep your last choice until the Supernote restarts the plugin. When the rows do not all fit on the screen, "▼ More below" shows just above the Draw button until you scroll to the end.
 
-![The guides screen: number of lines, line colour, horizon, straight or curved lines, vertical lines, where the guides stop, and the layer, with the Draw button at the bottom](docs/images/guides-screen.png)
+![The guides screen: old guides, number of lines, line colour, horizon, straight or curved lines, vertical lines, floor grid, panel edges and the layer, with the Draw button at the bottom](docs/images/guides-screen.png)
 
 - **Old guides.** Shown in notes, as the first row. Replace removes the plugin's old guides in the same area on the layer first. Keep adds the new guides to them, to combine guides from several sets of marks in one panel. A later draw with Replace removes all of them at once, because the plugin cannot tell one set of its guides from another; put a set you want to redraw alone on its own layer. Drawing the same marks twice with Keep draws every line twice. After a draw with Keep the screen stays open and says what it kept, for example "Done. Kept 57 old guides in this panel. Close this screen to see the lines." It starts on Replace, and a choice of Keep stays until the Supernote restarts the plugin. In a document (a PDF) there is no Old guides row, because nothing is removed there.
 - **Number of lines.** Sets how many guide lines fan out from each vanishing point. A point on the horizon gets about a third more lines than this number when it is inside the panel, and fewer when it is outside, closer together near the horizon. More lines make a denser grid. The upright lines use this number. Use the − and + buttons; the number goes from 4 to 96 in steps of 4, and starts at 24.
@@ -59,7 +63,7 @@ The screen opens when you tap "Draw guides". At the top it says what it found. B
 
 ![Four panels with curved guides: two crosses on a horizon, one cross, two crosses off the horizon, and three crosses](docs/images/curved-guides.png)
 
-*Curved guides from crosses. From the top: two crosses on a level horizon, one cross (fish-eye), two crosses that are not level, and three crosses.*
+*Curved guides from crosses. From the top: two crosses on a level horizon, one cross (fish-eye) with the floor grid, two crosses that are not level, and three crosses.*
 
 ![One panel with fish-eye guides from a single cross](docs/images/fish-eye-one-cross.png)
 
