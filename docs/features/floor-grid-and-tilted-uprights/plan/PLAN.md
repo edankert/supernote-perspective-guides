@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Floor grid and tilted uprights plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-12
