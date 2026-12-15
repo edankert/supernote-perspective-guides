@@ -6,7 +6,7 @@ status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-15
+updated: "2026-12-15"
 verification_waiver: "The criterion that a floor grid adds at most about 3 s to a draw at 24 lines was not timed. Edwin, 2026-12-15: \"skip the measurement, the times with the floor grid on does not seem to be excessive.\" Estimate from the tablet log: about 1 to 2 s."
 waiver_expires: 2027-03-15
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\""]
@@ -174,3 +174,9 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-
 - Tasks: [[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]], [[TASK-0053-Floor-Grid-Maths-From-The-Vanishing-Points]], [[TASK-0054-Floor-Grid-Row-And-Draw]], [[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]], [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]], [[TASK-0057-Floor-Grid-Lines-Reach-The-Horizon]], [[TASK-0058-Bigger-Floor-Tiles-At-One-Even-Spacing]], [[TASK-0059-Lines-Across-Over-One-Fan-Denser-Near-The-Horizon]], [[TASK-0060-Lines-Across-Start-At-The-Same-Height-For-One-And-Two-Points]], [[TASK-0061-Arcs-Across-For-Fish-Eye-Guides]], [[TASK-0062-Fish-Eye-Arcs-Across-Reach-The-Bottom-Corners]], [[TASK-0063-Floor-Grid-For-The-Four-Point-Curved-Grid]], [[TASK-0066-Fish-Eye-Spokes-Denser-Near-The-Horizon-And-Tilted-Horizon]]
 - Tests: [[TST-0001-Geometry-Unit-Tests]], [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]]
 - Code: `src/grid.ts` (new), `src/guides.ts`, `src/perspective.ts`, `src/marks.ts`, `src/plan.ts`, `App.tsx`
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-15 (user:edwin)
+> 1.2.0 (versionCode 76) is installed on the tablet. Should I publish it now: push main, tag v1.2.0, create the GitHub release with the .snplg, and wait for CI?
+> → Accept — option 1: Publish now: Push, tag v1.2.0, GitHub release, CI check, then mark REL-0003 released. You upload to InkHub.

@@ -4,7 +4,7 @@ id: ROADMAP
 status: draft
 owner: team:docs
 created: 2026-01-26
-updated: 2026-12-12
+updated: 2026-12-15
 tags: [roadmap]
 ---
 
@@ -27,6 +27,11 @@ Edwin, 2026-12-12: these need something already drawn, or a known place for thin
 - A guide through a chosen point: a line from each vanishing point through a tick the artist marks, for figure heights at any depth.
 - Slope points: a vanishing point straight above or below a horizon point, for stairs, ramps and roofs.
 - Drawing aids, which construct part of one object and may need a second lasso button or a plugin of their own: the ellipse inside a square drawn in perspective, one face divided into equal parts, and one face repeated into the distance.
+
+## Later: drawing aids from the pen events
+Edwin, 2026-12-15: "But later, do not build this now, just document that this is what we should be doing." The plan is in [[ISS-0005-What-The-Pen-Events-Deliver-Is-Not-Known]].
+- **First step: a throwaway "Event Probe" plugin in its own repo.** One run on the Supernote shows what the pen-up and pen-movement events deliver. It also shows whether they arrive when the plugin has no screen open.
+- **What it would decide.** It decides whether a line can snap to a guide right after the pen lifts. The same goes for mirror drawing and sending each pen's lines to one layer.
 
 ## Later: enhancements that are not needed
 Edwin, 2026-12-12: not necessary, because the current marks already handle these. None is filed yet.
