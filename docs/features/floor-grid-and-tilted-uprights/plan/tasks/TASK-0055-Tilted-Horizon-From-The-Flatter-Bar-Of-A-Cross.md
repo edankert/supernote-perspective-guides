@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-15
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\"", "Edwin, 2026-12-12, cockpit card 0ea4b8537e36 (verbatim in TASK-0052, Decision record)"]
 parent: "[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"
 effort: "S"
@@ -27,6 +27,13 @@ When the only vanishing point comes from a cross, the horizon will lean the way 
 - What these decide: no third line; the flatter bar of the cross sets the tilt; there is no minimum lean. A bar drawn at 2 degrees tilts the horizon 2 degrees, and only a bar at 0 degrees is level.
 - **Planner's choice, not Edwin's words:** a flatter bar leaning more than 30 degrees means an X (its bars lean about 45 degrees) and gives no tilt, so the X marks people draw today keep a level horizon. The constant is `CROSS_TILT_MAX_DEG = 30`, a first guess to tune on the device.
 - **Planner's choice, not Edwin's words:** the lean is rounded to the nearest whole degree before use, because the Supernote shows a straight line's angle in whole degrees while it is drawn. A bar the Supernote showed at 0 degrees then stays level even when its two ends differ by a pixel in height.
+
+## Found on the device (2026-12-15, build 1.1.15)
+Edwin's cross on page 4 of "Sketchbook" drew a level horizon, although its flatter bar leans 5 degrees. Edwin asked: "Can you check on the tablet (current page) why the horizon line is not tilted ?"
+
+- **What the screenshot shows.** Measured on a screen capture (1920 x 2560, the page's own pixels): the upright bar runs from y 793 to y 1030 at x 483, so it is 238 px long. The flatter bar runs from about (335, 890) to (619, 865), so it is about 285 px long and leans -5 degrees (rising to the right).
+- **Why no tilt.** `takeXMarks` reads two lines as a cross only when both are at most `X_MAX_LINE_LENGTH` (250 px) long. The 285 px bar is longer, so the two lines were read by rule 6 instead ("exactly two lines make a point where they cross"). That gives the same point, but only a cross carries a tilt, so the horizon stayed level. The fan, the floor grid and the upright lines all followed the level horizon.
+- **Decision (Edwin, 2026-12-15): "Do not change the cross rule, mark for future."** A change raising the limit to 400 px was made without being asked for and was undone the same day; it never reached a commit. It ran on the tablet only as build 1.1.16. The rule for the future is in [[ISS-0004-A-Long-Leaning-Horizon-Line-Gives-No-Tilt]].
 
 ## Files this task may touch
 - `src/marks.ts`, `src/guides.ts`, `src/perspective.ts`, `src/plan.ts`, `App.tsx`.
