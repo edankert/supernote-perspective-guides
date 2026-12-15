@@ -5,13 +5,13 @@ title: "Geometry unit tests"
 status: active
 owner: user:edwin
 created: 2026-12-09
-updated: 2026-12-09
-source: ["__tests__/perspective.test.ts", "__tests__/pixels.test.ts", "__tests__/comic-page.test.ts", "__tests__/plan.test.ts", "__tests__/progress.test.ts"]
+updated: 2026-12-15
+source: ["__tests__/perspective.test.ts", "__tests__/pixels.test.ts", "__tests__/comic-page.test.ts", "__tests__/plan.test.ts", "__tests__/progress.test.ts", "__tests__/grid.test.ts", "__tests__/guides.test.ts", "__tests__/marks.test.ts", "__tests__/fanOverRect.test.ts"]
 scope: feature
 level: unit
 entrypoint: "__tests__/"
 command: "npm test"
-last_verified: ""
+last_verified: 2026-12-15
 covers: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"]
 issues: []
 tasks: ["[[TASK-0001-Scaffold-And-Fan]]"]
@@ -39,5 +39,6 @@ Checks the line maths in `src/perspective.ts` without a device: lines are cut of
 - All tests under `__tests__/` pass. For [[FEAT-0006-Panels-Drawn-On-The-Page]] these include the panel search (`__tests__/pixels.test.ts`, and `__tests__/comic-page.test.ts` on Edwin's page), which page elements count as panel edges (`pageStrokeKind` in `__tests__/plan.test.ts`), and the progress bar (`__tests__/progress.test.ts`).
 
 ## Adequacy (who verifies this test?)
+- Run 2026-12-15 (close-out of FEAT-0007 review round 1): `npm test` passed, 544 tests in 10 suites, including `grid`, `guides`, `marks` and `fanOverRect`.
 - The off-page test failed before `roundPoint` turned -0 into 0, so the suite does catch output that is wrong in a small way.
 - FEAT-0006 review, 2026-12-11: a reviewer broke three guards in the panel code (dark freehand strokes as walls, white strokes as walls, the in-panel check when removing old guides); each made `npm test` fail (3, 11 and 1 failures).
