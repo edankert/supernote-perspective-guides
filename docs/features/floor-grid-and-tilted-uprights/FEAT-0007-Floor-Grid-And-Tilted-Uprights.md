@@ -2,11 +2,13 @@
 type: "[[feature]]"
 id: FEAT-0007
 title: "Floor grid in perspective, and upright lines at right angles to a tilted horizon"
-status: review
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
 updated: 2026-12-15
+verification_waiver: "The criterion that a floor grid adds at most about 3 s to a draw at 24 lines was not timed. Edwin, 2026-12-15: \"skip the measurement, the times with the floor grid on does not seem to be excessive.\" Estimate from the tablet log: about 1 to 2 s."
+waiver_expires: 2027-03-15
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\""]
 goal: "The guides screen can draw lines across the floor that get closer together toward the horizon, and upright lines that stay at right angles to the horizon when the horizon tilts."
 requirements: []
@@ -125,6 +127,8 @@ These readings are not in Edwin's words. Each is the one the request most direct
 - At the default 24 lines, a floor grid adds no more than about 3 s to a draw on the device. Not met by measurement: this is an estimate from the tablet log of 2026-12-15, not a measurement. The log gives 92 to 129 ms per inserted line, and the reviewers counted 9 to 16 lines added by the floor grid at 24 lines, so about 0.8 to 2 s. The log holds no floor-grid draw, so the criterion stays open until a timed draw exists.
 
 ## Verification
+
+**Done on 2026-12-15, with one criterion waived.** The 3-second draw-time criterion was not measured. Edwin waived it: "skip the measurement, the times with the floor grid on does not seem to be excessive." The estimate from the tablet log (92 to 129 ms per line, 9 to 16 lines added at 24) is about 1 to 2 s. The waiver runs until 2027-03-15.
 TASK-0052 to TASK-0063 and TASK-0066 are built and unit-tested (build 1.1.13, which also holds TASK-0067 and TASK-0068; `npm test` on 2026-12-15: 544 passed, 10 suites). Unit tests run under [[TST-0001-Geometry-Unit-Tests]] (`npm test`); the device check is [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], which Edwin ran on 2026-12-15 (see "Device run, 2026-12-15" under "Agreed design"). TASK-0052, TASK-0054, TASK-0055 and TASK-0056 are `done`. The independent review is recorded under "Review": round 1 requested changes, round 2 approved on 2026-12-15. The feature stays at `review` until the 3 second draw time is measured or Edwin waives it.
 
 ## Review
