@@ -71,10 +71,19 @@ describe('describeMarks', () => {
   it('names the tilt of a one-point horizon in whole degrees (TASK-0055)', () => {
     const one = [{x: 700, y: 900}];
     expect(describeMarks({kind: 'ok', points: one, panels: [], tilt: (12 * Math.PI) / 180})).toBe('Found 1 vanishing point. Tilted horizon: 12 degrees.');
-    expect(describeMarks({kind: 'ok', points: one, panels: [panel], tilt: (-3 * Math.PI) / 180})).toBe(
+    expect(describeMarks({kind: 'ok', points: [{x: 500, y: 400}], panels: [panel], tilt: (-3 * Math.PI) / 180})).toBe(
       'Found 1 vanishing point. Tilted horizon: 3 degrees. Panel 800 × 600 px.',
     );
     expect(describeMarks({kind: 'ok', points: one, panels: [], tilt: Math.PI / 180})).toBe('Found 1 vanishing point. Tilted horizon: 1 degree.');
+  });
+  it('names no tilt when the cross is steeply above the panel, where the guides ignore it (TASK-0071)', () => {
+    const tilt = (12 * Math.PI) / 180;
+    const rect = {left: 100, top: 200, right: 1300, bottom: 1700};
+    const page = {width: 1920, height: 2560};
+    expect(describeMarks({kind: 'ok', points: [{x: 700, y: 150}], panels: [rect], tilt}, page)).toBe('Found 1 vanishing point. Panel 1200 × 1500 px.');
+    expect(describeMarks({kind: 'ok', points: [{x: 700, y: 900}], panels: [rect], tilt}, page)).toBe(
+      'Found 1 vanishing point. Tilted horizon: 12 degrees. Panel 1200 × 1500 px.',
+    );
   });
   it('adds no tilt sentence without a tilt', () => {
     expect(describeMarks({kind: 'ok', points: [{x: 700, y: 900}], panels: []})).toBe('Found 1 vanishing point.');

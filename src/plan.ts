@@ -213,7 +213,12 @@ export function describeMarks(result: MarksResult, page?: Size): string {
   if (boxes.length === 0 || others > 0) {
     parts.push(`${boxes.length > 0 ? 'Other marks: ' : 'Found '}${plural(others, 'vanishing point', 'vanishing points')}.`);
   }
-  if (result.tilt !== undefined) {
+  // The tilt is drawn only when the point is not a vertical point for a panel the guides go into (`guideLines`). A template
+  // panel is found only at draw time, so without a drawn frame the page stands in for it.
+  const rects = page ? targetRects(result.panels, page) : result.panels;
+  const tiltDrawn =
+    result.tilt !== undefined && result.points.length === 1 && (rects.length === 0 || rects.some(r => !isVerticalPoint(r, result.points[0])));
+  if (result.tilt !== undefined && tiltDrawn) {
     // The size of the lean, as the Supernote showed it while the bar was drawn; the sign follows the page's y-down axis.
     parts.push(`Tilted horizon: ${plural(Math.abs(Math.round((result.tilt * 180) / Math.PI)), 'degree', 'degrees')}.`);
   }
