@@ -6,7 +6,7 @@ status: open
 phase:
 owner: unassigned
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 source: ["Edwin, 2026-12-14, in another plugin's project (Tone Fill), after its sleep fix: \"In that case we also need the sleep fix for the perspective guides, the figure guides and the leyer merge plugins. (can you create an issue in the respective projects and suggest the fix)\""]
 reported_by: "user:edwin"
 question: ""
@@ -71,6 +71,10 @@ Edwin did not accept a notice as the fix ("I don't like that fix ... can you rev
 
 What this changes in the suggested fix below: the notice names the switch ('switch off "No Load Shutdown" in the tablet's Settings, under Battery'), and the keep-awake call is added once Tone Fill has shown on the tablet that it works.
 
+## Update of 2026-12-15: the keep-awake request ran on the tablet
+
+Edwin ran [[TASK-0070-A-Draw-Keeps-The-Tablet-Awake]] on the tablet and said: "Both the stay awake and tghe floor-grid have been run on the tablet". The tablet's log shows `PGTIME awake: asked for 300 s` before each of four draws and `PGTIME awake: released` after each, for example `17:45:14.423` to `17:45:52.034` (38 s, with a 26.3 s template read inside it and `PGTIME draw: insertElements 75 6919 ms`), and no `asking failed` line. The draws ran to their end with no pause in the timings. The issue stays `open` and has no linked test: its remaining parts (a clock that notices a sleep, a notice on the screen, a progress bar that counts awake time) are not built, and an issue with no test and no `verification_waiver` is not set to `fixed` here. The decision whether the request alone is enough to close it is Edwin's.
+
 ## Suggested fix
 Adapted from Tone Fill's commit `34c26d5`. Unverified in this plugin; nothing of it was built or run on the tablet for Perspective Guides.
 
@@ -91,4 +95,4 @@ Risk scan: no trigger applies. The fix adds no dependency, permission, env var o
 ## Next Actions
 - [ ] Triage: Edwin accepts the issue and the assumption in step 5, or changes it.
 - [x] Plan a `TASK-*` for the keep-awake call: [[TASK-0070-A-Draw-Keeps-The-Tablet-Awake]], under [[FEAT-0004-Guides-Screen-Redesign]], built 2026-12-14 after Tone Fill's build 0.1.15 held the tablet awake on the tablet. Both draw buttons ask the tablet's vibration service to hold the tablet awake until the draw ends. The sleep clock and the notice are not planned.
-- [ ] Build it, run it on the tablet, and record in this note whether the sleep happened during a draw and how long it lasted.
+- [x] Build it, run it on the tablet, and record in this note whether the sleep happened during a draw and how long it lasted. Run by Edwin on 2026-12-15; see "Update of 2026-12-15" below. The log shows no sleep gap in four draws, the longest 38 s.
