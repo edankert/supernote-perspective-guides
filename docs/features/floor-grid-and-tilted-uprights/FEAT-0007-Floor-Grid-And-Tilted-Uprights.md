@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ["independent-reviewer (clean context, reviewer 1)", "independent-reviewer (clean context, reviewer 2)"]
+reviewed_by: ["independent-reviewer (clean context, reviewer 1)", "independent-reviewer (clean context, reviewer 2)", "independent-reviewer (clean context, round 2)"]
 review_date: 2026-12-15
-review_verdict: changes-requested
-review_round: 1
+review_verdict: approved
+review_round: 2
 related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0018-Vertical-Lines-On-Off]]", "[[TASK-0020-Always-A-Horizon-Line]]", "[[RISK-0002-Line-Insert-Speed]]"]
 ---
 
@@ -125,7 +125,7 @@ These readings are not in Edwin's words. Each is the one the request most direct
 - At the default 24 lines, a floor grid adds no more than about 3 s to a draw on the device. Not met by measurement: this is an estimate from the tablet log of 2026-12-15, not a measurement. The log gives 92 to 129 ms per inserted line, and the reviewers counted 9 to 16 lines added by the floor grid at 24 lines, so about 0.8 to 2 s. The log holds no floor-grid draw, so the criterion stays open until a timed draw exists.
 
 ## Verification
-TASK-0052 to TASK-0063 and TASK-0066 are built and unit-tested (build 1.1.13, which also holds TASK-0067 and TASK-0068; `npm test` on 2026-12-15: 544 passed, 10 suites). Unit tests run under [[TST-0001-Geometry-Unit-Tests]] (`npm test`); the device check is [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], which Edwin ran on 2026-12-15 (see "Device run, 2026-12-15" under "Agreed design"). TASK-0052, TASK-0054, TASK-0055 and TASK-0056 are `done`. The independent review is owed before the feature reaches `done`.
+TASK-0052 to TASK-0063 and TASK-0066 are built and unit-tested (build 1.1.13, which also holds TASK-0067 and TASK-0068; `npm test` on 2026-12-15: 544 passed, 10 suites). Unit tests run under [[TST-0001-Geometry-Unit-Tests]] (`npm test`); the device check is [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]], which Edwin ran on 2026-12-15 (see "Device run, 2026-12-15" under "Agreed design"). TASK-0052, TASK-0054, TASK-0055 and TASK-0056 are `done`. The independent review is recorded under "Review": round 1 requested changes, round 2 approved on 2026-12-15. The feature stays at `review` until the 3 second draw time is measured or Edwin waives it.
 
 ## Review
 Round 1, 2026-12-15, two independent reviewers on one packet. Verdict: changes-requested. Both reviewers asked for changes. The code is right; three sentences in the criteria and design promised more than it draws, and one criterion has no measurement behind it.
@@ -136,7 +136,20 @@ Round 1, 2026-12-15, two independent reviewers on one packet. Verdict: changes-r
 - **Code fix owed:** [[TASK-0071-No-Tilt-Sentence-When-The-Tilt-Is-Not-Drawn]] changes the code. A round-2 review of that change follows, with one reviewer.
 - **Noted, no action:** a single X just above the panel is a vertical point and gets no floor grid. A bar at 30.4 degrees tilts and one at 30.6 does not; that is the documented 30-degree rule. [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]] has no per-step results; Edwin's words were "I have done the device run."
 
-The feature stays at `review` until round 2.
+### Round 2, 2026-12-15
+
+One independent reviewer, on a packet that held round 1's review and the source diff since round 1. Verdict: approved. Three of round 1's four findings are fixed, and the fourth is an estimate that the note already records as one.
+
+| # | Round 1 finding | Round 2 verdict | Evidence |
+|---|---|---|---|
+| 1 | The line count was worded as about one and a half times "Number of lines" | fixed | The criteria, the design bullet, README.md and REL-0003 now say about a third more for a point in the panel (32 at 24) and fewer for a point outside it. |
+| 2 | The first gap between the lines across was said to get smaller with a higher "Number of lines" | fixed | The wording now says the first gap is the same at 4, 8 and 12 lines and gets smaller only above 12. |
+| 3 | The 3 second draw time | still open, recorded correctly | The criterion says it is an estimate from the tablet log and that it stays open until a timed floor-grid draw exists. |
+| 4 | [[TASK-0071-No-Tilt-Sentence-When-The-Tilt-Is-Not-Drawn]]: the screen named a tilt that is not drawn | fixed | The reviewer removed the guard and the new test failed; with the guard back the test passes. |
+
+The reviewer's two other observations were about words and are fixed in notes: [[CHG-20261212-Floor-Grid-And-Tilted-Uprights]] still said one and a half times (36 at 24), and [[RISK-0002-Line-Insert-Speed]] still called the factor 1.5 without the drawn count.
+
+The feature stays at `review`. It cannot reach `done` with the 3 second criterion open and unmeasured, because ticking a criterion the delivered system has not been shown to meet is a fake `done` (`QUALITY.md`). It needs either a timed floor-grid draw on the tablet at 24 lines, or a `verification_waiver` with a `waiver_expires` date from Edwin.
 
 ## Impact analysis
 Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-Lines-On-Off]] and [[TASK-0020-Always-A-Horizon-Line]]; [[FEAT-0003-Curved-Guides]] (`doing`); [[FEAT-0004-Guides-Screen-Redesign]] (`doing`); [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`). No `REQ-*` or `ADR-*` exists in this repo. Tensions found:
