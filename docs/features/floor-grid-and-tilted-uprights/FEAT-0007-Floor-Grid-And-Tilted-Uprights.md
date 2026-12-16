@@ -206,3 +206,7 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
 > Tone Fill's sizes with 1 px lines as Very fine: which scale? (lines px / dots px apart)
 > → Accept — option 1: Fine becomes 1.5 px: Recommended. Very fine 1/7, Fine 1.5/10, Medium 2/16, Coarse 4/24, Very coarse 8/36. Only Fine's lines change; saved tones on Medium or Coarse look the same. A device check shows whether 1.5 px is visibly between 1 and 2.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
+> Where should knowledge shared by all your Supernote plugins live (device measurements such as pen sizes in pixels, SDK behaviour such as layers 0 to 3 and the 804 error for recognition notes, layer names like "Guides", tags on lines, the line-width standard)?
+> → Accept — option 1: New shared docs repo: Recommended. A docs-only repo, e.g. ../supernote-plugins-common, with reference notes and shared decisions. Each plugin's notes link to it instead of keeping a copy; replaces the "copy in each repo" rule for the line-width standard.

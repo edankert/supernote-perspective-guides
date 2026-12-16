@@ -20,7 +20,7 @@ tests: ["[[TST-0001-Geometry-Unit-Tests]]", "[[TST-0010-Line-Width-On-Device]]"]
 # The Line width row lists every pen size, 0.05 to 2.0, on the guides and fan screens
 
 ## Definition of Done
-- [ ] `src/plan.ts` has one list of sizes, each with its label and pen units, as in [[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]] (standard version 2):
+- [ ] `src/plan.ts` has one list of sizes, each with its label and pen units, as in the standard, version 2, in supernote-plugins-common ADR-0001 (linked from [[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]):
 
 | Size | Width on the page | Pen units |
 |---|---|---|
@@ -44,7 +44,7 @@ tests: ["[[TST-0001-Geometry-Unit-Tests]]", "[[TST-0010-Line-Width-On-Device]]"]
 - [ ] `paintGuides` and `paintCurves` take the chosen units in place of the fixed `GUIDE_WIDTH`, and the three draw calls in `App.tsx` pass them in place of `PEN_WIDTH_MIN`. Unit tests show the width reaches every kind of line (guide, vertical, grid, horizon).
 - [ ] `horizonWidth` gives the next size in the list when the Horizon row is on Thick, and the same size at 2.0; the line's own size when it is on Thin. Unit tests: 0.05 gives 0.075, 1.0 gives 1.5, 2.0 gives 2.0, and Thin gives the line size.
 - [ ] `isPluginGuide`'s pen rule for untagged lines stays at 100 and 200 in a guide colour. Every other size is a guide only by its `pg1` tag. Unit tests: a tagged line at 144 is a guide; untagged lines at 144, 192 and 2304 are not; an untagged line at 100 still is.
-- [ ] On the device, every size goes in without an error and `getElements` reports the units drawn. If the SDK refuses or rounds a value (144 in particular), record what it does here and in ADR-0001.
+- [ ] On the device, every size goes in without an error and `getElements` reports the units drawn. If the SDK refuses or rounds a value (144 in particular), record what it does here and in supernote-plugins-common REF-0001, "Pen sizes and pen units".
 - [ ] README: a "Line width" bullet listing the sizes and the start value; the paragraph "The plugin draws its guides in the thinnest pen width…" and the "Line colour" sentence say that new guides carry a hidden tag, and that a line of the user's in the thinnest pen in black or grey is still taken for an old guide. The "Horizon" bullet says Thick is one size wider than the lines, and the same at 2.0.
 - [ ] [[RISK-0005-Drawing-On-A-Users-Layer]] states that Replace removes tagged lines first and untagged guide-pen lines (100 or 200) second.
 - [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass; a build is made with `npm run build:plugin`, installed with `npm run install:device`, and its version goes in this note.

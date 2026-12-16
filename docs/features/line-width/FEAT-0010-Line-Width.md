@@ -25,7 +25,7 @@ related: ["[[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]", "[[TASK-0073
 # A Line width choice with every Supernote pen size, plus two thinner ones
 
 ## Goal
-The user can choose how wide the guide lines are drawn, from the same sizes the Supernote's pens offer (0.1 to 2.0), plus two sizes thinner than any pen: 0.05 and 0.075. Each size is drawn as wide on the page as the Supernote pen of that size. The list is the shared standard of Edwin's drawing plugins, version 2 in [[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]. Because guides may now be as wide as a user's own lines, the plugin stops relying on the thinnest pen to know its own lines and uses the tag every guide gets from [[TASK-0073-Guide-Lines-Carry-A-Tag]].
+The user can choose how wide the guide lines are drawn, from the same sizes the Supernote's pens offer (0.1 to 2.0), plus two sizes thinner than any pen: 0.05 and 0.075. Each size is drawn as wide on the page as the Supernote pen of that size. The list is the shared standard of Edwin's drawing plugins, version 2. It lives in supernote-plugins-common ADR-0001, and [[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]] links to it. Because guides may now be as wide as a user's own lines, the plugin stops relying on the thinnest pen to know its own lines and uses the tag every guide gets from [[TASK-0073-Guide-Lines-Carry-A-Tag]].
 
 > [!quote] As requested (Edwin, 2026-12-16)
 > Create the following features: We need to be able to select the layers (including the template layer) used for the panels. This also means that we need to be able to ignore the template layer as well. We need to be able to specify the thickness of the lines (this needs to be standardised across the plugins).
@@ -74,7 +74,7 @@ Out of scope:
 - Changing Figure Guides, Tone Fill or Layer Tools. Their follow-ups are listed in ADR-0001 and are done in sessions in their own repositories.
 - Dropping the pen rule for untagged lines. [[TASK-0073-Guide-Lines-Carry-A-Tag]] leaves that open for Edwin.
 - A width per kind of line (for example thinner verticals).
-- Whether a common area for all the Supernote plugins is needed. The coordinator is asking Edwin separately.
+- The shared docs repo supernote-plugins-common, which now holds the standard and the device facts (Edwin, 2026-12-16, cockpit card 5d3e9fb4be70). It was set up outside this feature.
 
 ## Assumptions
 - **Where the row goes.** After "Line colour" and before "Horizon", on both screens, so the style rows sit together.
@@ -84,7 +84,7 @@ Out of scope:
 ## Open questions
 All are answered; Edwin's words are under "Decision record".
 1. **How does "Horizon: Thick" behave when the lines are already Thick?** Answered on card 6689fa2a51b5: one step wider. With the size list this is one size step, and 2.0 stays at 2.0 (Scope item 5).
-2. **Where should the shared standard live?** Answered on card 21b72c6528d1: a full, identical copy in every plugin repository. ADR-0001 is this repository's copy.
+2. **Where should the shared standard live?** First answered on card 21b72c6528d1: a full, identical copy in every plugin repository. Replaced on cockpit card 5d3e9fb4be70 (2026-12-16): the standard lives in supernote-plugins-common ADR-0001, and this repository's ADR-0001 links to it instead of holding a copy.
 3. **Should Tone Fill's Size row follow the standard?** Answered on card 21b72c6528d1: no, Tone Fill keeps its Size row.
 4. **Which widths does the Line width choice offer?** Answered in chat on 2026-12-16: every pen size, with 0.05 and 0.075 added. This replaces Thin, Medium and Thick (100, 200, 300).
 

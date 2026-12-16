@@ -6,11 +6,11 @@ status: proposed
 owner: user:edwin
 created: 2026-12-16
 updated: 2026-12-16
-source: ["Edwin, 2026-12-16: \"Create the following features: We need to be able to select the layers (including the template layer) used for the panels. This also means that we need to be able to ignore the template layer as well. We need to be able to specify the thickness of the lines (this needs to be standardised across the plugins).\"", "Edwin, 2026-12-16, in chat: \"In general I think we should introduce new pen sizes 0.05 and 0.075 instead and allow all the pen sizes to be specified for the guides line width.\""]
-decision: "Every drawing plugin that lets the user set how wide its lines are offers the Supernote's pen sizes 0.1 to 2.0 plus two thinner sizes, 0.05 and 0.075, each drawn as wide as the pen of that size (measured pixels x 96 units), starting on 0.05. Standard version 2."
+source: ["Edwin, 2026-12-16, cockpit card 5d3e9fb4be70: the standard moves to supernote-plugins-common ADR-0001.", "Edwin, 2026-12-16: \"Create the following features: We need to be able to select the layers (including the template layer) used for the panels. This also means that we need to be able to ignore the template layer as well. We need to be able to specify the thickness of the lines (this needs to be standardised across the plugins).\"", "Edwin, 2026-12-16, in chat: \"In general I think we should introduce new pen sizes 0.05 and 0.075 instead and allow all the pen sizes to be specified for the guides line width.\""]
+decision: "Every drawing plugin that lets the user set how wide its lines are offers the Supernote's pen sizes 0.1 to 2.0 plus two thinner sizes, 0.05 and 0.075, starting on 0.05. Standard version 2. The standard now lives in supernote-plugins-common ADR-0001; this note keeps Perspective Guides' own rules and links there."
 context: "Edwin asked for a line thickness choice in Perspective Guides and for it to be standardised across the plugins. Figure Guides already has such a row; Perspective Guides draws at 100 with a 200 horizon; Tone Fill's Size row mixes width and spacing; Layer Tools draws no lines."
 alternatives: ["Thin, Medium and Thick at 100, 200 and 300 (standard version 1)", "Each plugin keeps its own names and widths", "Four widths including 400", "Pen units of 1150 x size"]
-consequences: ["Perspective Guides needs its tag before it can draw wide guides (FEAT-0010)", "Perspective Guides' Thick horizon is the next size in the list; no extra width", "Figure Guides moves from Thin, Medium and Thick to the list", "Tone Fill keeps its Size row; its sizes can be named by these widths", "Every plugin repository holds an identical copy of the standard, kept the same by its version line"]
+consequences: ["Perspective Guides needs its tag before it can draw wide guides (FEAT-0010)", "Perspective Guides' Thick horizon is the next size in the list; no extra width", "Figure Guides moves from Thin, Medium and Thick to the list", "Tone Fill keeps its Size row; its sizes can be named by these widths", "The standard is written once, in supernote-plugins-common ADR-0001; each plugin links to it (Edwin, card 5d3e9fb4be70)"]
 supersedes: ""
 superseded: ""
 amends: ""
@@ -18,6 +18,8 @@ related: ["[[FEAT-0010-Line-Width]]", "[[TASK-0073-Guide-Lines-Carry-A-Tag]]"]
 ---
 
 # Line widths shared by the drawing plugins: the Supernote pen sizes, plus 0.05 and 0.075
+
+The line-width standard now lives in the shared docs repo supernote-plugins-common, as its ADR-0001 (`../supernote-plugins-common/docs/decisions/ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins.md`). This note keeps Perspective Guides' own rules, the record of how the standard was decided, and the pen measurements it was made from. Edwin moved the standard there on 2026-12-16 (cockpit card 5d3e9fb4be70).
 
 ## Context
 Edwin asked on 2026-12-16 for the thickness of the guide lines to be a choice, and for it to be "standardised across the plugins". Edwin's drawing plugins for the Supernote today set widths in three different ways:
@@ -40,45 +42,15 @@ Edwin then decided in chat on 2026-12-16: "In general I think we should introduc
 4. **The Supernote's pen sizes, plus 0.05 and 0.075.** The user picks a guide width in the same numbers as the pen menu, and a guide at 0.5 is as wide as a pen line at 0.5. Fourteen choices need a list sub-page rather than a row of buttons.
 
 ## Decision
-Option 4 (Edwin, 2026-12-16, in chat). The standard below is the full text. Every plugin repository holds an identical copy of it (Edwin, 2026-12-16); this ADR is Perspective Guides' copy.
+Option 4 (Edwin, 2026-12-16, in chat).
 
-### The standard
-Standard version: 2 (2026-12-16)
+### The standard lives in supernote-plugins-common
+The full text of the standard (version 2: the sizes, the pen units of each, the row named "Line width" and the rules for emphasis and tags) is ADR-0001 in the shared docs repo supernote-plugins-common: `../supernote-plugins-common/docs/decisions/ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins.md`. Edwin chose that repo on 2026-12-16 (cockpit card 5d3e9fb4be70): "Each plugin's notes link to it instead of keeping a copy; replaces the 'copy in each repo' rule for the line-width standard." This note no longer holds a copy. Read the standard there, and make any change to it there.
 
-Every drawing plugin that lets the user set how wide its lines are:
-- has a row named **Line width**, which shows the chosen size and opens a list of the sizes, thinnest first;
-- offers these sizes, labelled as the Supernote's pen menu labels them, with 0.05 and 0.075 added as the plugins' own sizes, thinner than any pen;
-- draws each size at the pen units in the table: the measured width of the Supernote pen of that size in page pixels, times 96 units a pixel. 0.05 and 0.075 are about 1 and 1.5 px;
-- starts on **0.05**.
-
-| Size | Width on the page | Pen units |
-|---|---|---|
-| 0.05 | about 1 px | 100 |
-| 0.075 | about 1.5 px | 144 |
-| 0.1 | 2 px | 192 |
-| 0.2 | 3 px | 288 |
-| 0.3 | 4 px | 384 |
-| 0.4 | 5 px | 480 |
-| 0.5 | 6 px | 576 |
-| 0.6 | 7 px | 672 |
-| 0.7 | 9 px | 864 |
-| 0.8 | 10 px | 960 |
-| 0.9 | 11 px | 1056 |
-| 1.0 | 12 px | 1152 |
-| 1.5 | 18 px | 1728 |
-| 2.0 | 24 px | 2304 |
-
-The units come from the measured pixels, not from 1150 × size, because the thin pens are drawn wider than their number ("Measured" below). A plugin that draws one line wider than the others for emphasis uses the next size in the list, and the same size at 2.0.
-
-A plugin must not use the pen width to recognise its own lines once it offers this row, because a user can draw at the same widths. It uses the shared tag in `userData` (Layer Tools REF-0001, "How to tag what a Supernote plugin draws").
-
-A row that sets line width together with something else, such as Tone Fill's Size row (width and spacing), is not a Line width row and is outside this standard. Lines such a plugin draws apart from that row, such as outlines, use sizes from the list.
-
-### How the copies are kept the same
-- Each copy starts with the line "Standard version: N (date)". Copies with the same version hold the same text under "The standard".
-- A change to the standard is made in every repository that holds a copy (Perspective Guides, Figure Guides, Tone Fill and Layer Tools today) in the same session, and the version number goes up by one in all of them.
-- A copy with a lower version is out of date, and the session that finds it brings it up to the newest copy.
-- A plugin's own rules, such as Perspective Guides' horizon, sit outside "The standard", in that plugin's own decision text.
+### Perspective Guides' own rules
+These are Perspective Guides' decisions, outside the shared standard:
+- With "Horizon: Thick", the horizon is drawn at the next size in the list after the guides' size, and at 2.0 when the guides are 2.0. No width outside the list is drawn.
+- Untagged guides from before the `pg1` tag keep being recognised by the old rule, width 100 or 200 in a guide colour ([[FEAT-0010-Line-Width]], scope item 7). New guides are recognised by the tag ([[TASK-0073-Guide-Lines-Carry-A-Tag]]).
 
 ## Alternatives
 - Thin, Medium and Thick at 100, 200 and 300 (option 1, standard version 1).
@@ -88,19 +60,17 @@ A row that sets line width together with something else, such as Tone Fill's Siz
 
 ## Consequences
 - **Perspective Guides** (this repository): [[FEAT-0010-Line-Width]] adds the row and its list. It needs [[TASK-0073-Guide-Lines-Carry-A-Tag]] first, because today the plugin knows its own lines by width. With "Horizon: Thick" its horizon is the next size in the list, and the same size at 2.0. Edwin's earlier answer on card 6689fa2a51b5 ("one step wider, a fourth width" of 400) is now carried by the list itself, so no width outside the list is drawn.
-- **Figure Guides**: moves from Thin, Medium and Thick (`WIDTH_CHOICES`, 100, 200, 300) to the list, starting on 0.05, with a sub-page in place of three buttons. Its contour strokes, one width step wider today (`contourWidth`), become one size step wider. Saved recipes store the width (`w`); old values need mapping. Follow-up in a session in that repository, which also adds an identical copy of "The standard" (version 2).
-- **Tone Fill**: keeps its Size row, outside the standard. Observation only: its agreed sizes can be named by these widths. Very fine 1 px is 0.05, Fine 1.5 px is 0.075, Medium 2 px is 0.1, Coarse 4 px is 0.3, and Very coarse 8 px sits between 0.6 (7 px) and 0.7 (9 px). Follow-up in a session in that repository: add an identical copy of "The standard" (version 2).
-  - Edwin, 2026-12-16, on cockpit card 22bfb9bd16c0, chose to add both "Very coarse" and "Very fine" to Tone Fill's Size row, and asked: "Would it make sense to redefine 1px line to very fine?" Edwin agreed the scale on cockpit card 208bb537687b (2026-12-16, "Fine becomes 1.5 px"): Very fine (lines 1 px, dots 7 px apart), Fine (lines 1.5 px, dots 10 px), Medium (2 px, 16 px), Coarse (4 px, 24 px), Very coarse (8 px, 36 px). Only Fine's line width changes, so a saved tone on Medium or Coarse looks as before. Whether the Supernote draws a 1.5 px line (pen width about 144) visibly between 1 and 2 px is not known. The work belongs in the Tone Fill repo.
-- **Layer Tools**: draws nothing, so it has no row. Follow-up in a session in that repository: add an identical copy of "The standard" (version 2), so every plugin repository holds one.
-- A future drawing plugin starts from the newest copy, and joins the list of repositories that hold one.
-- Whether a common area for all the Supernote plugins is needed, for measurements and shared decisions, is being asked of Edwin separately.
+- **Figure Guides, Tone Fill and Layer Tools**: their follow-ups, including Tone Fill's agreed Size scale (cards 22bfb9bd16c0 and 208bb537687b), are listed in supernote-plugins-common ADR-0001, "Consequences". None of them adds a copy of the standard; each links to the shared repo.
+- Where the standard lives was asked of Edwin on cockpit card 5d3e9fb4be70 and answered on 2026-12-16: in supernote-plugins-common, with each plugin linking to it.
 
 ## Acceptance
-- [x] **Where the text lives:** a full, identical copy in every plugin repository (Edwin, 2026-12-16). This ADR is Perspective Guides' copy; the other three are follow-ups in those repositories.
+- [x] **Where the text lives:** in supernote-plugins-common ADR-0001, and each plugin links to it (Edwin, 2026-12-16, cockpit card 5d3e9fb4be70). This replaced the first answer, a full copy in every plugin repository (card 21b72c6528d1).
 - [x] **Tone Fill's Size row:** outside the standard (Edwin, 2026-12-16).
 - [x] **Which widths:** the pen sizes 0.1 to 2.0 plus 0.05 and 0.075 (Edwin, 2026-12-16, in chat).
 
 ## Measured: the Supernote's pen sizes in pixels (2026-12-16)
+This is the original record of the measurement. The shared reference is supernote-plugins-common REF-0001, "Pen sizes and pen units".
+
 Edwin drew one straight line with each pen size (0.1 to 1.0, then 1.5 and 2.0) on Sketchbook page 11. The widths were measured on a screenshot over USB, in 17 columns per line, and every column gave the same width. Each line also has one light edge pixel (about a quarter grey), not counted below.
 
 | Pen size | Width on the page | Pen units for a plugin line that wide (96 a pixel) |
@@ -135,3 +105,7 @@ What it means for the widths in use today:
 
 > [!note] Decided in chat — 2026-12-16 (user:edwin)
 > In general I think we should introduce new pen sizes 0.05 and 0.075 instead and allow all the pen sizes to be specified for the guides line width.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin, cockpit card 5d3e9fb4be70)
+> Where should knowledge shared by all your Supernote plugins live (device measurements such as pen sizes in pixels, SDK behaviour such as layers 0 to 3 and the 804 error for recognition notes, layer names like "Guides", tags on lines, the line-width standard)?
+> → Accept — option 1: New shared docs repo: Recommended. A docs-only repo, e.g. ../supernote-plugins-common, with reference notes and shared decisions. Each plugin's notes link to it instead of keeping a copy; replaces the "copy in each repo" rule for the line-width standard.
