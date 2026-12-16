@@ -11,7 +11,7 @@ source: ["Edwin, 2026-12-16: \"Create the following features: We need to be able
 parent: "[[FEAT-0010-Line-Width]]"
 effort: "S"
 due: ""
-depends: ["[[TASK-0079-Line-Width-Row-Thin-Medium-Thick]]"]
+depends: ["[[TASK-0079-Line-Width-Lists-Every-Pen-Size]]"]
 blocks: []
 related: []
 tests: ["[[TST-0010-Line-Width-On-Device]]"]
@@ -22,6 +22,10 @@ tests: ["[[TST-0010-Line-Width-On-Device]]"]
 ## Definition of Done
 - [ ] Edwin runs every step of [[TST-0010-Line-Width-On-Device]] on the build from TASK-0079, and its Evidence holds what he saw, with the build version.
 - [ ] Anything that does not hold is fixed in this feature, or filed as an issue when its cause is not known.
+
+- [ ] Plugin lines at 0.1, 0.5 and 2.0 sit beside lines Edwin draws with the Supernote pen at the same sizes, and look the same width. A screenshot over USB is kept as evidence.
+- [ ] 0.05, 0.075 and 0.1 are three visibly different widths.
+- [ ] The draw time at 2.0 is noted next to the time at 0.05.
 
 ## Steps
 - [ ] Hand Edwin the build version and the TST-0010 steps.

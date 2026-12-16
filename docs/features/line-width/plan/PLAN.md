@@ -15,7 +15,7 @@ related: ["[[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]", "[[TASK-0073
 ## Delivery sequence
 1. Every guide line carries the `pg1` tag, and Replace removes by tag ([[TASK-0073-Guide-Lines-Carry-A-Tag]], under FEAT-0004). Not part of this feature, but it must land first.
 2. The lasso and the panel search skip tagged lines, at any width ([[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]]).
-3. The "Line width" row on both screens, the chosen width on every line, the horizon one step wider (400 with Thick lines), and the README ([[TASK-0079-Line-Width-Row-Thin-Medium-Thick]]). Build with `npm run build:plugin`.
+3. The "Line width" row and its sub-page listing every pen size (0.05 to 2.0) on both screens, the chosen size on every line at the Supernote pen's measured width, the horizon one size wider, and the README ([[TASK-0079-Line-Width-Lists-Every-Pen-Size]]). Build with `npm run build:plugin`.
 4. Edwin runs [[TST-0010-Line-Width-On-Device]] on the Supernote ([[TASK-0080-Run-Line-Width-On-Device]]).
 
 ## Dependencies
@@ -23,5 +23,5 @@ related: ["[[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]", "[[TASK-0073
 - **Soft:** [[TASK-0074-Panel-Edge-Choices-Become-A-Set]] (FEAT-0009) also edits `pageStrokeKind`.
 
 ## Open questions
-- The horizon at Thick is answered (Edwin, 2026-12-16): a fourth width, 400, for the horizon only.
-- Also answered (Edwin, 2026-12-16): every plugin repository holds an identical copy of the standard, and Tone Fill's Size row stays outside it ([[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]).
+- All answered by Edwin on 2026-12-16 ([[FEAT-0010-Line-Width]], "Decision record"). The latest, in chat, replaces Thin, Medium and Thick with every pen size plus 0.05 and 0.075; the horizon's "one step wider" is one size step in that list.
+- Not yet known: whether 0.075 (144 units) draws visibly between 0.05 and 0.1, and whether plugin lines match pen lines of the same size. TASK-0080 checks both.

@@ -144,7 +144,7 @@ items:
       risks: ["RISK-0008"]
     FEAT-0010:
       file: "docs/features/line-width/FEAT-0010-Line-Width.md"
-      title: "A Line width row, with widths shared by the drawing plugins"
+      title: "A Line width choice with every Supernote pen size, plus two thinner ones"
       status: planned
       owner: "user:edwin"
       tasks: ["TASK-0078", "TASK-0079", "TASK-0080"]
@@ -156,7 +156,7 @@ items:
       parent: FEAT-0010
       depends: [TASK-0079]
     TASK-0079:
-      file: docs/features/line-width/plan/tasks/TASK-0079-Line-Width-Row-Thin-Medium-Thick.md
+      file: docs/features/line-width/plan/tasks/TASK-0079-Line-Width-Lists-Every-Pen-Size.md
       status: backlog
       parent: FEAT-0010
       depends: [TASK-0073, TASK-0078]
@@ -581,7 +581,7 @@ items:
   decisions:
     ADR-0001:
       file: "docs/decisions/ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins.md"
-      title: "Line widths shared by the drawing plugins: Thin 100, Medium 200, Thick 300"
+      title: "Line widths shared by the drawing plugins: the Supernote pen sizes, plus 0.05 and 0.075"
       status: proposed
       related: ["FEAT-0010", "TASK-0073"]
   designs: {}
