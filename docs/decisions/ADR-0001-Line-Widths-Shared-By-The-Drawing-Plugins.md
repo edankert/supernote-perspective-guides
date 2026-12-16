@@ -10,7 +10,7 @@ source: ["Edwin, 2026-12-16: \"Create the following features: We need to be able
 decision: "Every drawing plugin that lets the user set how wide its lines are has a row named Line width with Thin, Medium and Thick, drawn at pen widths 100, 200 and 300, starting on Thin, with the description 'How wide the guides are drawn. Thin stays out of the way of the drawing.'"
 context: "Edwin asked for a line thickness choice in Perspective Guides and for it to be standardised across the plugins. Figure Guides already has such a row; Perspective Guides draws at 100 with a 200 horizon; Tone Fill's Size row mixes width and spacing; Layer Tools draws no lines."
 alternatives: ["Each plugin keeps its own names and widths", "Four widths including 400", "Widths in page pixels rather than pen units"]
-consequences: ["Perspective Guides needs its tag before it can draw wider guides (FEAT-0010)", "Figure Guides already conforms", "Tone Fill's Size row stays outside the standard unless Edwin decides otherwise", "The standard's text should also live beside the shared tag guide in Layer Tools"]
+consequences: ["Perspective Guides needs its tag before it can draw wider guides (FEAT-0010)", "Perspective Guides draws its horizon at 400 with Thick lines; 400 is not a shared width", "Figure Guides already conforms", "Tone Fill's Size row stays outside the standard unless Edwin decides otherwise", "The standard's text should also live beside the shared tag guide in Layer Tools"]
 supersedes: ""
 superseded: ""
 amends: ""
@@ -44,7 +44,7 @@ Option 1. Every drawing plugin that lets the user set how wide its lines are has
 - starting on **Thin**;
 - the one-line description **"How wide the guides are drawn. Thin stays out of the way of the drawing."**, with "guides" replaced by the plugin's own word for its lines where that reads better.
 
-A line that a plugin draws wider than the chosen width for emphasis, such as Perspective Guides' horizon or Figure Guides' contour strokes, stays inside these three widths.
+The three widths are the standard. A plugin may draw one line wider than Thick for emphasis, outside the row, when its own decision says so. Perspective Guides does: its horizon is one step wider than the lines, so with Thick lines it is drawn at 400 (Edwin, 2026-12-16, [[FEAT-0010-Line-Width]] open question 1). 400 is that plugin's horizon only and is not a shared width. Figure Guides' contour strokes stay inside the three widths (`contourWidth` caps them at Thick).
 
 A plugin must not use the pen width to recognise its own lines once it offers this row, because a user can draw at the same widths. It uses the shared tag in `userData` (Layer Tools REF-0001, "How to tag what a Supernote plugin draws").
 
@@ -54,7 +54,7 @@ A plugin must not use the pen width to recognise its own lines once it offers th
 - Widths in page pixels rather than pen units: the SDK takes pen units, and the pixel ratio is measured, not documented.
 
 ## Consequences
-- **Perspective Guides** (this repository): [[FEAT-0010-Line-Width]] adds the row. It needs [[TASK-0073-Guide-Lines-Carry-A-Tag]] first, because today the plugin knows its own lines by width.
+- **Perspective Guides** (this repository): [[FEAT-0010-Line-Width]] adds the row. It needs [[TASK-0073-Guide-Lines-Carry-A-Tag]] first, because today the plugin knows its own lines by width. Its horizon goes one step past Thick, to 400, with Thick lines; no other plugin needs to offer 400.
 - **Figure Guides**: already conforms. Follow-up in that repository: record the standard as its own decision pointing here (or to the shared reference note), and keep `WIDTH_CHOICES` and `ROW_DESCRIPTIONS.width` as they are. Its contour strokes are already capped at Thick (`contourWidth`).
 - **Tone Fill**: its Size row is not a line-width row, because it sets spacing as well. Follow-up in that repository: Edwin decides whether Size stays outside the standard (recommended), is mapped to 100, 200 and 300, or a separate Line width row is added ([[FEAT-0010-Line-Width]], open question 3). Either way, Tone Fill's own outlines, where it draws them, use these widths.
 - **Layer Tools**: draws nothing, so it has no row. Follow-up in that repository: if Edwin chooses to keep the standard there, add a reference note beside REF-0001 that copies this decision's list, and link it from each plugin's ADR ([[FEAT-0010-Line-Width]], open question 2).

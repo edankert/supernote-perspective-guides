@@ -20,10 +20,10 @@ tests: ["[[TST-0001-Geometry-Unit-Tests]]", "[[TST-0009-Panel-Edges-From-Several
 # The Panel edges page lets several sources be ticked, and the row shows them on one line
 
 ## Definition of Done
-- [ ] On the "Panel edges" page (`subPage === 'edges'` in `App.tsx`), a tap on a line turns its tick on or off and the page stays open. ‹ goes back to the guides screen. The lines are the page's layers top first, then "Template". There is no "None" line (FEAT-0009, open question 3).
+- [ ] On the "Panel edges" page (`subPage === 'edges'` in `App.tsx`), a tap on a line turns its tick on or off and the page stays open. ‹ goes back to the guides screen. The lines are the page's layers top first, then "Background Layer". There is no "None" line (FEAT-0009, open question 3).
 - [ ] The "Panel edges" row on the guides screen shows the summary from TASK-0074 on one line, in the same control width as the other rows.
 - [ ] The cut-off for the summary is set from a screenshot of the row on the device, and recorded in the constant's comment.
-- [ ] README "Panel edges" bullet describes the ticks, the starting choice, "None" when nothing is ticked, and the layer order rule for white. The screenshot `docs/images/guides-screen.png` is noted as out of date if it is not retaken.
+- [ ] README "Panel edges" bullet describes the ticks, the "Background Layer" line (the template, named as in the Layers panel), the starting choice ("Background Layer" and Main Layer), "None" when nothing is ticked, and the layer order rule: white clears panel lines on the layers below it. The screenshot `docs/images/guides-screen.png` is noted as out of date if it is not retaken.
 - [ ] [[TST-0007-Drawn-Panels-On-Device]] steps that say "Template only" or "None" are reworded for ticks, so the check still runs on the new build.
 - [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass, and a build is made with `npm run build:plugin` and installed with `npm run install:device`. The new version goes in this note.
 

@@ -37,18 +37,18 @@ A note page with the comic template of four horizontal panels, and three layers:
 
 ## Steps
 1. Draw two crosses on Sketch inside the second template box. Lasso them and tap "Draw guides". Open "Panel edges".
-2. Look at the page: Sketch, Panels 2, Main Layer (top first), then "Template". "Template" and "Main Layer" are ticked. Tap ‹.
+2. Look at the page: Sketch, Panels 2, Main Layer (top first), then "Background Layer". "Background Layer" and "Main Layer" are ticked. Tap ‹.
 3. On Panels 2, draw a straight line splitting the second box. Draw again with the starting choice.
 4. Open "Panel edges", tick "Panels 2", go back, and draw again.
-5. Untick "Template", go back, and draw again.
+5. Untick "Background Layer", go back, and draw again.
 6. On Main Layer, draw a closed box from four straight lines across two template boxes. Put a cross inside it on Sketch, lasso it and draw with only "Main Layer" ticked.
-7. On Main Layer, paint white over part of the line on Panels 2. Draw with "Template", "Main Layer" and "Panels 2" ticked.
+7. On Main Layer, paint white over part of the line on Panels 2. Draw with "Background Layer", "Main Layer" and "Panels 2" ticked.
 8. Untick everything and draw.
 
 ## Expect
 - Step 2: the layers are listed in the order of the Layers panel, and taps tick and untick without closing the page.
 - Step 3: the guides cross the line on Panels 2, because Panels 2 is not ticked.
-- Step 4: the guides stop at the line on Panels 2, and the "Panel edges" row reads "Template, Main Layer, Panels 2" or a shortened form such as "Template + 2 layers".
+- Step 4: the guides stop at the line on Panels 2, and the "Panel edges" row reads "Background Layer, Main Layer, Panels 2" or a shortened form such as "Background Layer + 2 layers".
 - Step 5: no "Reading the template" step shows, and the guides cross the template's box lines.
 - Step 6: the guides fill the drawn box and cross the template line inside it.
 - Step 7: the white on Main Layer does not open the line on Panels 2, because Panels 2 is above Main Layer.

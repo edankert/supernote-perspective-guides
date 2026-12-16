@@ -21,7 +21,7 @@ tests: ["[[TST-0009-Panel-Edges-From-Several-Layers-On-Device]]"]
 
 ## Definition of Done
 - [ ] Edwin runs every step of [[TST-0009-Panel-Edges-From-Several-Layers-On-Device]] on the build from TASK-0076, and its Evidence holds what he saw, with the build version.
-- [ ] [[TST-0007-Drawn-Panels-On-Device]] still passes on the same build with the starting choice ("Template", "Main Layer").
+- [ ] [[TST-0007-Drawn-Panels-On-Device]] still passes on the same build with the starting choice ("Background Layer", "Main Layer").
 - [ ] Anything that does not hold is fixed in this feature, or filed as an issue when its cause is not known.
 
 ## Steps

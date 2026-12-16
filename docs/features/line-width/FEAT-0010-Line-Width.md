@@ -39,12 +39,12 @@ The user can choose how wide the guide lines are drawn: Thin, Medium or Thick. T
 In scope:
 1. **A "Line width" row** on the guides screen and on the fan screen, with Thin, Medium and Thick, drawn as pen widths 100, 200 and 300 (ADR-0001). It starts on Thin, so guides look as they do today. Its one-line description is Figure Guides' text: "How wide the guides are drawn. Thin stays out of the way of the drawing." (71 characters).
 2. **Every guide line uses the chosen width**: straight and curved guides, verticals, the floor grid and the fan.
-3. **The horizon stays one step wider when the Horizon row is on Thick**: Thin lines get a Medium horizon (200, as today), Medium lines a Thick horizon (300). Thick lines get a Thick horizon, so there it differs from the other lines only by its darker shade (open question 1).
+3. **The horizon stays one step wider when the Horizon row is on Thick**: Thin lines get a Medium horizon (200, as today), Medium lines a Thick horizon (300), and Thick lines a horizon at 400. That fourth width is this plugin's horizon only; it is not offered in the row and is not one of the shared widths ([[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]). Edwin chose this on 2026-12-16 (open question 1). The SDK documents no upper limit on `penWidth`, and Tone Fill already draws Coarse lines at about 384 on the device, so 400 is expected to work; the device run confirms it.
 4. **The plugin's own lines are known by their tag** (`pg1|…` in `userData`, [[TASK-0073-Guide-Lines-Carry-A-Tag]]), at any width:
    - "Old guides: Replace" removes tagged lines; TASK-0073 already does this.
    - The panel search skips tagged lines as walls (`pageStrokeKind`).
    - The lasso skips tagged lines as marks. `getLassoGeometries` gives no `userData`, so marks are matched against `getLassoElements`, as Figure Guides does in `readLassoMarks` (`supernote-figure-guides/src/supernote.ts`).
-5. **Untagged lines keep the old rule.** A line of width 100 or 200 in a guide colour with no tag is still treated as a guide, so guides drawn by 1.2.0 and earlier are still removed by Replace and skipped as marks. The pen rule is not widened to 300: a user's own line at width 300 is never mistaken for a guide.
+5. **Untagged lines keep the old rule, plus the horizon's 400.** A line of width 100 or 200 in a guide colour with no tag is still treated as a guide, so guides drawn by 1.2.0 and earlier are still removed by Replace and skipped as marks. `isPluginGuide` also accepts 400 in a guide colour, so a horizon at 400 is known as a guide with or without its tag. It is not widened to 300: a user's own line at width 300 is never mistaken for a guide. A user's own line at 400 in black or grey is taken for a guide, as one at 100 is.
 6. README: the paragraph under the marks ("The plugin draws its guides in the thinnest pen width…") and the "Line colour" sentence are rewritten for the tag; a "Line width" bullet is added.
 
 Out of scope:
@@ -58,15 +58,15 @@ Out of scope:
 - **One more row on the compact screen.** The guides screen fits about nine rows in 1075 of 1365 units ([[FEAT-0004-Guides-Screen-Redesign]], build 1.1.10). A tenth row may push the last rows below the fold, where "▼ More below" shows. That is the existing behaviour for a long list, so no row is removed.
 
 ## Open questions
-These need Edwin. The plan builds the recommendation.
-1. **How does "Horizon: Thick" behave when the lines are already Thick?** Options: (a) the horizon is one step wider than the lines, up to Thick, so at Thick it is only darker; (b) the horizon may go one step beyond the standard (400) at Thick; (c) the Horizon row loses Thick and Thin and the horizon always uses the line width, darker. Recommendation: (a). It keeps the horizon inside the shared widths and changes nothing at Thin.
+Question 1 was answered by Edwin on 2026-12-16 (under "Decision record"). Questions 2 and 3 are still open; the plan builds the recommendation for those.
+1. **How does "Horizon: Thick" behave when the lines are already Thick?** Options: (a) the horizon is one step wider than the lines, up to Thick, so at Thick it is only darker; (b) the horizon may go one step beyond the standard (400) at Thick; (c) the Horizon row loses Thick and Thin and the horizon always uses the line width, darker. Recommendation was (a). **Answered 2026-12-16: (b), "One step wider: A fourth width above Thick, only for the horizon."** The value is 400, one step of 100 above Thick. Scope item 3 and [[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]] follow.
 2. **Where should the shared standard live?** Options: (a) the full text in ADR-0001 here, and each other plugin records its own ADR that points to it; (b) a reference note in the Layer Tools repository beside its REF-0001 on tags, the existing home of cross-plugin conventions, with each plugin's ADR pointing to it; (c) a copy of the same reference note in each repository. Recommendation: (b). One text, kept where the shared tag is already explained, and public with Layer Tools. Until it exists, ADR-0001 holds the full text.
 3. **Should Tone Fill's Size row follow the standard?** Its Fine, Medium and Coarse set the line width (about 1, 2 and 4 pixels) and the spacing together, so it is not a pure line-width row. Options: (a) leave Size as it is, outside the standard; (b) map its widths to 100, 200 and 300, which makes Coarse tone lighter; (c) add a separate Line width row to Tone Fill. Recommendation: (a). The standard is for rows that set only how wide lines are.
 
 ## Acceptance
 - The guides screen and the fan screen show a "Line width" row with Thin, Medium and Thick, starting on Thin.
 - With Thin the guides look as in 1.2.0. With Medium and Thick every guide line is visibly wider; the device's `getElements` reports pen widths 200 and 300.
-- With "Horizon: Thick" the horizon is one step wider than the lines, up to Thick.
+- With "Horizon: Thick" the horizon is one step wider than the lines: 200, 300 or 400 for Thin, Medium or Thick lines. The device accepts 400.
 - Drawing again with "Old guides: Replace" removes Medium and Thick guides drawn by this build, and removes untagged guides drawn by 1.2.0.
 - A lasso that holds marks and Thick guides from an earlier draw reads only the marks.
 - A Thick guide on a layer ticked under "Panel edges" does not split the panel.
@@ -105,3 +105,10 @@ Checked: [[FEAT-0004-Guides-Screen-Redesign]] (`doing`) with [[TASK-0073-Guide-L
 - Tasks: [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]], [[TASK-0079-Line-Width-Row-Thin-Medium-Thick]], [[TASK-0080-Run-Line-Width-On-Device]]
 - Tests: [[TST-0010-Line-Width-On-Device]], [[TST-0001-Geometry-Unit-Tests]]
 - Code: `src/marks.ts` (`GUIDE_WIDTH`, `HORIZON_WIDTH_THICK`, `isPluginGuide`, `readMarks`), `src/plan.ts` (`horizonWidth`, `ROW_DESCRIPTIONS`, `guidesRows`, `FAN_ROWS`, `pageStrokeKind`, `markCentre`), `src/guides.ts` (`paintGuides`, `paintCurves`), `src/supernote.ts` (`PEN_WIDTH_MIN`, `readLassoShapes`), `App.tsx`, `README.md`
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
+> 4 questions
+> → Accept:
+> 4. Line width (FEAT-0010): with the lines set to Thick, what should "Horizon: Thick" do? → One step wider: A fourth width above Thick, only for the horizon.

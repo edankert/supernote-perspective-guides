@@ -23,11 +23,11 @@ Today "Panel edges" holds one value (`StopAt` in `src/plan.ts`). After this task
 
 ## Definition of Done
 - [ ] A new type replaces `StopAt`, for example `PanelEdges = {template: boolean; layers: {name: string; layerId: number}[]}`. Nothing ticked means "None".
-- [ ] The list of choices (today `stopAtChoices`) gives the page's layers top first, leaving out the guides layer and any layer named "Guides", then "Template". Unit test.
+- [ ] The list of choices (today `stopAtChoices`) gives the page's layers top first, leaving out the guides layer and any layer named "Guides", then "Background Layer". Unit test.
 - [ ] A toggle function turns one choice on or off and keeps the layers in Layers-panel order. Unit test.
-- [ ] The starting choice is "Template" plus Main Layer (by name, else layer id 0), else "Template" alone. Unit test for each case.
+- [ ] The starting choice is "Background Layer" plus Main Layer (by name, else layer id 0), else "Background Layer" alone. Unit test for each case.
 - [ ] The remembered choice keeps the template tick and the layer names this page has. When that leaves nothing ticked although something was ticked before, the starting choice is used. Unit tests.
-- [ ] The row summary gives "None", "Template", "Template, Main Layer", "Main Layer, Sketch", and "Template + 2 layers" when the full text is longer than a cut-off constant. Unit tests.
+- [ ] The row summary gives "None", "Background Layer", "Background Layer, Main Layer", "Main Layer, Sketch", and "Background Layer + 2 layers" when the full text is longer than a cut-off constant. Unit tests.
 - [ ] `pageStrokeKind` takes the set of ticked layer ids in place of one id. Its existing cases still pass, and one new test shows a line on a second ticked layer counts while a line on an unticked layer is skipped.
 - [ ] `panelSentence` names the sources: "from the template and Main Layer, Sketch", "from Main Layer, Sketch", "from the template". Unit tests.
 - [ ] `ROW_DESCRIPTIONS.stopAt` is reworded for ticks and stays within `ROW_DESCRIPTION_MAX` (85). Suggested: "The guides stay in one panel. Tick the layers and template that make its edges." (79 characters).
@@ -39,5 +39,6 @@ Today "Panel edges" holds one value (`StopAt` in `src/plan.ts`). After this task
 - [ ] Change `pageStrokeKind` and `panelSentence`.
 
 ## Notes
+- The template's line is labelled "Background Layer" (Edwin, 2026-12-16). The value behind it is still the template picture; the summary uses the label, the report sentence keeps "the template".
 - Keep the type small: the template tick is a boolean, not a fake layer with id -1. `pickableLayers` already drops the background layer, and `modifyLayers` fails when id -1 is in a list (RISK-0003).
 - [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] in FEAT-0010 also edits `pageStrokeKind`; whichever lands second rebases.

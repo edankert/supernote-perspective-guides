@@ -23,5 +23,5 @@ related: ["[[TASK-0043-Stop-At-Chooses-A-Layer]]"]
 - **Soft:** [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] (FEAT-0010) also edits `pageStrokeKind`. Land one, then rebase the other.
 
 ## Open questions
-- The three questions in [[FEAT-0009-Panel-Edges-From-Several-Layers]], "Open questions": white across layers, the template's label, and a "None" line. The plan builds the recommendations.
+- Answered by Edwin on 2026-12-16: white clears lines on lower layers; the template's line is labelled "Background Layer"; there is no "None" line ([[FEAT-0009-Panel-Edges-From-Several-Layers]], "Decision record").
 - How many characters the row's value column holds on the device. TASK-0076 measures it on the screenshot and sets the cut-off.

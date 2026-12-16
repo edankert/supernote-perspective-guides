@@ -45,7 +45,7 @@ A note page with the comic template, on which Perspective Guides 1.2.0 has alrea
 
 ## Expect
 - Step 1: a "Line width" row shows after "Line colour", set to Thin, with the line "How wide the guides are drawn. Thin stays out of the way of the drawing."
-- Step 2: the 1.2.0 guides are gone, and the new guides are clearly wider. With "Horizon: Thick" the horizon is no wider than the other lines, and darker.
+- Step 2: the 1.2.0 guides are gone, and the new guides are clearly wider. With "Horizon: Thick" the horizon is wider still than the Thick lines (pen width 400), and darker. The draw reports no failed lines.
 - Step 3: the screen reports the same vanishing points as in step 2, so the Thick guides in the lasso were not read as marks. The Thick guides are replaced by Medium ones, and the horizon is Thick.
 - Step 4: the cross is read as a mark.
 - Step 5: the cross is still there after the redraw.

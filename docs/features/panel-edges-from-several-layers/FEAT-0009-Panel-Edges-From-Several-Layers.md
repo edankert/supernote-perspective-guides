@@ -38,11 +38,11 @@ The "Panel edges" page will let the user tick several sources at once: any of th
 
 ## Scope
 In scope:
-1. **Several sources can be ticked.** The "Panel edges" page lists the page's layers top first, as the Layers panel does, then "Template". Each line has a tick that a tap turns on or off; the page stays open until the user goes back with ‹. The layer the guides go on and any layer named "Guides" are left out, as today.
-2. **The template is one of the choices.** With "Template" ticked the template's ink is the first set of walls, as today. With it unticked the template is not read at all, so the draw skips the "Reading the template" step and its 26 seconds. The walls then come from the ticked layers alone, and the page edges.
+1. **Several sources can be ticked.** The "Panel edges" page lists the page's layers top first, as the Layers panel does, then "Background Layer". Each line has a tick that a tap turns on or off; the page stays open until the user goes back with ‹. The layer the guides go on and any layer named "Guides" are left out, as today.
+2. **The template is one of the choices.** With "Background Layer" ticked the template's ink is the first set of walls, as today. With it unticked the template is not read at all, so the draw skips the "Reading the template" step and its 26 seconds. The walls then come from the ticked layers alone, and the page edges.
 3. **Nothing ticked means "None".** The guides cover the whole page and nothing is read, as "None" does today.
 4. **Layers apply in the order they are stacked.** The walls start from the template (when ticked), then each ticked layer from the bottom of the Layers panel to the top, and within one layer each stroke in drawing order (`numInPage`). A dark straight line adds a wall; a white stroke clears the walls under it, whether they came from the template, an earlier stroke on its own layer, or a lower layer. So white on Main Layer can cut a line on the template, but not a line on a layer above Main Layer. This is the page as it looks, and with one layer ticked it gives the same panel as today.
-5. **The row shows what is ticked on one line.** For example "Template, Main Layer", "Main Layer, Sketch" or "None". When the names do not fit the value column, it shows the first and a count, such as "Template + 2 layers". The row's one-line description is reworded to fit the new meaning.
+5. **The row shows what is ticked on one line.** For example "Background Layer, Main Layer", "Main Layer, Sketch" or "None". When the names do not fit the value column, it shows the first and a count, such as "Background Layer + 2 layers". The row's one-line description is reworded to fit the new meaning.
 6. **The report names the sources.** The panel sentence (`panelSentence`) says "from the template and Main Layer, Sketch", or "from Main Layer" with the template left out.
 7. **The choice is remembered while the plugin runs**, as today: the template tick, and the ticked layers by name. A name the page does not have is dropped.
 8. README ("Panel edges" bullet) and the acceptance check [[TST-0007-Drawn-Panels-On-Device]] are updated to the new page.
@@ -54,22 +54,22 @@ Out of scope:
 
 ## Assumptions
 These are the readings the request most directly supports. The implementer builds them unless Edwin says otherwise.
-- **The starting choice is today's default.** "Template" and "Main Layer" are ticked when the page has a layer called Main Layer; otherwise "Template" and the layer with id 0; otherwise "Template" alone. This keeps every draw Edwin makes today the same.
+- **The starting choice is today's default.** "Background Layer" and "Main Layer" are ticked when the page has a layer called Main Layer; otherwise "Background Layer" and the layer with id 0; otherwise "Background Layer" alone. This keeps every draw Edwin makes today the same.
 - **A remembered choice whose layers are all missing** on a new page, with the template unticked, falls back to the starting choice, so the user is not silently switched to "None".
-- **The template's line is called "Template".** Edwin's word for it is "the template layer". The Supernote's Layers panel calls the bottom layer "Background Layer"; see open question 2.
+- **The template's line is called "Background Layer"**, the name the Supernote's Layers panel uses for the bottom layer (Edwin, 2026-12-16, open question 2). The code still reads the template picture for it, as today; only the label changes. The report sentence and the README keep the word "template" for what that line contributes, for example "from the template and Main Layer".
 - **Several layers cost no extra device call.** `getElements` already returns every layer of the page in one call; the filter keeps a set of layer ids in place of one.
 
 ## Open questions
-These need Edwin. The work that does not depend on them can start; the plan builds the recommendation.
-1. **Should a white stroke on a higher layer clear a line on a lower layer?** Options: (a) yes, layers apply bottom to top, as the page looks (Scope item 4); (b) no, white clears only lines on its own layer and the template. Recommendation: (a). It matches what the user sees, and with one layer ticked it behaves as today.
-2. **What is the template's line called on the page?** Options: (a) "Template"; (b) "Background Layer", as the Layers panel names it; (c) "Template (Background Layer)". Recommendation: (a), because the template is drawn in the background layer, and the row text and README already say "template".
-3. **Is an explicit "None" line still wanted on the page?** Options: (a) no, untick everything and the row shows "None"; (b) keep a "None" line at the bottom that unticks everything in one tap. Recommendation: (a); with two or three ticks to clear, a separate line adds little.
+All three were answered by Edwin on 2026-12-16; his words are under "Decision record".
+1. **Should a white stroke on a higher layer clear a line on a lower layer?** Options: (a) yes, layers apply bottom to top, as the page looks (Scope item 4); (b) no, white clears only lines on its own layer and the template. Recommendation: (a). It matches what the user sees, and with one layer ticked it behaves as today. **Answered 2026-12-16: (a), "Yes, clears below".**
+2. **What is the template's line called on the page?** Options: (a) "Template"; (b) "Background Layer", as the Layers panel names it; (c) "Template (Background Layer)". Recommendation was (a). **Answered 2026-12-16: (b), "Background Layer".** Every label, example and check in this feature now says "Background Layer".
+3. **Is an explicit "None" line still wanted on the page?** Options: (a) no, untick everything and the row shows "None"; (b) keep a "None" line at the bottom that unticks everything in one tap. Recommendation: (a); with two or three ticks to clear, a separate line adds little. **Answered 2026-12-16: (a), "No, untick all".**
 
 ## Acceptance
-- The "Panel edges" page lists the page's layers top first and then "Template", each with a tick that a tap turns on or off, and the page stays open until ‹ is tapped.
-- With "Template" and "Main Layer" ticked (the starting choice on a page with Main Layer), the panel and the guides are the same as in 1.2.0 with "Panel edges: Main Layer".
+- The "Panel edges" page lists the page's layers top first and then "Background Layer", each with a tick that a tap turns on or off, and the page stays open until ‹ is tapped.
+- With "Background Layer" and "Main Layer" ticked (the starting choice on a page with Main Layer), the panel and the guides are the same as in 1.2.0 with "Panel edges: Main Layer".
 - With "Main Layer" and a second layer ticked, a straight line on the second layer splits a panel, and the guides stop at it.
-- With "Template" unticked and a box drawn from straight lines on a ticked layer, the guides fill that box, cross the template's lines, and the draw does not show "Reading the template".
+- With "Background Layer" unticked and a box drawn from straight lines on a ticked layer, the guides fill that box, cross the template's lines, and the draw does not show "Reading the template".
 - With nothing ticked, the row says "None" and the guides cover the whole page.
 - White pen on a ticked layer clears a line on the template or on a lower ticked layer, and does not clear a line on a higher ticked layer.
 - Lines on unticked layers never stop the guides.
@@ -79,7 +79,7 @@ These need Edwin. The work that does not depend on them can start; the plan buil
 Not built yet. [[TST-0009-Panel-Edges-From-Several-Layers-On-Device]] is the acceptance check; [[TST-0001-Geometry-Unit-Tests]] (`npm test`) covers the pure parts in `src/plan.ts` and `src/pixels.ts`.
 
 ## Spec-ambiguity check (2026-12-16)
-- Terms: "the template layer" has two readings in this project: the template picture the plugin decodes, and the background layer in the Layers panel. They are the same pixels; the plugin reads the picture. Open question 2 settles the label only.
+- Terms: "the template layer" has two readings in this project: the template picture the plugin decodes, and the background layer in the Layers panel. They are the same pixels; the plugin reads the picture, and the line is labelled "Background Layer" (open question 2).
 - Observable: each acceptance line names what the page shows after a draw.
 - Bounded: which lines of a layer count, the drawn frame and the fan screen are out of scope.
 - Verifiable: [[TST-0009-Panel-Edges-From-Several-Layers-On-Device]] is written.
@@ -104,3 +104,12 @@ Checked: [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`) and its [[TASK-0043-Sto
 - Tasks: [[TASK-0074-Panel-Edge-Choices-Become-A-Set]], [[TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order]], [[TASK-0076-Panel-Edges-Page-With-Ticks]], [[TASK-0077-Run-Panel-Edges-From-Several-Layers-On-Device]]
 - Tests: [[TST-0009-Panel-Edges-From-Several-Layers-On-Device]], [[TST-0001-Geometry-Unit-Tests]]
 - Code: `src/plan.ts` (`StopAt`, `stopAtChoices`, `defaultStopAt`, `resolveStopAt`, `pageStrokeKind`, `panelSentence`, `ROW_DESCRIPTIONS.stopAt`), `src/supernote.ts` (`prepareTemplateRegion`, `readPageStrokes`, `readTemplateInkMap`), `src/pixels.ts` (`applyPageStrokes`), `App.tsx` (`subPage === 'edges'`), `README.md`
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
+> 4 questions
+> → Accept:
+> 1. Panel edges from several layers (FEAT-0009): should white pen on a higher layer clear panel lines on the layers below it? → Yes, clears below: Recommended. Matches how the page looks: a line hidden under white is not a panel edge.
+> 2. What should the template's line on the "Panel edges" page be called? → Background Layer: The name the Supernote's Layers panel uses for it.
+> 3. Should the "Panel edges" page keep a separate "None" line? → No, untick all: Recommended. With nothing ticked the row shows "None" and the guides cover the whole page.
