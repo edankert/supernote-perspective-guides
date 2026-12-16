@@ -1,0 +1,64 @@
+---
+type: "[[task]]"
+id: TASK-0073
+title: "Every guide line carries a tag that names its drawing and its part"
+status: backlog
+phase:
+owner: unassigned
+created: 2026-12-16
+updated: 2026-12-16
+source: ["Edwin, 2026-12-16, in the Layer Tools project: \"We can update the other plugins, please suggest\"; and to the question whether Tone Fill and Perspective Guides take the shared tag: \"1. yes\""]
+parent: "[[FEAT-0004-Guides-Screen-Redesign]]"
+effort: "S"
+due: ""
+depends: []
+blocks: []
+related: ["[[TASK-0064-Old-Guides-Row-Replace-Or-Keep]]", "[[TASK-0030-Choose-Or-Name-The-Layer]]"]
+tests: ["[[TST-0001-Geometry-Unit-Tests]]"]
+---
+
+# Every guide line carries a tag that names its drawing and its part
+
+Today the plugin knows its own guides only by their pen: width 100 or 200, in black, dark grey or light grey (`isPluginGuide` in `src/marks.ts`). A line the user or another plugin drew with that pen looks the same. With this task every new guide line says that it is one, which drawing it belongs to, and what kind of line it is. The Layer Tools plugin can then offer to move or remove only some of the guides.
+
+Planned for the next release after 1.2.0. A line gets its tag when it is drawn, so guides already in notes stay without one.
+
+## The form
+`pg1|<drawing id>|<part>`, written into the element's `userData` text.
+- **Mark and version:** `pg1`.
+- **Drawing id:** six characters of 0-9 and a-z, new for each tap on the draw button.
+- **Part:** what the line is, in one plain word.
+
+Figure Guides writes the same form with the mark `fg1`. Its `src/tag.ts` is the working example, and the code may be copied: `/Users/Edwin/Dev/repos/supernote-figure-guides/src/tag.ts`. The form is explained in the Layer Tools repository, `docs/reference/REF-0001-Tagging-What-A-Plugin-Draws.md`, and the reason in its FEAT-0005 ("Move or remove only the guides or the tone on a layer").
+
+| Part | Which lines |
+| --- | --- |
+| `horizon` | The horizon |
+| `guide` | The lines to a vanishing point, straight or curved, and the lines of the fan |
+| `vertical` | The vertical lines, also when they lean with a tilted horizon |
+| `grid` | The floor grid |
+
+## What must keep working
+- **Guides without a tag.** "Old guides: Replace" goes on removing them by their pen, as today. Otherwise the old guides in existing notes would pile up.
+- **Reading the marks.** `getLassoGeometries` gives no `userData`, so the lasso's own reading of marks goes on using the pen.
+- **PDFs.** The lines go in through `insertPageElements` and carry the same tag. Whether a PDF keeps it is not known, and nothing depends on it.
+
+## Lines Replace must spare
+Figure Guides draws thin lines in light grey by default: width 100, colour 201. That is this plugin's own pen, so "Old guides: Replace" removes a figure's lines when they lie on the same layer inside the area drawn. This follows from the code and has not been seen on the Supernote. A line whose `userData` has the shared form with another mark, such as `fg1|…` or `tf1|…`, is therefore left alone, whatever its pen.
+
+## Definition of Done
+- [ ] A pure file writes and reads the tag, with unit tests: a round trip, an empty or foreign text, another plugin's tag.
+- [ ] Every line of one tap on "Draw guides" or "Draw fan" carries `pg1`, one id for the whole draw, and its part; straight and curved guides both.
+- [ ] `guideElementsToRemove` removes a line with the `pg1` tag, removes an untagged line in the guide pen as today, and leaves a line with another plugin's tag alone; unit tests for all three.
+- [ ] The device log says after a draw with Replace how many of the removed lines had the tag.
+- [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
+- [ ] On the Supernote: draw guides twice with Replace, on a layer that also holds a figure guide. The second draw removes the first guides by their tag, and the figure guide stays.
+
+## Steps
+- [ ] `guideLines` and `curvedGuides` give two lists, `horizons` and `others`, and `others` mixes three kinds of line. Keep the kind with each line, through the cutting to a panel (`cutGuides`, `cutCurves`) and the colouring (`paintGuides`, `paintCurves`).
+- [ ] Pass the parts to `drawSegments` beside the colours and widths, from its three calls in `App.tsx`, and set `userData` in `makeElements` in `src/supernote.ts`.
+- [ ] Extend `guideElementsToRemove` in `src/plan.ts`.
+
+## Notes
+- The fan screen on its own "Guides" layer empties that whole layer (`clear-layer`), whatever is on it. This task does not change that.
+- Whether the plugin stops removing untagged lines by their pen one day is open; Edwin has not decided it.
