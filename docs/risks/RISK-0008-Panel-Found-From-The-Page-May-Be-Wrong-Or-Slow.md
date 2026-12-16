@@ -20,6 +20,7 @@ related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0002-Line-Insert-Spe
 - **A white stroke does not fully clear the template line.** How a stroke's `penWidth` maps to page pixels is unknown. If the plugin draws a white stroke narrower than it looks, a strip of template ink stays and the merged panel is still split.
 - **A divider leaks.** A drawn straight line that stops a few pixels short of the template line leaves a gap, and the panel runs into the neighbouring one.
 - **A drawing traps the marks.** A closed shape of straight lines already drawn in the panel becomes a panel of its own if the marks' centre falls inside it. Freehand drawings cannot do this, since only straight lines make panel edges (2026-12-11).
+- **Several layers, or no template ([[FEAT-0009-Panel-Edges-From-Several-Layers]]).** With several layers ticked, a white stroke on a higher layer also clears lines on lower layers, so a cover-up meant for one layer may open a panel edge on another. With the template unticked, a gap in a hand-drawn box has no template line behind it, and the guides cover the whole page. Unit tests in [[TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order]] and the device check [[TST-0009-Panel-Edges-From-Several-Layers-On-Device]] cover both.
 - **Each draw is slower.** Every "Template lines" draw now reads all of the page's strokes with `getElements`, not only "All layers below" draws. A page with many strokes may add seconds.
 
 ## Mitigation

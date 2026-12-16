@@ -1,0 +1,27 @@
+---
+type: "[[plan]]"
+title: "Panel edges from several layers plan"
+status: draft
+owner: user:edwin
+created: 2026-12-16
+updated: 2026-12-16
+source: ["Edwin, 2026-12-16: \"Create the following features: We need to be able to select the layers (including the template layer) used for the panels. This also means that we need to be able to ignore the template layer as well. We need to be able to specify the thickness of the lines (this needs to be standardised across the plugins).\""]
+implements: ["[[FEAT-0009-Panel-Edges-From-Several-Layers]]"]
+related: ["[[TASK-0043-Stop-At-Chooses-A-Layer]]"]
+---
+
+# Panel edges from several layers plan
+
+## Delivery sequence
+1. The choice becomes a set: the template tick and a list of ticked layers, with the starting choice, the remembered choice, the row summary and the report sentence, all pure and unit-tested in `src/plan.ts` ([[TASK-0074-Panel-Edge-Choices-Become-A-Set]]).
+2. The draw reads the panel from that set: no template read when the template is unticked, and the ticked layers applied bottom to top in `prepareTemplateRegion` and `applyPageStrokes` ([[TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order]]).
+3. The "Panel edges" page becomes a ticked list that stays open, and README and TST-0007 follow ([[TASK-0076-Panel-Edges-Page-With-Ticks]]). Build with `npm run build:plugin`.
+4. Edwin runs [[TST-0009-Panel-Edges-From-Several-Layers-On-Device]] on the Supernote ([[TASK-0077-Run-Panel-Edges-From-Several-Layers-On-Device]]).
+
+## Dependencies
+- **Hard:** step 2 and step 3 need step 1's types. Step 4 needs a build with steps 1 to 3.
+- **Soft:** [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] (FEAT-0010) also edits `pageStrokeKind`. Land one, then rebase the other.
+
+## Open questions
+- The three questions in [[FEAT-0009-Panel-Edges-From-Several-Layers]], "Open questions": white across layers, the template's label, and a "None" line. The plan builds the recommendations.
+- How many characters the row's value column holds on the device. TASK-0076 measures it on the screenshot and sets the cut-off.

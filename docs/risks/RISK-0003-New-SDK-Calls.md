@@ -9,7 +9,7 @@ updated: 2026-12-09
 source: ["node_modules/sn-plugin-lib/lib/typescript/src/sdk/PluginFileAPI.d.ts"]
 likelihood: medium
 impact: medium
-mitigation: ["[[TASK-0007-Device-Probe-Shapes-And-Layers]]"]
+mitigation: ["[[TASK-0007-Device-Probe-Shapes-And-Layers]]", "[[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]]"]
 related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[RISK-0002-Line-Insert-Speed]]"]
 ---
 
@@ -23,6 +23,7 @@ related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[RISK-0002-Line-Insert-Speed]]"
 - `modifyLayers` fails with error 107 if the list includes the background layer (id -1). Leaving that layer out works.
 - A plugin-made layer survived closing and reopening a new note.
 - Still unexplained: in Edwin's Sketchbook note, two plugin-made layers and their 24 lines vanished without anyone deleting them. That note was open while the probe changed it, and `modifyLayers` had just failed there. This is why the risk stays open.
+- `getLassoElements` is new to this plugin with [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] (FEAT-0010): it reads the lasso's tags so wide guides are not taken for marks. Figure Guides uses it on the same device and falls back to `getLassoGeometries` when it fails; this plugin plans the same fallback. Its speed on a large lasso is not known.
 - Not yet tried: a document (PDF) page, `deleteLayers`, and what one undo removes after `insertElements`. [[TST-0003-Guides-From-Marks-On-Device]] covers them.
 
 ## Mitigation

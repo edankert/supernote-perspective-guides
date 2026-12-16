@@ -45,18 +45,18 @@ docs_system:
 
 # ID allocation helpers (highest allocated numbers).
 counters:
-  ADR: 0
+  ADR: 1
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 8
+  FEAT: 10
   ISS: 6
   PHASE: 0
   REQ: 0
   RISK: 8
   REL: 3
-  TASK: 73
-  TST: 8
+  TASK: 80
+  TST: 10
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
 # Current focus (set when something is actively being worked).
@@ -135,7 +135,55 @@ items:
       status: backlog
       phase: PHASE-999
       owner: "user:edwin"
+    FEAT-0009:
+      file: "docs/features/panel-edges-from-several-layers/FEAT-0009-Panel-Edges-From-Several-Layers.md"
+      title: "Panel edges from several layers, with the template as one choice that can be left out"
+      status: planned
+      owner: "user:edwin"
+      tasks: ["TASK-0074", "TASK-0075", "TASK-0076", "TASK-0077"]
+      risks: ["RISK-0008"]
+    FEAT-0010:
+      file: "docs/features/line-width/FEAT-0010-Line-Width.md"
+      title: "A Line width row, with widths shared by the drawing plugins"
+      status: planned
+      owner: "user:edwin"
+      tasks: ["TASK-0078", "TASK-0079", "TASK-0080"]
+      risks: ["RISK-0003", "RISK-0005"]
   tasks:
+    TASK-0080:
+      file: docs/features/line-width/plan/tasks/TASK-0080-Run-Line-Width-On-Device.md
+      status: backlog
+      parent: FEAT-0010
+      depends: [TASK-0079]
+    TASK-0079:
+      file: docs/features/line-width/plan/tasks/TASK-0079-Line-Width-Row-Thin-Medium-Thick.md
+      status: backlog
+      parent: FEAT-0010
+      depends: [TASK-0073, TASK-0078]
+    TASK-0078:
+      file: docs/features/line-width/plan/tasks/TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides.md
+      status: backlog
+      parent: FEAT-0010
+      depends: [TASK-0073]
+    TASK-0077:
+      file: docs/features/panel-edges-from-several-layers/plan/tasks/TASK-0077-Run-Panel-Edges-From-Several-Layers-On-Device.md
+      status: backlog
+      parent: FEAT-0009
+      depends: [TASK-0075, TASK-0076]
+    TASK-0076:
+      file: docs/features/panel-edges-from-several-layers/plan/tasks/TASK-0076-Panel-Edges-Page-With-Ticks.md
+      status: backlog
+      parent: FEAT-0009
+      depends: [TASK-0074]
+    TASK-0075:
+      file: docs/features/panel-edges-from-several-layers/plan/tasks/TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order.md
+      status: backlog
+      parent: FEAT-0009
+      depends: [TASK-0074]
+    TASK-0074:
+      file: docs/features/panel-edges-from-several-layers/plan/tasks/TASK-0074-Panel-Edge-Choices-Become-A-Set.md
+      status: backlog
+      parent: FEAT-0009
     TASK-0073:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0073-Guide-Lines-Carry-A-Tag.md
       status: backlog
@@ -229,10 +277,6 @@ items:
       parent: FEAT-0006
     TASK-0049:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0049-One-Button-Style-And-One-Control-Width.md
-      status: done
-      parent: FEAT-0004
-    TASK-0048:
-      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0048-Name-And-Description-Left-Controls-Right.md
       status: done
       parent: FEAT-0004
     TASK-0047:
@@ -502,6 +546,14 @@ items:
       file: "docs/tests/acceptance/TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device.md"
       title: "Floor grid and tilted upright lines on a Supernote"
       status: active
+    TST-0009:
+      file: "docs/tests/acceptance/TST-0009-Panel-Edges-From-Several-Layers-On-Device.md"
+      title: "Panel edges from several layers on a Supernote"
+      status: draft
+    TST-0010:
+      file: "docs/tests/acceptance/TST-0010-Line-Width-On-Device.md"
+      title: "Line width on a Supernote"
+      status: draft
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
@@ -526,7 +578,12 @@ items:
       features: ["FEAT-0007", "FEAT-0003", "FEAT-0004"]
   workflows: {}
   changes: {}
-  decisions: {}
+  decisions:
+    ADR-0001:
+      file: "docs/decisions/ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins.md"
+      title: "Line widths shared by the drawing plugins: Thin 100, Medium 200, Thick 300"
+      status: proposed
+      related: ["FEAT-0010", "TASK-0073"]
   designs: {}
 
 # Latest release context for agents (lightweight; full history in REL-* notes).
@@ -542,11 +599,11 @@ items:
 
 metrics:
   counts:
-    features_total: 8
+    features_total: 10
     features_done: 3
     phases_total: 1
     phases_done: 0
-    tasks_total: 73
+    tasks_total: 80
     tasks_done: 51
     tests_total: 1
     tests_passing: 0
@@ -555,4 +612,4 @@ metrics:
     issues_triage: 0
     risks_open: 8
     releases_total: 3
-    decisions_total: 0
+    decisions_total: 1
