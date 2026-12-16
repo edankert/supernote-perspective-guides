@@ -6,7 +6,7 @@ status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: "2026-12-15"
+updated: "2026-12-16"
 verification_waiver: "The criterion that a floor grid adds at most about 3 s to a draw at 24 lines was not timed. Edwin, 2026-12-15: \"skip the measurement, the times with the floor grid on does not seem to be excessive.\" Estimate from the tablet log: about 1 to 2 s."
 waiver_expires: 2027-03-15
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\""]
@@ -180,3 +180,7 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-15 (user:edwin)
 > 1.2.0 (versionCode 76) is installed on the tablet. Should I publish it now: push main, tag v1.2.0, create the GitHub release with the .snplg, and wait for CI?
 > → Accept — option 1: Publish now: Push, tag v1.2.0, GitHub release, CI check, then mark REL-0003 released. You upload to InkHub.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
+> Composition guides (thirds, golden section and spiral, the squares from each end, dynamic symmetry, the armature): where should they go, and when?
+> → Accept — option 1: Own plugin, later: Recommended. A future "Composition Guides" plugin in its own repo, written down now and built later. It reuses the panel finding and the Guides layer from Perspective Guides.

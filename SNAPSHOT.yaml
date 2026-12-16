@@ -50,7 +50,7 @@ counters:
     last_date: 0
   DES: 0
   FEAT: 8
-  ISS: 5
+  ISS: 6
   PHASE: 0
   REQ: 0
   RISK: 8
@@ -427,6 +427,13 @@ items:
     ISS-0005:
       file: "docs/issues/ISS-0005-What-The-Pen-Events-Deliver-Is-Not-Known.md"
       title: "What the pen events deliver on the Supernote is not known (Event Probe plugin, later)"
+      status: deferred
+      severity: low
+      component: ""
+      features: []
+    ISS-0006:
+      file: "docs/issues/ISS-0006-Composition-Guides-Plugin-For-Later.md"
+      title: "Composition guides go in their own plugin, later (Composition Guides)"
       status: deferred
       severity: low
       component: ""

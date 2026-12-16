@@ -11,7 +11,7 @@ goal: "Hold work that is wanted later but has no release yet."
 features: ["[[FEAT-0008]]"]
 requirements: []
 tasks: ["[[TASK-0042-Probe-Saving-The-Page-As-A-Template]]"]
-issues: ["[[ISS-0005]]"]
+issues: ["[[ISS-0005]]", "[[ISS-0006]]"]
 related: []
 tags: []
 ---
