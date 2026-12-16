@@ -198,3 +198,7 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-
 > → Accept:
 > 1. Where should the shared line-width standard for all drawing plugins (Thin 100, Medium 200, Thick 300, starting on Thin, as Figure Guides has) be kept? → Copy in each repo: The full text in every plugin repo; each copy must be kept the same.
 > 2. Should Tone Fill's "Size" row follow the line-width standard? → No, keep Size: Recommended. Size sets line width and spacing together, so it is not a pure line-width row. Outlines it draws use the three widths. — We might need more sizes though ... review and suggest.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
+> Tone Fill's Size row (Fine, Medium, Coarse: lines 1, 2 or 4 px wide, dots 10, 16 or 24 px apart): which sizes should be added?
+> → Accept — option 2: Very coarse + Very fine: Also Very fine: dots 7 px apart, closer to printed manga screentone. Lines can't get thinner than 1 px, so it changes only dots, and it needs about twice the dots of Fine (each dot is about 0.1 s to draw).; Would it make sense to redefine 1px line to very fine?
