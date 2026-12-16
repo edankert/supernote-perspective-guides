@@ -202,3 +202,7 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
 > Tone Fill's Size row (Fine, Medium, Coarse: lines 1, 2 or 4 px wide, dots 10, 16 or 24 px apart): which sizes should be added?
 > → Accept — option 2: Very coarse + Very fine: Also Very fine: dots 7 px apart, closer to printed manga screentone. Lines can't get thinner than 1 px, so it changes only dots, and it needs about twice the dots of Fine (each dot is about 0.1 s to draw).; Would it make sense to redefine 1px line to very fine?
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
+> Tone Fill's sizes with 1 px lines as Very fine: which scale? (lines px / dots px apart)
+> → Accept — option 1: Fine becomes 1.5 px: Recommended. Very fine 1/7, Fine 1.5/10, Medium 2/16, Coarse 4/24, Very coarse 8/36. Only Fine's lines change; saved tones on Medium or Coarse look the same. A device check shows whether 1.5 px is visibly between 1 and 2.
