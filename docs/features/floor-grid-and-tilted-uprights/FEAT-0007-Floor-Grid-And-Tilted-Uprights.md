@@ -184,3 +184,11 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
 > Composition guides (thirds, golden section and spiral, the squares from each end, dynamic symmetry, the armature): where should they go, and when?
 > → Accept — option 1: Own plugin, later: Recommended. A future "Composition Guides" plugin in its own repo, written down now and built later. It reuses the panel finding and the Guides layer from Perspective Guides.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
+> 4 questions
+> → Accept:
+> 1. Panel edges from several layers (FEAT-0009): should white pen on a higher layer clear panel lines on the layers below it? → Yes, clears below: Recommended. Matches how the page looks: a line hidden under white is not a panel edge.
+> 2. What should the template's line on the "Panel edges" page be called? → Background Layer: The name the Supernote's Layers panel uses for it.
+> 3. Should the "Panel edges" page keep a separate "None" line? → No, untick all: Recommended. With nothing ticked the row shows "None" and the guides cover the whole page.
+> 4. Line width (FEAT-0010): with the lines set to Thick, what should "Horizon: Thick" do? → One step wider: A fourth width above Thick, only for the horizon.

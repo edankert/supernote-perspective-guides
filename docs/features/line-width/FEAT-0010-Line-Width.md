@@ -44,7 +44,7 @@ In scope:
    - "Old guides: Replace" removes tagged lines; TASK-0073 already does this.
    - The panel search skips tagged lines as walls (`pageStrokeKind`).
    - The lasso skips tagged lines as marks. `getLassoGeometries` gives no `userData`, so marks are matched against `getLassoElements`, as Figure Guides does in `readLassoMarks` (`supernote-figure-guides/src/supernote.ts`).
-5. **Untagged lines keep the old rule, plus the horizon's 400.** A line of width 100 or 200 in a guide colour with no tag is still treated as a guide, so guides drawn by 1.2.0 and earlier are still removed by Replace and skipped as marks. `isPluginGuide` also accepts 400 in a guide colour, so a horizon at 400 is known as a guide with or without its tag. It is not widened to 300: a user's own line at width 300 is never mistaken for a guide. A user's own line at 400 in black or grey is taken for a guide, as one at 100 is.
+5. **Untagged lines keep the old rule.** A line of width 100 or 200 in a guide colour with no tag is still treated as a guide, so guides drawn by 1.2.0 and earlier are still removed by Replace and skipped as marks. The pen rule is not widened to 300 or 400: Medium and Thick guides and the 400 horizon are known only by their tag, so a user's own line at 300 or 400 is never mistaken for a guide. Every build that draws those widths also writes the tag.
 6. README: the paragraph under the marks ("The plugin draws its guides in the thinnest pen width…") and the "Line colour" sentence are rewritten for the tag; a "Line width" bullet is added.
 
 Out of scope:
