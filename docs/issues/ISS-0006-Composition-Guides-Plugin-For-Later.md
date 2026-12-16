@@ -29,13 +29,18 @@ Edwin, 2026-12-16, on cockpit card 6f839c6beb40, chose "Own plugin, later": a fu
 - Create the plugin in its own repo, set up like Figure Guides, Tone Fill and Layer Tools.
 - It reuses two parts of Perspective Guides by copying them. One is the panel finding: template boxes, and panels drawn or split on the page. The other is the draw on the "Guides" layer, with Replace or Keep for old guides. Sharing that layer keeps the Supernote's five-layer limit in check.
 - Entry point suggested: lasso anything inside a panel, or its border, and tap a lasso button; the guides fill that panel.
-- First version suggested: rule of thirds, golden section, golden spiral, and the squares from each end. Each gets one line of description on the screen.
+- First version suggested: rule of thirds, golden section, golden spiral, and Frazetta's squares. Each gets one line of description on the screen.
 
 ## Guides named so far
 - **Rule of thirds:** a 3 × 3 grid.
 - **Golden section:** the same grid at 0.382 and 0.618.
 - **Golden spiral:** a Fibonacci spiral with its rectangles; a choice of corner and direction gives 8 orientations.
-- **Squares from each end:** a square swung in from each short side of the frame, with its diagonals. Artists call this rabatment. A web search on 2026-12-16 found no source for a method named "Frazetta squares"; this is the best guess for what Edwin saw and should be checked with him.
+- **Frazetta's squares** (from the video Edwin sent, "Frazetta's Squares" by Phil Stein, https://www.youtube.com/watch?v=OeErwrZ6Igc, read from its thumbnail diagram on 2026-12-16; no transcript could be fetched). It combines the squares from each end of the frame (rabatment) with diagonals. For a portrait frame:
+  - a square the width of the frame, laid in from the top, and another laid in from the bottom; each square's inner edge is a line across the frame;
+  - both diagonals of each square, which cross at the square's centre;
+  - a line across through each of those two centres;
+  - the vertical centre line of the frame.
+  That is 2 + 4 + 2 + 1 = 9 lines inside the frame. In the diagram the two squares overlap, because the frame is less than twice as tall as it is wide. For a landscape frame the same is turned on its side: squares from the left and right ends, and the horizontal centre line.
 - **Dynamic symmetry:** the two main diagonals, plus lines from the other corners that meet each diagonal at right angles.
 - **Armature of the rectangle:** the diagonals, the centre cross and the half-diagonals, 14 lines in all.
 - **Golden triangles:** one diagonal plus the right-angle lines to it from the two other corners.
