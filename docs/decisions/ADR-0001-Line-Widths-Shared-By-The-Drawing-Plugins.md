@@ -78,6 +78,31 @@ A row that sets line width together with something else, such as Tone Fill's Siz
 - [x] **Where the text lives:** a full, identical copy in every plugin repository (Edwin, 2026-12-16). This ADR is Perspective Guides' copy; the other three are follow-ups in those repositories.
 - [x] **Tone Fill's Size row:** outside the standard (Edwin, 2026-12-16). Its sizes are reviewed separately.
 
+## Measured: the Supernote's pen sizes in pixels (2026-12-16)
+Edwin drew one straight line with each pen size (0.1 to 1.0, then 1.5 and 2.0) on Sketchbook page 11. The widths were measured on a screenshot over USB, in 17 columns per line, and every column gave the same width. Each line also has one light edge pixel (about a quarter grey), not counted below.
+
+| Pen size | Width on the page | Pen units for a plugin line that wide (96 a pixel) |
+|---|---|---|
+| 0.1 | 2 px | about 190 |
+| 0.2 | 3 px | about 290 |
+| 0.3 | 4 px | about 380 |
+| 0.4 | 5 px | about 480 |
+| 0.5 | 6 px | about 580 |
+| 0.6 | 7 px | about 670 |
+| 0.7 | 9 px | about 860 |
+| 0.8 | 10 px | about 960 |
+| 0.9 | 11 px | about 1060 |
+| 1.0 | 12 px | about 1150 |
+| 1.5 | 18 px | about 1730 |
+| 2.0 | 24 px | about 2300 |
+
+So a pen size is close to true millimetres: about 12 px for each 1.0 of pen size, at the screen's 300 pixels per inch (11.8 px a millimetre). The thinnest sizes are drawn a little wider than that, never under 2 px. The pen-unit column uses the 96 units a pixel measured for plugin lines in TASK-0040 (1200 units drew 13 px, 2400 units 25 px); what the Supernote stores for a user's own stroke was not read.
+
+What it means for the widths in use today:
+- A plugin line at 100 units is about 1 px, thinner than the thinnest pen (0.1, 2 px). That is why guides at 100 look lighter than anything a user draws.
+- The shared widths Thin 100, Medium 200 and Thick 300 are about 1, 2 and 3 px: thinner than the 0.1 pen, the 0.1 pen, and the 0.2 pen.
+- Tone Fill's agreed sizes: Very fine 1 px and Fine 1.5 px are thinner than any pen; Medium 2 px is the 0.1 pen; Coarse 4 px is the 0.3 pen; Very coarse 8 px is between the 0.6 and 0.7 pens.
+
 ## Decision record
 
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
