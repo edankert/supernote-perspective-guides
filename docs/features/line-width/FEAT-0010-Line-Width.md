@@ -58,10 +58,10 @@ Out of scope:
 - **One more row on the compact screen.** The guides screen fits about nine rows in 1075 of 1365 units ([[FEAT-0004-Guides-Screen-Redesign]], build 1.1.10). A tenth row may push the last rows below the fold, where "▼ More below" shows. That is the existing behaviour for a long list, so no row is removed.
 
 ## Open questions
-Question 1 was answered by Edwin on 2026-12-16 (under "Decision record"). Questions 2 and 3 are still open; the plan builds the recommendation for those.
+All three were answered by Edwin on 2026-12-16; his words are under "Decision record".
 1. **How does "Horizon: Thick" behave when the lines are already Thick?** Options: (a) the horizon is one step wider than the lines, up to Thick, so at Thick it is only darker; (b) the horizon may go one step beyond the standard (400) at Thick; (c) the Horizon row loses Thick and Thin and the horizon always uses the line width, darker. Recommendation was (a). **Answered 2026-12-16: (b), "One step wider: A fourth width above Thick, only for the horizon."** The value is 400, one step of 100 above Thick. Scope item 3 and [[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]] follow.
-2. **Where should the shared standard live?** Options: (a) the full text in ADR-0001 here, and each other plugin records its own ADR that points to it; (b) a reference note in the Layer Tools repository beside its REF-0001 on tags, the existing home of cross-plugin conventions, with each plugin's ADR pointing to it; (c) a copy of the same reference note in each repository. Recommendation: (b). One text, kept where the shared tag is already explained, and public with Layer Tools. Until it exists, ADR-0001 holds the full text.
-3. **Should Tone Fill's Size row follow the standard?** Its Fine, Medium and Coarse set the line width (about 1, 2 and 4 pixels) and the spacing together, so it is not a pure line-width row. Options: (a) leave Size as it is, outside the standard; (b) map its widths to 100, 200 and 300, which makes Coarse tone lighter; (c) add a separate Line width row to Tone Fill. Recommendation: (a). The standard is for rows that set only how wide lines are.
+2. **Where should the shared standard live?** Options: (a) the full text in ADR-0001 here, and each other plugin records its own ADR that points to it; (b) a reference note in the Layer Tools repository beside its REF-0001 on tags, the existing home of cross-plugin conventions, with each plugin's ADR pointing to it; (c) a copy of the same reference note in each repository. Recommendation was (b). **Answered 2026-12-16: (c), "Copy in each repo: The full text in every plugin repo; each copy must be kept the same."** ADR-0001 is this repository's copy; its version line and the same-session rule keep the copies the same. The other repositories' copies are follow-ups there.
+3. **Should Tone Fill's Size row follow the standard?** Its Fine, Medium and Coarse set the line width (about 1, 2 and 4 pixels) and the spacing together, so it is not a pure line-width row. Options: (a) leave Size as it is, outside the standard; (b) map its widths to 100, 200 and 300, which makes Coarse tone lighter; (c) add a separate Line width row to Tone Fill. Recommendation: (a). The standard is for rows that set only how wide lines are. **Answered 2026-12-16: (a), "No, keep Size".** Edwin added that Tone Fill may need more sizes; that review happens in the Tone Fill repository.
 
 ## Acceptance
 - The guides screen and the fan screen show a "Line width" row with Thin, Medium and Thick, starting on Thin.
@@ -112,3 +112,9 @@ Checked: [[FEAT-0004-Guides-Screen-Redesign]] (`doing`) with [[TASK-0073-Guide-L
 > 4 questions
 > → Accept:
 > 4. Line width (FEAT-0010): with the lines set to Thick, what should "Horizon: Thick" do? → One step wider: A fourth width above Thick, only for the horizon.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
+> 2 questions
+> → Accept:
+> 1. Where should the shared line-width standard for all drawing plugins (Thin 100, Medium 200, Thick 300, starting on Thin, as Figure Guides has) be kept? → Copy in each repo: The full text in every plugin repo; each copy must be kept the same.
+> 2. Should Tone Fill's "Size" row follow the line-width standard? → No, keep Size: Recommended. Size sets line width and spacing together, so it is not a pure line-width row. Outlines it draws use the three widths. — We might need more sizes though ... review and suggest.

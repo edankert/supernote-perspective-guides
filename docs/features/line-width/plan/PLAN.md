@@ -24,4 +24,4 @@ related: ["[[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]", "[[TASK-0073
 
 ## Open questions
 - The horizon at Thick is answered (Edwin, 2026-12-16): a fourth width, 400, for the horizon only.
-- Still open in [[FEAT-0010-Line-Width]]: where the standard lives, and Tone Fill's Size row. The plan builds the recommendations.
+- Also answered (Edwin, 2026-12-16): every plugin repository holds an identical copy of the standard, and Tone Fill's Size row stays outside it ([[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]).
