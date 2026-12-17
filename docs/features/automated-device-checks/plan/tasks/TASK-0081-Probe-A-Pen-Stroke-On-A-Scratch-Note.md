@@ -40,7 +40,7 @@ Nothing in the plugin changes in this task. The pen reports ABS_X 0 to 16224 and
 ## Handoff (2026-12-17)
 
 - **Done:** FEAT-0011 and TASK-0081 to TASK-0086 were planned on 2026-12-17 (commit fa6592b), after Edwin asked "Can you recheck the tests and make sure all of them need me and cannot be automated, ideally I would like to have as many as possible automated." Read-only probes over USB found the pen device `/dev/input/event7` ("Wacom-pen", mode crw-rw-rw-, ABS_X 0–16224, ABS_Y 0–21632, ABS_PRESSURE 0–4095), the `sendevent` tool, and the adb shell in group `input`. Nothing has been injected yet, and no box is ticked.
-- **Waiting on Edwin:**
+- **Waiting on Edwin:** card 727c47773f64 was answered on 2026-12-17: no reboot, and a log-only 1.2.x build counts. Both are recorded in FEAT-0011's Decision record. Still waiting:
   - (1) Create the notes "PG Device Check" and "PG Device Check Other", plus a scratch real-time recognition note, and open "PG Device Check" on a blank page.
   - (2) Answer cockpit card 727c47773f64. It asks whether the script may restart the tablet with `adb reboot` (recommended: no), and whether a 1.2.x build with log-only lines counts as evidence for the 1.2.0 checks (recommended: yes).
 - **Next:** take a screenshot and confirm "PG Device Check" is open. Then inject one stroke with `sendevent` and work through the boxes above in order. If an injected stroke does not become a mark, stop and ask Edwin.
