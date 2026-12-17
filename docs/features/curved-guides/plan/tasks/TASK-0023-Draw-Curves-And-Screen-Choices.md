@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0023
 title: "Draw curved guides on the page, with the Lines and Spokes choices"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-10: \"1. yes 2. curve them too\"", "Edwin, 2026-12-10: \"add the bend option too, straight by default\""]
 parent: "[[FEAT-0003-Curved-Guides]]"
 effort: "M"
@@ -44,4 +44,4 @@ This task puts curved guides on the page. The guides screen gets the "Lines" and
 Done 2026-12-10 except the check on the device. Built with `npm run build:plugin` as versionName 0.0.20 and installed with `npm run install:device` (md5 59b29b6a... matched on the device). `drawSegments` and `makeElements` take a segment or a list of points (`Drawable`), one `straightLine` element per list in the guide pen. `readMarks` returns the largest large circle as `circle`; a lone large circle is still an error result but now carries `circle` and `panels`, so the existing test that expects an error still holds. `App.tsx` has the "Lines" and "Spokes" choices (module state), hides "Vertical lines" when Curved, shows the message and disables "Draw" for other point counts. Tests: `npm test` 181 passed, 0 failed. The probe code is untouched.
 
 ## Next Actions
-- 2026-12-17: the work is done and only the gate holds it: the validator (VERIFY-ACCEPTANCE) will not accept `done` until TST-0004, the linked device check is settled. Set it to done when that check is run.
+- 2026-12-17: done. TST-0004 was run in the release test of 1.2.0 (REL-0003) and passed in the ledger, `docs/releases/ledgers/WORKING-supernote.json`.

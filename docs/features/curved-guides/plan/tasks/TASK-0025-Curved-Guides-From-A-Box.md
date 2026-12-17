@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0025
 title: "Curved guides from a box with two or three vanishing points"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-10: \"Why can you not create a curved solution from 3 points?\"", "Edwin, 2026-12-10: \"the expectation is to workout the vanishing points from the box and then later remove the box and do the drawing, the box is only there to get the guide lines.\""]
 parent: "[[FEAT-0003-Curved-Guides]]"
 effort: "M"
@@ -49,7 +49,7 @@ Readings chosen:
 - Two points from a box with one vertical point still get the "curved guides need" message.
 
 ## Next Actions
-- 2026-12-17: the work is done and only the gate holds it: the validator (VERIFY-ACCEPTANCE) will not accept `done` until TST-0004, the linked device check is settled. Set it to done when that check is run.
+- 2026-12-17: done. TST-0004 was run in the release test of 1.2.0 (REL-0003) and passed in the ledger, `docs/releases/ledgers/WORKING-supernote.json`.
 
 Handoff (2026-12-10): built and installed as 0.0.22; waiting for Edwin to try a box with "Lines: Curved" on the device (TST-0004, TASK-0024). Edwin's words: "the box is only there to get the guide lines." Renderings show gently curved guides, because the bend comes from the box's own view width; a curve-strength setting is a possible follow-up if Edwin wants a stronger bend.
 
