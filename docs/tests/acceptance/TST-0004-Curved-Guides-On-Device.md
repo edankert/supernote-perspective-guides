@@ -15,7 +15,7 @@ hand_steps: [13]
 last_verified: ""
 covers: ["[[FEAT-0003-Curved-Guides]]", "[[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]]"]
 issues: []
-tasks: ["[[TASK-0023-Draw-Curves-And-Screen-Choices]]", "[[TASK-0024-Run-Curved-Guides-On-Device]]", "[[TASK-0025-Curved-Guides-From-A-Box]]", "[[TASK-0027-Curves-Meet-At-The-Marks]]", "[[TASK-0028-Fish-Eye-Fills-The-Panel]]"]
+tasks: ["[[TASK-0023-Draw-Curves-And-Screen-Choices]]", "[[TASK-0024-Run-Curved-Guides-On-Device]]", "[[TASK-0025-Curved-Guides-From-A-Box]]", "[[TASK-0027-Curves-Meet-At-The-Marks]]", "[[TASK-0028-Fish-Eye-Fills-The-Panel]]", "[[TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon]]", "[[TASK-0068-Curves-From-Two-Points-Or-A-Box-Closer-Near-The-Horizon]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
