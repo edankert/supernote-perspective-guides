@@ -62,7 +62,7 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0002"
+  feature: "FEAT-0004"
   task: ""
   note: "Now: Edwin runs section 1 of the release test (REL-0003, platform supernote) in the cockpit's Tests pane: steps 1 to 25 on the tablet, results going to docs/releases/ledgers/WORKING-supernote.json. Those results settle TASK-0012, TASK-0024 and TASK-0031 and the other tasks held by the tablet gate, then FEAT-0002, FEAT-0003 and FEAT-0004 each need an independent review. FEAT-0011 is done (round 2 approved, CI green on aa0e26a)."
   issue: ""
