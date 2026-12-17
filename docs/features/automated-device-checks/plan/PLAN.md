@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Device checks tested on the computer: plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-17
 updated: 2026-12-17

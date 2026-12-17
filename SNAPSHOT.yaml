@@ -62,9 +62,9 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0011"
+  feature: "FEAT-0002"
   task: ""
-  note: "Now: TASK-0090 fixes the one device-check test that failed on CI; then TASK-0089 puts the tablet steps of TST-0003, TST-0004 and TST-0005 into a release test Edwin runs in the cockpit's Tests pane, with results going to the ledger. Then: Edwin's tablet session on 1.2.0 from that release test; its results settle TASK-0012, TASK-0024 and TASK-0031 together with the computer tests TST-0012, TST-0013 and TST-0014. FEAT-0011 is at review: its independent review is owed and its packet is written; the reviewers have not been run."
+  note: "Now: Edwin runs section 1 of the release test (REL-0003, platform supernote) in the cockpit's Tests pane: steps 1 to 25 on the tablet, results going to docs/releases/ledgers/WORKING-supernote.json. Those results settle TASK-0012, TASK-0024 and TASK-0031 and the other tasks held by the tablet gate, then FEAT-0002, FEAT-0003 and FEAT-0004 each need an independent review. FEAT-0011 is done (round 2 approved, CI green on aa0e26a)."
   issue: ""
   release: ""
 
@@ -153,7 +153,7 @@ items:
     FEAT-0011:
       file: "docs/features/automated-device-checks/FEAT-0011-Automated-Device-Checks.md"
       title: "Device checks tested on the computer, so Edwin's tablet session keeps only what the tablet must show"
-      status: review
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0081", "TASK-0082", "TASK-0083", "TASK-0084", "TASK-0085", "TASK-0086", "TASK-0087", "TASK-0088", "TASK-0089", "TASK-0090"]
       tests: ["TST-0011", "TST-0012", "TST-0013", "TST-0014"]
@@ -663,7 +663,7 @@ items:
 metrics:
   counts:
     features_total: 11
-    features_done: 4
+    features_done: 5
     phases_total: 1
     phases_done: 0
     tasks_total: 90

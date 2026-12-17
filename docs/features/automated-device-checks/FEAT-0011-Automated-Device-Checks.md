@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0011
 title: "Device checks tested on the computer, so Edwin's tablet session keeps only what the tablet must show"
-status: review
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-17
@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)"]
+reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)", "independent-reviewer (claude-opus-5-5, fresh context, round 2)"]
 review_date: 2026-12-17
-review_verdict: changes-requested
-review_round: 1
+review_verdict: approved
+review_round: 2
 related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[RISK-0009-Driving-The-Supernote-By-Command]]", "[[FEAT-0009-Panel-Edges-From-Several-Layers]]", "[[FEAT-0010-Line-Width]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]"]
 ---
 
@@ -112,6 +112,14 @@ Other observations:
 - `harness.test.tsx` (25 tests of the fake SDK) is in no test note's `command:`; it runs under the full `npm test`.
 - The device-check tests add about 42 s to `npm test`.
 - The replaced 67-step sheet stays in `related:` as history.
+
+Round 2, 2026-12-17: one independent reviewer in a fresh context, on packet review-packet-FEAT-0011-r2 (commits since 769e578, up to aa0e26a). Verdict: **approved**.
+
+| # | Claim (round 1) | Round-2 verdict | Evidence |
+|---|---|---|---|
+| 1 | `npm test` has a test for each of the 57 steps with a computer part, passing locally and in CI | **fixed** (the CI part) | Edwin approved pushing `main` for CI on cockpit card 27a79af35fd5. The first run, 50037429260 on 7b4e464, failed one template test in TST-0004 and TST-0005: it wanted the first sampled progress bar nearly empty, and CI's slower machine sampled it at 7 of 10. [[TASK-0090-Template-Progress-Test-Not-Tied-To-Machine-Speed]] made the test check that the bar never goes back and ends fuller than it starts. Run 50039268632 on aa0e26a is green: TST-0003, 0004, 0005, 0012, 0013 and 0014 all pass. |
+
+Round 1's other claims held and were not re-checked. Observations: the CI log cuts a failing command to its last lines, so it did not name the failing test (template-owned `tools/scripts/run-tests.py`, reported upstream rather than fixed here). The loosened template test no longer checks that the bar starts nearly empty, by design.
 ## Spec-ambiguity check (2026-12-17)
 - **Terms.** "The manual tests" means the steps whose result shows only on the tablet. "On the computer" means Jest in `npm test`, run locally and in CI, with no tablet attached.
 - **Observable.** Each step's row in the plan names what its test checks, or why it stays manual.
