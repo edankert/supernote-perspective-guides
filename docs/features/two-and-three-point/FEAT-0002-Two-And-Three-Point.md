@@ -129,3 +129,7 @@ Decision (Edwin, 2026-12-10): "yes". One face gives two points and a corner with
 
 > [!note] Follow-up by agent:claude — 2026-12-17
 > This card was filed before Edwin said, at 14:15, "Create an issue for this, do not fix." That became [[ISS-0007-Guides-Stop-At-A-Lone-Straight-Line-Inside-The-Panel]], still open. The card could not be withdrawn from the agent's shell. The two answers disagree, so nothing is fixed until Edwin confirms which one stands.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
+> Your answer to the older card said "Fix now", but at 14:15 you said "Create an issue for this, do not fix". The issue exists: ISS-0007, open, with no code changed. Which one stands?
+> → Accept — option 1: Do not fix: ISS-0007 stays open for a later release, and the 1.2.0 release test carries on unchanged. How to record TST-0003 step 10 stays your call.
