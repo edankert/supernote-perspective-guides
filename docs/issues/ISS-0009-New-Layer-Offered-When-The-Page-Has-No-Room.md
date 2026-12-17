@@ -12,9 +12,9 @@ reported_by: "user:edwin"
 question: ""
 severity: medium
 component: "App.tsx (Layer page), src/supernote.ts (drawSegments)"
-parent: ""
+parent: "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]"
 related: ["[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0030-Choose-Or-Name-The-Layer]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[REL-0003-v1.2.0]]"]
-tests: []
+tests: ["[[TST-0005-Redesigned-Guides-Screen-On-Device]]"]
 ---
 
 # The Layer page offers "+ New layer" when the page already has the most layers it can hold, and the draw then fails with a raw error
@@ -48,6 +48,7 @@ When the page already has three layers besides the Background Layer and Main Lay
 - TST-0005 step 28 itself only asks to write down what the screen says. The computer test TST-0013 ("when insertLayer fails, nothing is drawn and the screen shows the error sentence") holds. The defect is that the case can be reached at all, and that the sentence is the SDK's, not the plugin's.
 
 ## Next Actions
+- [ ] Planned for 1.3.0 on 2026-12-17: [[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]], under [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]. The tablet check is [[TASK-0096-Run-The-Fixes-On-The-Tablet]].
 - [ ] Not fixed yet. Assumed to follow Edwin's decision on [[ISS-0008-Sub-Pages-Show-Close-As-Well-As-Back]]: fix it after the 1.2.0 release test, in the next release.
 - [ ] Check on the device whether a page can have a gap in its layer ids, for example ids 1 and 3 but not 2. A new layer gets the id one above the highest the page has (`src/plan.ts` lines 73 and 176), not the first free id. On such a page it would ask for id 4 and fail, although the page has room. Tone Fill's ISS-0003 raised the same point about its own code.
 - [ ] The same check was made in the other plugins on 2026-12-17, at Edwin's request ("make sure the layer issue is raised for all the supernote plugins using this layer capability"):

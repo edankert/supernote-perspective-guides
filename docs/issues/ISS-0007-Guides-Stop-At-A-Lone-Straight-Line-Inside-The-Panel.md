@@ -12,9 +12,9 @@ reported_by: "user:edwin"
 question: ""
 severity: medium
 component: "src/pixels.ts (applyPageStrokes, cutSegment), src/supernote.ts (prepareTemplateRegion), App.tsx (panel: cut guides)"
-parent: ""
+parent: "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]"
 related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0007-Drawn-Panels-On-Device]]", "[[REL-0003-v1.2.0]]"]
-tests: []
+tests: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 ---
 
 # Guides stop at a lone straight line inside the panel, though it closes nothing off
@@ -49,6 +49,7 @@ The vertical lines under the X's crossbar, and the fan lines that reach it, star
 - The rest of TST-0003 step 10 held: two vanishing points, a horizon through both crossings, a fan from each, vertical lines, and the guides from step 9 gone.
 
 ## Next Actions
+- [ ] Planned for 1.3.0 on 2026-12-17: [[TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides]], under [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]. The tablet check is [[TASK-0096-Run-The-Fixes-On-The-Tablet]].
 - [ ] Not fixed now, by Edwin's decision ("do not fix"). Later the same day he answered an older cockpit card (422d2acaab6b) with "Fix now" and the comment "I thought we already created an issue for this?". The two answers disagree, so the agent asked again before changing any code. On card d06d2a716694 Edwin settled it: "Do not fix". ISS-0007 stays open for a later release. When it is planned, a task under [[FEAT-0006-Panels-Drawn-On-The-Page]] or a new feature takes it.
 - [ ] A possible fix, for that task to weigh: after the flood fill, add to the panel every blocked area that the panel surrounds completely ("fill the holes"), and cut guides against that. A line touching the panel's edge still splits it, as now. Check that a closed shape around the marks still becomes the panel (the 2026-12-11 decision).
 - [ ] The step 8 result in the release test is Edwin's to record. The check's wording does not mention this case.

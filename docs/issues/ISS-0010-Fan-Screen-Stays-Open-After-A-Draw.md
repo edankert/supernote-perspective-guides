@@ -12,9 +12,9 @@ reported_by: "user:edwin"
 question: ""
 severity: low
 component: "App.tsx (fan screen), src/plan.ts (afterDrawMessage)"
-parent: ""
+parent: "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]"
 related: ["[[FEAT-0004-Guides-Screen-Redesign]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[REL-0003-v1.2.0]]"]
-tests: []
+tests: ["[[TST-0005-Redesigned-Guides-Screen-On-Device]]"]
 ---
 
 # The "One-point perspective" screen stays open after a good draw, so you have to close it yourself
@@ -42,5 +42,6 @@ The screen stays open and says "Done. Close this screen to see the lines." The f
 - TST-0005's Expect line for step 30 asks for this behaviour: "The screen stays open and says \"Done. Close this screen to see the lines.\"" So the check passes as written. Edwin's report changes what the check should expect.
 
 ## Next Actions
+- [ ] Planned for 1.3.0 on 2026-12-17: [[TASK-0094-Fan-Screen-Closes-After-A-Good-Draw]], under [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]. The tablet check is [[TASK-0096-Run-The-Fixes-On-The-Tablet]].
 - [ ] Not fixed yet. Assumed to follow Edwin's decision on [[ISS-0008-Sub-Pages-Show-Close-As-Well-As-Back]]: fix it after the 1.2.0 release test, in the next release.
 - [ ] Whoever plans it: send the fan screen's good draw through the same close path as the guides screen. Update TST-0005's Expect line for step 30 and the computer test of `afterDrawMessage`.

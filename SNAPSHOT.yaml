@@ -1,5 +1,5 @@
 version: 1
-updated: "2026-12-17T11:00Z"
+updated: "2026-12-17T16:15Z"
 
 template:
   replace_me: false
@@ -49,22 +49,22 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 12
+  FEAT: 13
   ISS: 10
   PHASE: 0
   REQ: 0
   RISK: 9
   REL: 3
-  TASK: 91
+  TASK: 96
   TST: 14
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: ""
-  task: ""
-  note: "Now: section 1 of the 1.2.0 release test (REL-0003) is finished on the tablet; results are in docs/releases/ledgers/WORKING-supernote.json. FEAT-0002, FEAT-0003, FEAT-0004 and FEAT-0011 are done. Open from the test, for the next release: ISS-0007, ISS-0008, ISS-0009, ISS-0010, and FEAT-0008 (guides in recognition notes, wanted). Edwin picks the next focus."
+  feature: "FEAT-0013"
+  task: "TASK-0092"
+  note: "Now: the fixes for 1.3.0 are planned in FEAT-0013, one task per fault from the 1.2.0 release test (ISS-0007, ISS-0008, ISS-0009, ISS-0010) and a tablet run (TASK-0096). Start with TASK-0092. Edwin still decides whether FEAT-0012, FEAT-0010, FEAT-0009 or FEAT-0008 join 1.3.0, and answers the two open questions on FEAT-0013."
   issue: ""
   release: ""
 
@@ -164,7 +164,38 @@ items:
       tasks: ["TASK-0081", "TASK-0082", "TASK-0083", "TASK-0084", "TASK-0085", "TASK-0086", "TASK-0087", "TASK-0088", "TASK-0089", "TASK-0090"]
       tests: ["TST-0011", "TST-0012", "TST-0013", "TST-0014"]
       risks: ["RISK-0009"]
+    FEAT-0013:
+      file: "docs/features/fixes-from-the-1-2-0-release-test/FEAT-0013-Fixes-From-The-1-2-0-Release-Test.md"
+      title: "Fixes from the 1.2.0 release test: guides past a lone line, one back button, no new layer on a full page, a fan screen that closes"
+      status: planned
+      owner: "user:edwin"
+      tasks: ["TASK-0092", "TASK-0093", "TASK-0094", "TASK-0095", "TASK-0096"]
+      tests: ["TST-0003", "TST-0005"]
+      fixes: ["ISS-0007", "ISS-0008", "ISS-0009", "ISS-0010"]
+      risks: ["RISK-0008"]
   tasks:
+    TASK-0096:
+      file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0096-Run-The-Fixes-On-The-Tablet.md
+      status: backlog
+      parent: FEAT-0013
+      depends: [TASK-0092, TASK-0093, TASK-0094, TASK-0095]
+    TASK-0095:
+      file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0095-New-Layer-Only-When-The-Page-Has-Room.md
+      status: backlog
+      parent: FEAT-0013
+      depends: [TASK-0094]
+    TASK-0094:
+      file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0094-Fan-Screen-Closes-After-A-Good-Draw.md
+      status: backlog
+      parent: FEAT-0013
+    TASK-0093:
+      file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0093-Sub-Pages-Show-Only-Back.md
+      status: backlog
+      parent: FEAT-0013
+    TASK-0092:
+      file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides.md
+      status: backlog
+      parent: FEAT-0013
     TASK-0091:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0091-Test-A-Short-Insert-Keeps-The-Screen-Open.md
       status: done
@@ -545,28 +576,28 @@ items:
       status: open
       severity: medium
       component: "src/pixels.ts, src/supernote.ts, App.tsx"
-      features: ["FEAT-0006"]
+      features: ["FEAT-0006", "FEAT-0013"]
     ISS-0008:
       file: "docs/issues/ISS-0008-Sub-Pages-Show-Close-As-Well-As-Back.md"
       title: "The Layer and Panel edges pages show a ✕ next to the ‹, where only ‹ should show"
       status: open
       severity: low
       component: "App.tsx"
-      features: ["FEAT-0004"]
+      features: ["FEAT-0004", "FEAT-0013"]
     ISS-0009:
       file: "docs/issues/ISS-0009-New-Layer-Offered-When-The-Page-Has-No-Room.md"
       title: "The Layer page offers \"+ New layer\" when the page already has the most layers it can hold, and the draw then fails with a raw error"
       status: open
       severity: medium
       component: "App.tsx, src/supernote.ts"
-      features: ["FEAT-0004"]
+      features: ["FEAT-0004", "FEAT-0013"]
     ISS-0010:
       file: "docs/issues/ISS-0010-Fan-Screen-Stays-Open-After-A-Draw.md"
       title: "The \"One-point perspective\" screen stays open after a good draw, so you have to close it yourself"
       status: open
       severity: low
       component: "App.tsx, src/plan.ts"
-      features: ["FEAT-0004"]
+      features: ["FEAT-0004", "FEAT-0013"]
   requirements: {}
   phases: {}
   risks:
@@ -696,11 +727,11 @@ items:
 
 metrics:
   counts:
-    features_total: 12
+    features_total: 13
     features_done: 8
     phases_total: 1
     phases_done: 0
-    tasks_total: 91
+    tasks_total: 96
     tasks_done: 77
     tests_total: 4
     tests_passing: 0
