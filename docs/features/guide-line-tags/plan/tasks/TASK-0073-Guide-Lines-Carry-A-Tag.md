@@ -6,14 +6,14 @@ status: backlog
 phase:
 owner: unassigned
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 source: ["Edwin, 2026-12-16, in the Layer Tools project: \"We can update the other plugins, please suggest\"; and to the question whether Tone Fill and Perspective Guides take the shared tag: \"1. yes\""]
-parent: "[[FEAT-0004-Guides-Screen-Redesign]]"
+parent: "[[FEAT-0012-Guide-Lines-Carry-A-Tag]]"
 effort: "S"
 due: ""
 depends: []
 blocks: []
-related: ["[[TASK-0064-Old-Guides-Row-Replace-Or-Keep]]", "[[TASK-0030-Choose-Or-Name-The-Layer]]"]
+related: ["[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0064-Old-Guides-Row-Replace-Or-Keep]]", "[[TASK-0030-Choose-Or-Name-The-Layer]]"]
 tests: ["[[TST-0001-Geometry-Unit-Tests]]"]
 ---
 

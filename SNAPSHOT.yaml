@@ -49,7 +49,7 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 11
+  FEAT: 12
   ISS: 10
   PHASE: 0
   REQ: 0
@@ -62,9 +62,9 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0004"
+  feature: ""
   task: ""
-  note: "Now: Edwin finished section 1 of the release test (REL-0003, platform supernote); results are in docs/releases/ledgers/WORKING-supernote.json and the tablet-gated tasks are done. FEAT-0002, FEAT-0003 and FEAT-0004 each need an independent review. FEAT-0011 is done (round 2 approved, CI green on aa0e26a)."
+  note: "Now: section 1 of the 1.2.0 release test (REL-0003) is finished on the tablet; results are in docs/releases/ledgers/WORKING-supernote.json. FEAT-0002, FEAT-0003, FEAT-0004 and FEAT-0011 are done. Open from the test, for the next release: ISS-0007, ISS-0008, ISS-0009, ISS-0010, and FEAT-0008 (guides in recognition notes, wanted). Edwin picks the next focus."
   issue: ""
   release: ""
 
@@ -90,7 +90,7 @@ items:
     FEAT-0003:
       file: "docs/features/curved-guides/FEAT-0003-Curved-Guides.md"
       title: "Curved guides for four-point and fish-eye perspective"
-      status: doing
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0022", "TASK-0023", "TASK-0024", "TASK-0025", "TASK-0026", "TASK-0027", "TASK-0028", "TASK-0067", "TASK-0068"]
       tests: ["TST-0001", "TST-0004"]
@@ -99,9 +99,9 @@ items:
     FEAT-0004:
       file: "docs/features/guides-screen-redesign/FEAT-0004-Guides-Screen-Redesign.md"
       title: "Redesigned guides screen: a form, more colours and a choice of layer"
-      status: doing
+      status: done
       owner: "user:edwin"
-      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038", "TASK-0048", "TASK-0049", "TASK-0064", "TASK-0065", "TASK-0069", "TASK-0070", "TASK-0073", "TASK-0091"]
+      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038", "TASK-0048", "TASK-0049", "TASK-0064", "TASK-0065", "TASK-0069", "TASK-0070", "TASK-0091"]
       tests: ["TST-0005"]
       risks: ["RISK-0003", "RISK-0005"]
     FEAT-0005:
@@ -136,6 +136,12 @@ items:
       status: backlog
       phase: PHASE-999
       owner: "user:edwin"
+    FEAT-0012:
+      file: "docs/features/guide-line-tags/FEAT-0012-Guide-Lines-Carry-A-Tag.md"
+      title: "Every guide line carries a tag that names its drawing and its part"
+      status: backlog
+      owner: "user:edwin"
+      tasks: ["TASK-0073"]
     FEAT-0009:
       file: "docs/features/panel-edges-from-several-layers/FEAT-0009-Panel-Edges-From-Several-Layers.md"
       title: "Panel edges from several layers, with the template as one choice that can be left out"
@@ -244,7 +250,7 @@ items:
       status: backlog
       parent: FEAT-0009
     TASK-0073:
-      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0073-Guide-Lines-Carry-A-Tag.md
+      file: docs/features/guide-line-tags/plan/tasks/TASK-0073-Guide-Lines-Carry-A-Tag.md
       status: backlog
       parent: FEAT-0004
     TASK-0071:
@@ -690,8 +696,8 @@ items:
 
 metrics:
   counts:
-    features_total: 11
-    features_done: 6
+    features_total: 12
+    features_done: 8
     phases_total: 1
     phases_done: 0
     tasks_total: 91

@@ -2,22 +2,22 @@
 type: "[[feature]]"
 id: FEAT-0004
 title: "Redesigned guides screen: a form, more colours and a choice of layer"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-10: the 12-point list of changes to the guides screen, quoted under Goal", "Edwin, 2026-12-10, on the proposal: \"The default layer is a new layer or an existing layer called Guides (like now)\""]
 goal: "The guides screen reads as a form, offers black as well as the two greys, lets the user pick or name the layer the guides go on, refuses notes without layers, and closes itself after a successful draw."
 requirements: []
-tasks: ["[[TASK-0029-Form-Layout-And-Controls]]", "[[TASK-0030-Choose-Or-Name-The-Layer]]", "[[TASK-0031-Run-Redesigned-Screen-On-Device]]", "[[TASK-0032-Supernote-Style-Screen-With-Descriptions]]", "[[TASK-0038-Recognition-Notes-And-PDF-Rows]]", "[[TASK-0048-Name-And-Description-Left-Controls-Right]]", "[[TASK-0049-One-Button-Style-And-One-Control-Width]]", "[[TASK-0064-Old-Guides-Row-Replace-Or-Keep]]", "[[TASK-0065-Compact-Guides-Screen-Old-Guides-First]]", "[[TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout]]", "[[TASK-0070-A-Draw-Keeps-The-Tablet-Awake]]", "[[TASK-0073-Guide-Lines-Carry-A-Tag]]", "[[TASK-0091-Test-A-Short-Insert-Keeps-The-Screen-Open]]"]
+tasks: ["[[TASK-0029-Form-Layout-And-Controls]]", "[[TASK-0030-Choose-Or-Name-The-Layer]]", "[[TASK-0031-Run-Redesigned-Screen-On-Device]]", "[[TASK-0032-Supernote-Style-Screen-With-Descriptions]]", "[[TASK-0038-Recognition-Notes-And-PDF-Rows]]", "[[TASK-0048-Name-And-Description-Left-Controls-Right]]", "[[TASK-0049-One-Button-Style-And-One-Control-Width]]", "[[TASK-0064-Old-Guides-Row-Replace-Or-Keep]]", "[[TASK-0065-Compact-Guides-Screen-Old-Guides-First]]", "[[TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout]]", "[[TASK-0070-A-Draw-Keeps-The-Tablet-Awake]]", "[[TASK-0091-Test-A-Short-Insert-Keeps-The-Screen-Open]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
 reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)", "independent-reviewer (claude-opus-5-5, fresh context, round 2)"]
 review_date: 2026-12-17
-review_verdict: changes-requested
+review_verdict: approved
 review_round: 2
 related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[TASK-0011-Guides-On-Own-Layer]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[RISK-0003-New-SDK-Calls]]", "[[RISK-0005-Drawing-On-A-Users-Layer]]"]
 ---
@@ -147,6 +147,8 @@ Round 2, 2026-12-17: one independent reviewer, fresh context, on packet review-p
 - Criteria 2, 5, 7, 8, 10 and 11 (the rewritten lines): **not checked** by the reviewer. No code changed since round 1, so each rests on whether the new sentence matches strings already in the source. The reviewer named the check: one `rg` over `src` and `App.tsx`. The author ran it, which is not an independent check: "full-width black button" is in `App.tsx`; `'Straight'` and `'Curved'` are in `src/plan.ts`; "Template only" and `'None'` are in both; "Stop at" and "Don't stop" are in neither; "+ New layer" is in `App.tsx`, and "New layer…" remains only in a code comment (`src/plan.ts` line 41); "Reading the template" is in `src/plan.ts` and `src/supernote.ts`, and "Reading your template" is in neither; `NO_LAYERS_MESSAGE` (`src/plan.ts` lines 77 and 78) is the sentence the line quotes, word for word.
 - Whether this closes the review is Edwin's decision.
 
+Outcome, 2026-12-17: Edwin approved on cockpit card ecdc38c10fbb ("Mark both done"), with no further reviewer runs. Both review rounds found wording in the acceptance lines, not defects in the code, and each finding was fixed. The `review_verdict` is his approval.
+
 Other observations, not changed:
 - `NO_LAYERS_MESSAGE` names a real-time recognition note even for a note whose layer list holds only the background layer. No such note has been seen; [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]] already plans a sentence that no longer names recognition notes for that case.
 - `src/supernote.ts` can still report "No panel around the marks, so the guides cover the page." after the template is read. It differs from the removed sentence and appears only after a template read finds no box.
@@ -189,3 +191,7 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), [[FEAT-0003-Curved-Guides]
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
 > ISS-0008: the Layer and Panel edges pages show a ✕ next to the ‹, and you said only ‹ should show there. Should it be fixed now, or after the 1.2.0 release test?
 > → Accept — option 1: After the test: Recommended. ISS-0008 stays open, and the release test carries on unchanged on 1.2.0. The fix goes into the next release with ISS-0007.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
+> Both features have had two review rounds and no code is in dispute; only acceptance wording was. FEAT-0003's last finding ("Type: 4-point" for "Two points: Both ends") is fixed. For FEAT-0004 the round-2 reviewer confirmed the new test but ran out of budget before checking the six rewritten lines; my own string search shows each matches the source. Mark FEAT-0003 and FEAT-0004 done?
+> → Accept — option 1: Mark both done: Recommended. Record your approval as the review outcome on each note, set both features done, and close their plans. No further reviewer runs.

@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "Guides screen redesign plan"
-status: active
+status: done
 owner: user:edwin
 created: 2026-12-10
 updated: 2026-12-10

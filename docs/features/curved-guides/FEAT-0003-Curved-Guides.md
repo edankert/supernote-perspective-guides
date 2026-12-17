@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0003
 title: "Curved guides for four-point and fish-eye perspective"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-09
@@ -18,7 +18,7 @@ acceptance: ""
 design: ""
 reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)", "independent-reviewer (claude-opus-5-5, fresh context, round 2)"]
 review_date: 2026-12-17
-review_verdict: changes-requested
+review_verdict: approved
 review_round: 2
 related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[TASK-0021-Probe-Curves-From-Straight-Pieces]]", "[[TASK-0018-Vertical-Lines-On-Off]]", "[[TASK-0020-Always-A-Horizon-Line]]", "[[RISK-0002-Line-Insert-Speed]]"]
 ---
@@ -117,6 +117,8 @@ Round 2, 2026-12-17: one independent reviewer, fresh context, on packet review-p
 - T2 (TST-0004 and "To vertical"): the author's answer is right. `src/plan.ts` line 385 has `label: 'To vertical'`.
 - Criterion 7 (two level points): **not fixed**. The behaviour was right, but the line named the old choices "Two points: Both ends" and "Two directions"; the screen says "Type: 4-point" and "Type: 2-point". The author agrees, so there is no disagreement to adjudicate. The line was reworded after round 2. The code did not change in either round. Whether this closes the review is Edwin's decision.
 
+Outcome, 2026-12-17: Edwin approved on cockpit card ecdc38c10fbb ("Mark both done"), with no further reviewer runs. Both review rounds found wording in the acceptance lines, not defects in the code, and each finding was fixed. The `review_verdict` is his approval.
+
 Other observations, not changed:
 - An odd number of curves per direction gives one more curve than asked. The screen cannot ask for one: the line count moves in steps of 4 and `BOX_CURVES_PER_DIRECTION` caps it.
 - No curve now leaves a horizon point at exactly 90 degrees. This follows the straight fan's rule, which Edwin asked the curves to share ("Yes, same rule").
@@ -142,3 +144,9 @@ What was independent: fresh contexts, separate sessions, no sight of the author'
 - Tasks: [[TASK-0022-Curve-Maths-And-Cutting]], [[TASK-0023-Draw-Curves-And-Screen-Choices]], [[TASK-0024-Run-Curved-Guides-On-Device]]
 - Tests: [[TST-0001-Geometry-Unit-Tests]], [[TST-0004-Curved-Guides-On-Device]]
 - Code: `src/guides.ts`, `src/plan.ts`, `src/pixels.ts`, `src/marks.ts`, `src/supernote.ts`, `App.tsx`
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
+> Mark FEAT-0003 and FEAT-0004 done after two review rounds?
+> → Accept — option 1: Mark both done. Recorded in full in [[FEAT-0004-Guides-Screen-Redesign]] under "Decision record" (card ecdc38c10fbb).
