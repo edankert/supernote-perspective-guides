@@ -110,3 +110,7 @@ Checked: [[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]] and [[FE
 - Tests: [[TST-0011-Device-Checks-Run-By-Command]]
 - Risk: [[RISK-0009-Driving-The-Supernote-By-Command]]
 - Code: `App.tsx`, `index.js`, `src/supernote.ts` (`timed`, `drawSegments`, `readLayers`), `src/plan.ts`, `jest.config.js`, `scripts/device-check/` (to be made)
+
+## Decision record
+
+- 2026-12-17, Edwin, cockpit card 727c47773f64 (marked "Decline" in the cockpit, with these options chosen): (1) "No reboot": the script never restarts the tablet; it uses a box template not used since the tablet was switched on, and reports step 36 as "not run" when it cannot tell. (2) "Counts": a 1.2.x build that adds log-only lines counts as evidence for the 1.2.0 checks, and the record names the exact build that was run.
