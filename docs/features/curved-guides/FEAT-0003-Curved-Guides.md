@@ -16,10 +16,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)"]
+reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)", "independent-reviewer (claude-opus-5-5, fresh context, round 2)"]
 review_date: 2026-12-17
 review_verdict: changes-requested
-review_round: 1
+review_round: 2
 related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[TASK-0021-Probe-Curves-From-Straight-Pieces]]", "[[TASK-0018-Vertical-Lines-On-Off]]", "[[TASK-0020-Always-A-Horizon-Line]]", "[[RISK-0002-Line-Insert-Speed]]"]
 ---
 
@@ -62,7 +62,7 @@ These readings are not in the agreed design. Each is the one the design most dir
 - With "Lines: Curved", one point and a large circle (radius over 200 px) in the selection, the circle's centre and radius set the fish-eye circle.
 - With "Lines: Curved" and two crosses (Type: 2-point) or a box, the curves from each of the two points on the horizon leave the point at the straight fan's angles (build 1.1.13): closer together near the horizon, none within 1.2 degrees of it, the two sides of the upright mirroring each other. The curves from the third point stay evenly spread.
 - "Spokes: Bent" bends the spokes by `BEND_MAX_TURN × sin(2ψ) × t²` (build 1.1.12): the spokes along the horizon and the upright stay straight, every other spoke in a quarter turns the same way, and "Bend" chooses upright or horizon. The "Spokes" choice shows only for fish-eye.
-- With "Lines: Curved", two level points not from a box and "Two points: Both ends", the guides are arcs through both points and arcs through the top and bottom points, with a straight dark grey horizon through the two points. With "Two points: Two directions", the default, the two points are drawn as from a box (the first line above).
+- With "Lines: Curved", two level points not from a box and "Type: 4-point", the guides are arcs through both points and arcs through the top and bottom points, with a straight dark grey horizon through the two points. With "Type: 2-point", the default, the two points are drawn as from a box (the first line above). ("Type" is the row that was "Two points"; "4-point" was "Both ends" and "2-point" was "Two directions".)
 - With "Lines: Curved" and marks that give none of the cases above, the screen says "Curved guides need one point (fish-eye), two points on a horizon, or three points (a box or crosses). Choose Lines: Straight, or change the marks." (`CURVED_NEEDS_MESSAGE`), and "Draw" is disabled.
 - "Vertical lines" is hidden while "Lines: Curved" is chosen.
 - Curved guides stop at the panel and at template lines; pieces shorter than about 20 px are not drawn.
@@ -110,6 +110,12 @@ Round 1, 2026-12-17: two independent reviewers, each in a fresh context, on pack
 | 12 | 24 curves in about 5 s | not checked by either reviewer | Added to Verification: 53 curves in 4,974 ms on the device today |
 | T1 | TST-0001 fails when the behaviour breaks | holds (both) | Every break above failed tests. Weak spot: one drawn-angle test compares with `boxCurveAngles` itself |
 | T2 | TST-0004 fails when the behaviour breaks | holds; both reviewers' refutation was mistaken | They read "To upright" in the packet's older diff. TASK-0069 renamed the label: `src/plan.ts` line 385 is `{value: 'upright', label: 'To vertical'}`, as TST-0004 says. TST-0004's `tasks:` list now also names TASK-0067 and TASK-0068 |
+
+Round 2, 2026-12-17: one independent reviewer, fresh context, on packet review-packet-FEAT-0003-r2 (since f5beae1). Verdict: **changes-requested**, on one line.
+- Criterion 3 (one point, the circle): **fixed**. The line matches `curvedGuides`, which uses the farthest panel corner.
+- Criterion 8 (the message, Draw disabled): **fixed**. The quote matches `CURVED_NEEDS_MESSAGE` word for word.
+- T2 (TST-0004 and "To vertical"): the author's answer is right. `src/plan.ts` line 385 has `label: 'To vertical'`.
+- Criterion 7 (two level points): **not fixed**. The behaviour was right, but the line named the old choices "Two points: Both ends" and "Two directions"; the screen says "Type: 4-point" and "Type: 2-point". The author agrees, so there is no disagreement to adjudicate. The line was reworded after round 2. The code did not change in either round. Whether this closes the review is Edwin's decision.
 
 Other observations, not changed:
 - An odd number of curves per direction gives one more curve than asked. The screen cannot ask for one: the line count moves in steps of 4 and `BOX_CURVES_PER_DIRECTION` caps it.
