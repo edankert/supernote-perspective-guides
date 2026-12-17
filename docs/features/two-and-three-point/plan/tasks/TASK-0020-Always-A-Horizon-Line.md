@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0020
 title: "Always draw a horizon line, in dark grey"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-10: \"would it make sense to always introduce a horizon line as part of this???\"", "Edwin, 2026-12-10, on the proposal to always draw it in dark grey: \"yes to both\", then \"yes, go ahead\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "S"

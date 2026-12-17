@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0002
 title: "Two- and three-point perspective"
-status: doing
+status: review
 phase:
 owner: user:edwin
 created: 2026-12-09
@@ -11,6 +11,8 @@ source: ["Edwin, 2026-12-09: \"Mark it as done, I have reviewed. Next steps\""]
 goal: "The user places vanishing points on the page and the plugin draws 1-, 2- or 3-point perspective guides from them."
 requirements: []
 tasks: ["[[TASK-0006]]", "[[TASK-0007]]", "[[TASK-0008]]", "[[TASK-0009]]", "[[TASK-0010]]", "[[TASK-0011]]", "[[TASK-0012]]", "[[TASK-0013]]", "[[TASK-0014]]", "[[TASK-0015]]", "[[TASK-0016]]", "[[TASK-0017]]", "[[TASK-0018]]", "[[TASK-0019]]", "[[TASK-0020]]", "[[TASK-0021]]"]
+verification_waiver: "Edwin, 2026-12-17, after TST-0003 step 10 failed in the release test of 1.2.0 (the guides stop at the X's crossbar, ISS-0007, left open): \"We have created an issue associated with TST-0003 step 10, so mark as failed but the feature can now be marked done.\" TST-0003 stays a fail in the ledger until ISS-0007 is fixed and the check is run again."
+waiver_expires: 2027-03-17
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -19,7 +21,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0003-Curved-Guides]]"]
+related: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0003-Curved-Guides]]", "[[ISS-0007-Guides-Stop-At-A-Lone-Straight-Line-Inside-The-Panel]]"]
 ---
 
 # Two- and three-point perspective
@@ -64,6 +66,7 @@ Options discussed with Edwin on 2026-12-09, after the prototype first drew on th
 - `npm test` passes, with unit tests for reading marks, the rectangle clip, the line spreading and each guide set.
 
 ## Verification
+TST-0003 was run on the tablet in the release test of 1.2.0 on 2026-12-17 and is recorded as a fail in `docs/releases/ledgers/WORKING-supernote.json`, because of step 10: the guides stop at the X's crossbar ([[ISS-0007-Guides-Stop-At-A-Lone-Straight-Line-Inside-The-Panel]], open, not fixed for now). Steps 2 to 8, 15 and 19 passed. Edwin accepted the failure and said the feature can be marked done; that is the `verification_waiver` above. Independent review is the next step, run by the main session.
 
 ## Prior art (searched 2026-12-09)
 - OverDraw (https://github.com/dheerajshenoy/OverDraw, GPL-3.0, created 2026-12-07) is a Supernote plugin with 34 patterns. One is a "Perspective Grid" with fixed points: one at the page centre, or two at the left and right page edges, with lines every 15 degrees. Its points cannot be placed, go off the page or form 3-point perspective. Its README says undo does not remove a pattern, so it advises a spare layer. Its code is GPL-3.0, so none of it is copied here.

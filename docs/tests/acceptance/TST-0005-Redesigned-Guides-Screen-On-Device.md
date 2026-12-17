@@ -5,7 +5,7 @@ title: "Redesigned guides screen on a Supernote"
 status: active
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-10: the 12-point list of changes to the guides screen, quoted under Goal", "Edwin, 2026-12-10, on the proposal: \"The default layer is a new layer or an existing layer called Guides (like now)\""]
 scope: feature
 level: acceptance
@@ -185,3 +185,9 @@ The step numbers in these records are those of the 2026-12-10 version of this ch
 - 2026-12-10, version 0.0.31, PDF document (not one of the numbered steps; FEAT-0004 open question 3). Edwin drew two Xs with the shape tool on a blank test PDF, lassoed them and opened the guides screen. The screen said "Found 2 vanishing points.", had no Layer row, and said "Guides go on the current layer of this document." in its place. Draw (tapped over USB) closed the screen and drew both fans, the upright lines and a black horizon through both Xs onto the PDF page. Drawing on a PDF works.
 - 2026-12-10, version 0.0.33, step 9 (note without layers). A real-time recognition note is the note without layers: on 0.0.31 `getLayers` failed there with code 804 and the raw error showed. On 0.0.33 the screen shows only "Found 2 vanishing points.", then "This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them. Use a standard note instead.", and Draw is disabled. The sentence is reworded from the one in Expect, at Edwin's report ([[TASK-0038-Recognition-Notes-And-PDF-Rows]]).
 - 2026-12-10, version 0.0.33, PDF again: the "Stop at" row is gone, as Edwin asked; the rest of the screen is as on 0.0.31.
+
+## Decision record
+
+> [!note] Answered in the bar, asked by user:edwin — 2026-12-17 (user:edwin)
+> Check Redesigned guides screen on a Supernote
+> → Decline

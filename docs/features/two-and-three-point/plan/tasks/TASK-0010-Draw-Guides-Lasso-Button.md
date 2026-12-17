@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0010
 title: 'Add a "Draw guides" lasso button that draws from the selected marks'
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-09
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-09: \"Mark it as done, I have reviewed. Next steps\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "M"

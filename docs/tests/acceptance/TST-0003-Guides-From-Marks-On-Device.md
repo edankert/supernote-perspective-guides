@@ -5,7 +5,7 @@ title: "Guides drawn from marks on a Supernote"
 status: active
 owner: user:edwin
 created: 2026-12-09
-updated: 2026-12-17
+updated: "2026-12-17"
 source: []
 scope: feature
 level: acceptance
@@ -148,3 +148,9 @@ Timings from the log, written here by the person watching over USB:
 | Step | Whole draw | insertElements | Other lines |
 | - | - | - | - |
 | 2 | | | |
+
+## Decision record
+
+> [!note] Answered in the bar, asked by user:edwin — 2026-12-17 (user:edwin)
+> Check Guides drawn from marks on a Supernote
+> → Decline

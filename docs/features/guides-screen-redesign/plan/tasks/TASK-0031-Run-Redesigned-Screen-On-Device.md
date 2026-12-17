@@ -33,3 +33,6 @@ This task runs [[TST-0005-Redesigned-Guides-Screen-On-Device]] on Edwin's Supern
 ## Notes
 - **Since 2026-12-17 ([[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]):** the tablet steps of TST-0005 are tested in the cockpit's release test, section "Guides on the tablet", instead of from the run sheet. The run sheet's line numbers above still name the same steps. Each result goes to `docs/releases/ledgers/WORKING-supernote.json`, not to the check's Evidence table.
 - Build with `npm run build:plugin` (it raises the version) and install with `npm run install:device`. Tell Edwin the new version.
+
+## Outcome so far
+2026-12-17, 1.2.0, release test REL-0003, checked by the agent from tablet screenshots and the device log while Edwin did the steps. TST-0005 step 7 passed: the light grey guides were lighter than the horizon (grey value 157 on the horizon against 217 to 231 on the others) and the horizon was about 3 px wide against 2 px. TST-0005 step 9 passed: the screen said "Reading the template", the template read took 26 s after a restart, and the guides stayed inside the top box of a four-box template. The ledger takes one result per check, so no entry was written: TST-0005 still has open steps and stays owed.

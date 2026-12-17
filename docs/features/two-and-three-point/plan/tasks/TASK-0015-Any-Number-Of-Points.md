@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0015
 title: "Draw guides from any number of vanishing points"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-10: \"Also, I cannot do 4 point yet, which would make sense and should be possible, why would we limit, we just draw the lines from that point?\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "S"

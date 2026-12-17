@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0018
 title: "Choose whether the guides include vertical lines"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-10: \"why do we get the horizontal lines is this because we don't have the horizontal points defined?\" then, offered an on/off choice: \"yes, add the vertical lines on/off option\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "XS"

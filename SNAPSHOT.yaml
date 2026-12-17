@@ -82,7 +82,7 @@ items:
     FEAT-0002:
       file: "docs/features/two-and-three-point/FEAT-0002-Two-And-Three-Point.md"
       title: "Two- and three-point perspective"
-      status: doing
+      status: review
       owner: "user:edwin"
       tasks: ["TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013", "TASK-0014", "TASK-0015", "TASK-0016", "TASK-0017", "TASK-0018", "TASK-0019", "TASK-0020", "TASK-0021"]
       tests: ["TST-0003"]
@@ -438,15 +438,15 @@ items:
       depends: [TASK-0023]
     TASK-0020:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0020-Always-A-Horizon-Line.md
-      status: doing
+      status: done
       parent: FEAT-0002
     TASK-0019:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0019-Vanishing-Points-From-A-Box.md
-      status: doing
+      status: done
       parent: FEAT-0002
     TASK-0018:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0018-Vertical-Lines-On-Off.md
-      status: doing
+      status: done
       parent: FEAT-0002
     TASK-0017:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0017-Guides-Stop-At-Template-Lines.md
@@ -454,7 +454,7 @@ items:
       parent: FEAT-0002
     TASK-0015:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0015-Any-Number-Of-Points.md
-      status: doing
+      status: done
       parent: FEAT-0002
     TASK-0014:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0014-Marks-From-Lines-Only.md
@@ -475,17 +475,17 @@ items:
       depends: [TASK-0008]
     TASK-0010:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0010-Draw-Guides-Lasso-Button.md
-      status: doing
+      status: done
       parent: FEAT-0002
       depends: [TASK-0006, TASK-0007, TASK-0009]
     TASK-0011:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0011-Guides-On-Own-Layer.md
-      status: doing
+      status: done
       parent: FEAT-0002
       depends: [TASK-0007, TASK-0010]
     TASK-0012:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0012-Run-Guides-On-Device.md
-      status: backlog
+      status: done
       parent: FEAT-0002
       depends: [TASK-0011]
     TASK-0005:
@@ -674,7 +674,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 90
-    tasks_done: 59
+    tasks_done: 66
     tests_total: 4
     tests_passing: 0
     tests_failing: 0

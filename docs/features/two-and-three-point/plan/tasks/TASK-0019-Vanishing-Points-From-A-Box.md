@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0019
 title: "Vanishing points from a box drawn in perspective"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-10: \"how about the user creates a box and using the box we can identify the different vanishing points?\"", "Edwin, 2026-12-10, asked whether one face gives two points and a corner with more faces gives three: \"yes\"", "Edwin, 2026-12-10: \"we can simply create crosses to create the guides in the panels/page, this would support 4 point perspective. And/or we can create a box with either number of faces showing and the vanishing points are calculated from this.\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "M"
