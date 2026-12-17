@@ -161,7 +161,7 @@ items:
   tasks:
     TASK-0089:
       file: docs/features/automated-device-checks/plan/tasks/TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test.md
-      status: doing
+      status: done
       parent: FEAT-0011
       depends: [TASK-0086]
     TASK-0088:
@@ -663,7 +663,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 89
-    tasks_done: 57
+    tasks_done: 58
     tests_total: 4
     tests_passing: 0
     tests_failing: 0

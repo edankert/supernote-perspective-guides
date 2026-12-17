@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0089
 title: "The tablet checks as a release test Edwin runs in the cockpit"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-17
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-17: \"Can you update the feature tests, so I can do them directly in the cockpit?\""]
 parent: "[[FEAT-0011-Automated-Device-Checks]]"
 effort: "S"
@@ -26,7 +26,7 @@ Edwin opens the cockpit's Tests pane and sees the tablet steps of TST-0003, TST-
 
 ## Definition of Done
 - [x] `docs/tests/acceptance/RELEASE-TEST.md` lists one section for the Supernote that claims TST-0003, TST-0004 and TST-0005. It says there is no `gallery:` command, because screenshots need the tablet.
-- [ ] `docs/releases/ledgers/WORKING-supernote.json` exists with no entries. The release under test is [[REL-0003-v1.2.0]], the build on the tablet. Written, but not committed: see Notes.
+- [x] `docs/releases/ledgers/WORKING-supernote.json` exists. The release under test is [[REL-0003-v1.2.0]], the build on the tablet. Committed in b35ab2b. Its only entries are the five earlier passes moved in by `backfill-ledger.py` as `method: migration`, and its dry run showed the gate unchanged (5 blocking before and after). There are no new results, which come from Edwin's run in the cockpit.
 - [x] TST-0003, TST-0004 and TST-0005 carry `command:` (their Jest tests) and `hand_steps:` (the steps the tablet must show), so the computer-only steps are not owed by hand. Their Expect lines number one per step and keep their meaning; the lines the tablet shows fit the length check.
 - [x] A procedure under `docs/tests/acceptance/release-test/` covers every hand step, in the run sheet's order, with groups, `Start:` lines and tag-only expectation lines.
 - [x] [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]] says the cockpit release test replaces it, and is kept as history.
@@ -38,7 +38,7 @@ Edwin opens the cockpit's Tests pane and sees the tablet steps of TST-0003, TST-
 - [x] Add `command:` and `hand_steps:` to the three checks, and shorten the Expect lines the tablet shows.
 - [x] Write the procedure with `tools/skills/release-test-procedure/SKILL.md`.
 - [x] Mark the run sheet as replaced.
-- [ ] Run the checks and open the release test in the cockpit.
+- [x] Run the checks and open the release test in the cockpit. `release-test.py --check --platform supernote` gives no errors, and `validate-docs.sh` is OK with the ledger in place (b35ab2b). The cockpit has no command to open the Tests pane. Edwin opened the release test himself on 2026-12-17: he asked "I see a lot more steps in the feature tests, which ones do I need to execute?", and the answer pointed him to section 1, steps 1 to 25.
 
 ## Notes
 - **The ledger waits on Edwin.** The empty ledger `docs/releases/ledgers/WORKING-supernote.json` is in the working tree, not committed. The cockpit needs it to show the release test. But while it exists, `validate-docs.sh` fails with 8 errors. Five checks (TST-0002, TST-0006, TST-0007, TST-0008, TST-0011) still carry `mark: done` on the note (LEDGER-FIELD). TST-0006 and TST-0011 then settle no done feature or task (VERIFY-ACCEPTANCE: FEAT-0005, TASK-0036, TASK-0086). Moving those earlier passes into the ledger, with `method: migration`, would clear all eight, but it records verdicts, so it is Edwin's decision.
@@ -57,3 +57,9 @@ Edwin opens the cockpit's Tests pane and sees the tablet steps of TST-0003, TST-
   - If "Copy them": run backfill-ledger.py, remove `mark`/`verdict_date` from the five notes, run validate-docs, then commit the ledger with any results Edwin has recorded.
   - If "Leave them owed": remove the fields, mark the five checks owed, and reopen FEAT-0005's verification question with Edwin.
 - **Set aside:** a draft REL-0004 is not needed, because the generator tests a released 1.2.0.
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
+> The cockpit release test is set up and Edwin can start testing now. To commit it, five earlier tablet-check passes (TST-0002, 0006, 0007, 0008, 0011), now written on the check notes, must move into the new results ledger. Copy them over with the cockpit's backfill tool?
+> → Accept — option 1: Copy them: Recommended. backfill-ledger.py copies each recorded pass into the ledger, marked as a migration, with its original date and build. Nothing is retested; the docs check passes and the set-up can be committed.
