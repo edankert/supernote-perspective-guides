@@ -22,7 +22,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]"]
+related: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]"]
 area: "Guides screen"
 after: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 ---
@@ -32,7 +32,7 @@ after: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 ## Purpose
 Shows that the guides screen looks like a Supernote settings page and that every row does what its name says. It also shows that guides land on the layer the user chose, that "Old guides" keeps or replaces earlier guides, that a note without layers is refused with a clear sentence, and that the toolbar's fan screen uses the same rows.
 
-> [!note] Once [[FEAT-0011-Automated-Device-Checks]] is built, its Jest tests and its scripted tablet run replace the manual run of the steps it classes A and B; until then this is run by hand as written.
+> [!note] Since 2026-12-17 most steps of this check run on the computer, in `npm test` and CI ([[FEAT-0011-Automated-Device-Checks]]). "Where each step is checked" below names the test for each step; skip those steps on the tablet. The steps left for the tablet are run from [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]].
 
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
@@ -115,6 +115,47 @@ Shows that the guides screen looks like a Supernote settings page and that every
 - Step 32: the screen says "This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them. Use a standard note instead." No rows show, and the Draw button is greyed out.
 - Step 33: Edwin's own words about the screen are written under Evidence.
 
+## Where each step is checked
+Each step is settled by the computer test named here, by a line of [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]], or by both. A step with a test only is not done on the tablet. A step with both has a test for what the plugin asks the tablet to do, and a line for what the tablet then shows. The tests run in `npm test` and in CI; the test names below are the Jest names.
+
+Of 33 steps, 25 are computer only, 4 are both, and 4 are tablet only.
+
+| Step | Computer test | Tablet sheet |
+| - | - | - |
+| 1 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0003.1, TST-0005.1 (step 1): one X gives the title, the sentence, the rows in order and a Draw button" | None |
+| 2 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.2 (step 2): "▼ More below" shows until the list is scrolled to its end" | None |
+| 3 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.3 (step 3): "+" raises the count by 4 and stops at 96 with "+" greyed out" | None |
+| 4 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.4 (step 4): "−" lowers the count by 4 and stops at 4 with "−" greyed out" | None |
+| 5 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.5 (step 5): after closing, the lasso button opens the screen on 24 lines and dark grey, on the same screen and on a fresh mount" | None |
+| 6 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.6 (step 41): Black closes the screen and every inserted element has colour 0" | None |
+| 7 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.7 (step 42, computer part): Light grey makes guides of colour 201 and a thicker horizon of colour 157, and deletes the black guides" | Line 7 |
+| 8 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.8 (step 43): Horizon Thin with light grey gives a horizon as thin as the guides, in colour 157" | None |
+| 9 | [[TST-0014-Template-Tests-On-A-Built-Template-Picture]]: "TST-0004.13, TST-0005.9 (step 36, computer part): "Reading the template" shows with its bar, and every inserted point lies in the box holding the X" | Line 23 |
+| 10 | [[TST-0014-Template-Tests-On-A-Built-Template-Picture]]: "TST-0005.10 (step 44): a second draw on a page with the same template md5 asks for no picture and shows no "Reading the template", and the guides stay in the box"; [[TST-0014-Template-Tests-On-A-Built-Template-Picture]]: "TST-0005.10 (step 44, other side): after the plugin restarts, the same template is asked for again" | None |
+| 11 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.11 (step 45): the "Panel edges" page lists the layers without "Guides", then "Template only" and "None", with the tick on "Main Layer"" | None |
+| 12 | [[TST-0014-Template-Tests-On-A-Built-Template-Picture]]: "TST-0005.12 (step 46): with "Panel edges" on "None", no template is read and the guides cross the box lines and span the page" | None |
+| 13 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.13 (step 47): after choosing None, opening the screen again shows "None" on the "Panel edges" row" | None |
+| 14 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.14 (step 48): choosing "Main Layer" shows "Main Layer" on the row" | None |
+| 15 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.15 (step 49): Old guides Keep makes no delete, leaves the screen open and says "Done. Kept … old guides … Close this screen to see the lines."" | None |
+| 16 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.16 (step 50): "Keep" is still chosen when the screen opens again, and the layer holds the old guides and the new ones" | None |
+| 17 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.17 (step 51): Replace after Keep closes the screen and removes every guide on the page in one call" | None |
+| 18 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.18 (step 52): the "Layer" page lists Sketch, Guides and Main Layer, no background, the tick on Guides and "+ New layer" last" | None |
+| 19 | None | Line 10 and 11 |
+| 20 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.20 (step 54): choosing Sketch puts the elements on Sketch's layer number and leaves its strokes and the guides on "Guides" as they were" | None |
+| 21 | None | Line 13 |
+| 22 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.22 (step 56): "+ New layer" shows a name field with "Guides 2" and the tick on "+ New layer"" | None |
+| 23 | None | Line 14 |
+| 24 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.24 (step 58): with the name cleared, the "Layer" row says "New layer" and Draw is greyed out" | None |
+| 25 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.25 (step 59): a typed layer name goes to insertLayer, and the elements carry the new layer's number" | None |
+| 26 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.26 (step 60): a typed name that is Sketch makes no second layer, and the elements go to Sketch's layer number" | None |
+| 27 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.27 (step 61): opened again, the "Layer" row shows "Guides" again" | None |
+| 28 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.28 (step 62, computer part): when insertLayer fails, nothing is drawn and the screen shows the error sentence" | Line 16 |
+| 29 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.29 (step 63): the toolbar button opens "One-point perspective" with the page size, four rows and "Draw fan"" | None |
+| 30 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.30 (step 64): Draw fan leaves the screen open with "Done. Close this screen to see the lines."" | None |
+| 31 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.31 (step 65, computer part): the fan screen clears the "Guides" layer, and the note keeps only the fan, which meets near (960, 1024)" | Line 18 |
+| 32 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.32 (step 66): a note whose getLayers fails with code 804 shows the recognition-note sentence, no rows, and a greyed-out Draw" | None |
+| 33 | None | Line 24 |
+
 ## Dropped steps
 - The old step 10, "make a draw fail on purpose with four Xs and Curved", is dropped: the Draw button is greyed out for those marks, so the draw cannot start. Step 15 checks instead that the screen stays open when it has something to say.
 - The old step 1 expectation of a fixed-width label column and a normal-width Draw button is replaced: [[TASK-0032-Supernote-Style-Screen-With-Descriptions]] changed the screen to full-width rows and a full-width Draw button, and Edwin approved it on 2026-12-10 ("I think that is perfect").
@@ -133,7 +174,7 @@ Shows that the guides screen looks like a Supernote settings page and that every
 ## Evidence (fill after running)
 
 ### 2026-12-17, version 1.2.0
-Run by: . Watched over USB by: . The run sheet is [[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]].
+Run by: . Watched over USB by: . The run sheet is [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]. A row whose step is checked only on the computer stays empty: CI's run of the test named under "Where each step is checked" is its result.
 
 | Step | Result |
 | - | - |

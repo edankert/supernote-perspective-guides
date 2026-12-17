@@ -2,20 +2,20 @@
 type: "[[reference]]"
 id: RUN-SHEET-2026-12-17
 title: "Run sheet: the device checks of 2026-12-17 on Perspective Guides 1.2.0"
-status: active
+status: deprecated
 owner: user:edwin
 created: 2026-12-17
 updated: 2026-12-17
 scope: "One device session: TST-0003, TST-0004 and TST-0005 on 1.2.0"
 source: ["Edwin, cockpit card d8410d1c0b94, 2026-12-17: \"Device checks first: I update the three old tablet checklists (TST-0003, 0004, 0005) to today's screen. You run them in one session on 1.2.0. That closes FEAT-0002, 0003 and 0004 and 13 tasks.\""]
-related: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]"]
+related: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]", "[[FEAT-0011-Automated-Device-Checks]]"]
 ---
 
 # Run sheet: the device checks of 2026-12-17 on Perspective Guides 1.2.0
 
 This sheet runs three tablet checks in one sitting, in 67 steps. Part 1 is the straight guides ([[TST-0003-Guides-From-Marks-On-Device]]), part 2 the curved guides ([[TST-0004-Curved-Guides-On-Device]]), and part 3 the guides screen and the fan screen ([[TST-0005-Redesigned-Guides-Screen-On-Device]]). The order lets later steps reuse the pages, layers and marks of earlier ones.
 
-> [!note] Once [[FEAT-0011-Automated-Device-Checks]] is built, its computer tests cover 57 of these steps, and a new run sheet keeps the 18 steps that need the tablet. Until then this sheet is run by hand as written.
+> [!warning] Replaced on 2026-12-17 by [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]. Do not run this sheet. Its 18 steps that need the tablet are on the new sheet, in 24 lines. The other 49 steps run on the computer, in [[TST-0012-Screen-Tests-With-The-SDK-Mocked]], [[TST-0013-Draws-Against-An-In-Memory-Note]] and [[TST-0014-Template-Tests-On-A-Built-Template-Picture]]. Step 40 is dropped. This sheet is kept because the tests and the checks name its step numbers.
 
 Each step says what to do, what to look for, and in brackets which check step it settles. "Look for" is a short form; the check's own Expect line has the full wording. The person watching over USB records the results and the draw times, so you only do and look.
 

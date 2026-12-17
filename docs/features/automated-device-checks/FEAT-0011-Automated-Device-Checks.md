@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0011
 title: "Device checks tested on the computer, so Edwin's tablet session keeps only what the tablet must show"
-status: planned
+status: review
 phase:
 owner: user:edwin
 created: 2026-12-17
@@ -19,7 +19,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[RISK-0009-Driving-The-Supernote-By-Command]]", "[[FEAT-0009-Panel-Edges-From-Several-Layers]]", "[[FEAT-0010-Line-Width]]"]
+related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[RISK-0009-Driving-The-Supernote-By-Command]]", "[[FEAT-0009-Panel-Edges-From-Several-Layers]]", "[[FEAT-0010-Line-Width]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]"]
 ---
 
 # Device checks tested on the computer, so Edwin's tablet session keeps only what the tablet must show
@@ -72,7 +72,7 @@ Out of scope:
 - **No Supernote picture is committed.** The template picture is built in the test from the box positions already used by `__tests__/comic-page.test.ts`, and encoded as a PNG the way `__tests__/pixels.test.ts` does. The repository is public ([[RISK-0006-Private-Material-In-A-Public-Repo]]).
 
 ## Open questions
-1. **Should Edwin still run today's 67-step session on 1.2.0, or wait for the computer tests and run only the 18 manual steps?** Recommended: wait. The three build tasks need no tablet, and the short sheet covers every tablet-only result. The 67-step sheet stays valid until [[TASK-0086-Run-Sheet-Keeps-Only-The-Steps-That-Need-Edwin]] replaces it.
+None. The earlier question, whether Edwin should run the 67-step session or wait for the short one, no longer applies: the short sheet [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]] has replaced the 67-step sheet.
 
 ## Acceptance
 - `npm test` runs a test for each of the 57 steps with a computer part, each named by its check step and run-sheet step, and all pass on today's code, locally and in CI.
@@ -81,7 +81,14 @@ Out of scope:
 - The plugin's source is unchanged by this feature.
 
 ## Verification
-Building. [[TST-0011-Device-Checks-Run-By-Command]] is the acceptance check. [[TST-0012-Screen-Tests-With-The-SDK-Mocked]] runs the 22 screen steps (TASK-0082). [[TST-0013-Draws-Against-An-In-Memory-Note]] runs the 32 draw steps (TASK-0087). [[TST-0014-Template-Tests-On-A-Built-Template-Picture]] runs the 3 template steps (TASK-0088). [[TASK-0082-Screen-Tests-With-The-SDK-Mocked]], [[TASK-0087-Draw-Tests-Against-An-In-Memory-Note]] and [[TASK-0088-Template-Tests-On-A-Built-Template-Picture]] each add a test note with a command once their tests exist.
+Built; waiting for its independent review. [[TST-0011-Device-Checks-Run-By-Command]] is the acceptance check, at `active`. [[TST-0012-Screen-Tests-With-The-SDK-Mocked]] runs the 22 screen steps (TASK-0082). [[TST-0013-Draws-Against-An-In-Memory-Note]] runs the 32 draw steps (TASK-0087). [[TST-0014-Template-Tests-On-A-Built-Template-Picture]] runs the 3 template steps (TASK-0088). Each of the three test notes has a `command:` that runs only its own test file.
+
+Full run, 2026-12-17: `npm test` gives 14 suites and 629 tests, all passing (545 tests from before this feature, 25 harness tests, 22 screen tests, 32 draw tests, 5 template tests). The plugin's source (`App.tsx`, `index.js`, `src/`) is unchanged by this feature.
+
+The short run sheet is [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]: the 18 steps with a manual part, in 24 lines.
+
+## Review
+Owed. `tools/instructions/QUALITY.md`, "Independent review (clean-context)", asks for one independent review before a feature reaches `done`, so the feature rests at `review`. Every task is done or cancelled, and no linked test holds a failing verdict, so the review is the only thing left. The packet for the two reviewers is written; the reviewers have not been run.
 
 ## Spec-ambiguity check (2026-12-17)
 - **Terms.** "The manual tests" means the steps whose result shows only on the tablet. "On the computer" means Jest in `npm test`, run locally and in CI, with no tablet attached.

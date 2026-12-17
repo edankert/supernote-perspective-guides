@@ -1,14 +1,14 @@
 ---
 type: "[[plan]]"
 title: "Device checks tested on the computer: plan"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-17
 updated: 2026-12-17
 source: ["Edwin, 2026-12-17: \"Can you recheck the tests and make sure all of them need me and cannot be automated, ideally I would like to have as many as possible automated.\"", "Edwin, 2026-12-17: \"I can do the manual tests on the supernote, the ask is for you to automate as much as possible on the computer.\""]
 parent: "[[FEAT-0011-Automated-Device-Checks]]"
 implements: ["[[FEAT-0011-Automated-Device-Checks]]"]
-related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]"]
+related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]"]
 ---
 
 # Device checks tested on the computer: plan
@@ -106,25 +106,6 @@ Counts: 48 computer only, 9 computer + manual, 9 manual only, 1 none. By task: T
 | 67 | TST-0005.33 | Manual | A judgement of how the screen looks. |
 
 ## The short run sheet
-[[TASK-0086-Run-Sheet-Keeps-Only-The-Steps-That-Need-Edwin]] writes it. The order below is the starting point. It shares pages and layers between steps, and joins steps whose manual part is one look.
+[[TASK-0086-Run-Sheet-Keeps-Only-The-Steps-That-Need-Edwin]] wrote it: [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]. It holds the 18 steps with a manual part in 24 lines, each one action and one thing to look at. The marks, the "Sketch" layer and the PDF are made once in its "Before you start" block. Four lines (9, 12, 15 and 17) are setup for a later line and check nothing. No computer test showed that a step could not be checked on the computer, so the table above and the counts are unchanged.
 
-Setup: Perspective Guides 1.2.0 installed, no new build. One note with page A blank, page C blank, and page E on a box template not used with the plugin since the tablet was switched on. A PDF with a blank page. No real-time recognition note is needed, since step 66 is a computer test.
-
-1. Page A: draw an X, lasso it, Draw guides, Draw. The dark-grey fan, the vertical lines and the black horizon appear (step 6).
-2. Layers panel: "Guides" is above "Main Layer" (step 7).
-3. Undo once and say what went; redo once and it comes back (steps 8 and 9).
-4. Layers panel: hide "Guides", then show it (steps 10 and 11).
-5. Lasso the X, choose light grey, Draw. The dark-grey guides are gone, the new ones are light grey, and the horizon is dark grey and thicker (steps 14 and 42).
-6. Layers panel: delete "Guides". The guides go and the X stays (step 12).
-7. Page C: a box face and a handwritten word, lassoed together. "Draw guides" is in the lasso menu; after Draw the word is still there (step 23).
-8. The PDF: an X, Draw, close the PDF, open it again. The guides are still there (step 19).
-9. Page E: an X in a box, Draw. "Reading the template" shows, and the guides stop at the box lines (step 36).
-10. Page A: draw from the X once so "Guides" has guides again. Add a layer "Sketch" with a few strokes. The plugin's "Layer" page lists the layers in the same order as the Layers panel (step 53).
-11. Draw onto "Sketch". In the Layers panel hide "Sketch": its strokes and its new guides hide, and the guides on "Guides" stay. Show it again (step 55).
-12. "Layer", "+ New layer", tap the name field: the keyboard comes up (step 57).
-13. Add layers in the Layers panel until it refuses one. Draw onto a new layer "Too many". Say what the screen says and where the guides went (step 62).
-14. Delete the added layers. Toolbar "Perspective", "Draw fan", close. The earlier guides on "Guides" are gone, and one fan meets a little above the middle (step 65).
-15. Say whether the guides screen looks right (step 67).
-
-## Open questions
-- [[FEAT-0011-Automated-Device-Checks]], "Open questions": whether Edwin runs today's 67-step session or waits for the 18-step one.
+It differs from the order proposed here earlier in three ways. Undo and redo, and hiding and showing "Guides", are separate lines. The "Sketch" layer is made in the setup block. The template draw (step 36) chooses "Lines: Curved", because TST-0004 step 13 is about curves, and its draw time stands in for the curved draw times that now run on the computer.

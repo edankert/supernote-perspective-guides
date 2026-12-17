@@ -22,7 +22,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[TST-0002-Fan-Draws-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]"]
+related: ["[[TST-0002-Fan-Draws-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]"]
 area: "Drawing guides"
 after: ["[[TST-0002-Fan-Draws-On-Device]]"]
 ---
@@ -32,7 +32,7 @@ after: ["[[TST-0002-Fan-Draws-On-Device]]"]
 ## Purpose
 Shows that straight-line marks give the right vanishing points and panels, and that the straight guides land on a layer of their own that the user can hide or delete in one go. It also records how long each draw takes on the device.
 
-> [!note] Once [[FEAT-0011-Automated-Device-Checks]] is built, its Jest tests and its scripted tablet run replace the manual run of the steps it classes A and B; until then this is run by hand as written.
+> [!note] Since 2026-12-17 most steps of this check run on the computer, in `npm test` and CI ([[FEAT-0011-Automated-Device-Checks]]). "Where each step is checked" below names the test for each step; skip those steps on the tablet. The steps left for the tablet are run from [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]].
 
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
@@ -87,8 +87,35 @@ Shows that straight-line marks give the right vanishing points and panels, and t
 - Step 18: the screen said "A box: 3 vanishing points". The guides fan from all three points, and no separate vertical lines are added.
 - Step 19: the "Draw guides" item was in the lasso menu, and the guides come from the box alone. After the screen closes, the handwritten word is still on the page.
 
+## Where each step is checked
+Each step is settled by the computer test named here, by a line of [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]], or by both. A step with a test only is not done on the tablet. A step with both has a test for what the plugin asks the tablet to do, and a line for what the tablet then shows. The tests run in `npm test` and in CI; the test names below are the Jest names.
+
+Of 19 steps, 9 are computer only, 5 are both, and 5 are tablet only.
+
+| Step | Computer test | Tablet sheet |
+| - | - | - |
+| 1 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0003.1, TST-0005.1 (step 1): one X gives the title, the sentence, the rows in order and a Draw button" | None |
+| 2 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.2 (step 6, computer part): Draw fills the bar and closes the screen; the note holds a fan to the page edges, vertical lines and a black horizon" | Line 1 |
+| 3 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.3 (step 7, computer part): insertLayer makes "Guides" above "Main Layer", and every inserted element is on it" | Line 2 |
+| 4 | None | Line 3 |
+| 5 | None | Line 4 |
+| 6 | None | Line 5 |
+| 7 | None | Line 6 |
+| 8 | None | Line 8 |
+| 9 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.9 (step 13): two converging lines give one point right of the page; every inserted line goes through it or is vertical, and the layer is made" | None |
+| 10 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.10 (step 14, computer part): drawing again deletes exactly the guides of step 13, and the note then holds a horizon, two fans and vertical lines" | Line 7 |
+| 11 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.11 (step 15): a frame and an X give the panel sentence and no "Panel edges" row, and every inserted point lies inside the frame" | None |
+| 12 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.12 (step 16): a second frame deletes nothing in the first, and every new element lies inside the second" | None |
+| 13 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.13 (step 17): 48 lines in the first frame delete exactly its old guides; the second frame's elements stay" | None |
+| 14 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0003.14 (step 18): two parallel lines give the sentence about parallel lines and a greyed-out Draw" | None |
+| 15 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.15 (step 19, computer part): in a PDF the screen says so, shows no layer rows, and the lines go through insertPageElements" | Line 21 and 22 |
+| 16 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0003.16 (step 20): a box face says how many points it gives and whether they are on the page, with no question" | None |
+| 17 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.17 (step 21): a box face gives fans from both box points, one of them off the page, and vertical lines" | None |
+| 18 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.18 (step 22): a box corner showing three faces gives fans from three points and no separate vertical lines" | None |
+| 19 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.19 (step 23, computer part): a lasso with a box face and a handwritten word draws from the box alone, and no delete touches the word" | Line 19 and 20 |
+
 ## Timings
-The person watching over USB records these from `adb logcat -d | rg PGTIME` after steps 2, 10, 11, 13, 17 and 18. Nothing here needs the person at the tablet.
+The person watching over USB records these from `adb logcat -d | rg PGTIME` after step 2, which is line 1 of the tablet sheet. Nothing here needs the person at the tablet. Steps 10, 11, 13, 17 and 18 now run on the computer, which cannot time the tablet, so their draws are no longer timed.
 - The whole draw: from the line "PGTIME awake: asked for …" to the line "PGTIME awake: released". The README says a draw takes about 20 s.
 - The lines drawn: the number and the time in the line "PGTIME draw: insertElements N … ms". One such line per draw shows the guides went in one batch.
 - Removing old guides: the "PGTIME draw: deleteElements" line, when there is one.
@@ -111,7 +138,7 @@ The person watching over USB records these from `adb logcat -d | rg PGTIME` afte
 ## Evidence (fill after running)
 
 ### 2026-12-17, version 1.2.0
-Run by: . Watched over USB by: . The run sheet is [[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]].
+Run by: . Watched over USB by: . The run sheet is [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]. A row whose step is checked only on the computer stays empty: CI's run of the test named under "Where each step is checked" is its result.
 
 | Step | Result |
 | - | - |
@@ -140,8 +167,3 @@ Timings from the log:
 | Step | Whole draw | insertElements | Other lines |
 | - | - | - | - |
 | 2 | | | |
-| 10 | | | |
-| 11 | | | |
-| 13 | | | |
-| 17 | | | |
-| 18 | | | |

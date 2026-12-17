@@ -13,7 +13,7 @@ effort: "S"
 due: ""
 depends: ["[[TASK-0023-Draw-Curves-And-Screen-Choices]]"]
 blocks: []
-related: ["[[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]]"]
+related: ["[[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]"]
 tests: ["[[TST-0004-Curved-Guides-On-Device]]"]
 ---
 
@@ -22,13 +22,13 @@ tests: ["[[TST-0004-Curved-Guides-On-Device]]"]
 This task runs [[TST-0004-Curved-Guides-On-Device]] on Edwin's Supernote and records what it shows. It needs Edwin and the device.
 
 ## Definition of Done
-- [ ] Every step of [[TST-0004-Curved-Guides-On-Device]] has been run on the device, with the version, the date and the draw times written under its Evidence. Settled by every step of [[TST-0004-Curved-Guides-On-Device]], with its "Timings", in the run of 2026-12-17.
+- [ ] Every step of [[TST-0004-Curved-Guides-On-Device]] is settled, with the version, the date and the draw time of step 13 written under its Evidence. Settled by two things together. The computer tests that TST-0004 names under "Where each step is checked" settle all 16 steps on the computer; they are in [[TST-0012-Screen-Tests-With-The-SDK-Mocked]], [[TST-0013-Draws-Against-An-In-Memory-Note]] and [[TST-0014-Template-Tests-On-A-Built-Template-Picture]] and run in CI. Edwin's run of line 23 of [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]] settles the tablet part of step 13: the curves stop at the lines of a real template box.
 - [ ] Each "Expect" line either held, or has a follow-up task or issue. Settled after the 2026-12-17 run, from the Evidence of [[TST-0004-Curved-Guides-On-Device]].
 - [x] Edwin has seen a fish-eye grid and a four-point grid and said whether they look right. Evidence: 2026-12-10, version 0.0.25: "I have tried it, it looks fantastic." See the Evidence table in [[TST-0004-Curved-Guides-On-Device]].
 
 ## Notes
 - Run in part on 2026-12-10 (0.0.25). Steps 2, 3, 6 and 8 and the four-cross message are not yet seen; the list is under Evidence in [[TST-0004-Curved-Guides-On-Device]].
-- The draw report on the screen gives the time for each draw; 24 curves should take about 5 s or less ([[RISK-0002-Line-Insert-Speed]]).
+- The draw time comes from the device log, after line 23 of the tablet sheet ([[TST-0004-Curved-Guides-On-Device]], "Timings"); 24 curves should take about 5 s or less ([[RISK-0002-Line-Insert-Speed]]).
 
 ## Next Actions
 

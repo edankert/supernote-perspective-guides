@@ -62,9 +62,9 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0011"
-  task: "TASK-0082"
-  note: "FEAT-0011 re-planned on 2026-12-17 after Edwin said \"I can do the manual tests on the supernote, the ask is for you to automate as much as possible on the computer.\" Nothing drives the tablet. 57 of the 67 run-sheet steps get Jest tests (TASK-0082 harness and screen tests first, then TASK-0087 draw tests and TASK-0088 template tests); 18 steps stay manual for Edwin on a short run sheet (TASK-0086). Until then the 67-step sheet stands: docs/tests/acceptance/RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0.md."
+  feature: "FEAT-0002"
+  task: "TASK-0012"
+  note: "Next: Edwin's tablet session on 1.2.0, from docs/tests/acceptance/RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0.md (24 lines, the 18 steps only the tablet can show). Its results settle TASK-0012, TASK-0024 and TASK-0031 together with the computer tests TST-0012, TST-0013 and TST-0014. FEAT-0011 is at review: its independent review is owed and its packet is written; the reviewers have not been run."
   issue: ""
   release: ""
 
@@ -153,10 +153,10 @@ items:
     FEAT-0011:
       file: "docs/features/automated-device-checks/FEAT-0011-Automated-Device-Checks.md"
       title: "Device checks tested on the computer, so Edwin's tablet session keeps only what the tablet must show"
-      status: planned
+      status: review
       owner: "user:edwin"
       tasks: ["TASK-0081", "TASK-0082", "TASK-0083", "TASK-0084", "TASK-0085", "TASK-0086", "TASK-0087", "TASK-0088"]
-      tests: ["TST-0011", "TST-0012"]
+      tests: ["TST-0011", "TST-0012", "TST-0013", "TST-0014"]
       risks: ["RISK-0009"]
   tasks:
     TASK-0088:
@@ -171,7 +171,7 @@ items:
       depends: [TASK-0082]
     TASK-0086:
       file: docs/features/automated-device-checks/plan/tasks/TASK-0086-Run-Sheet-Keeps-Only-The-Steps-That-Need-Edwin.md
-      status: backlog
+      status: done
       parent: FEAT-0011
       depends: [TASK-0082, TASK-0087, TASK-0088]
     TASK-0085:
@@ -603,7 +603,7 @@ items:
     TST-0011:
       file: "docs/tests/acceptance/TST-0011-Device-Checks-Run-By-Command.md"
       title: "The computer tests cover every step they can, and the short run sheet keeps only the tablet steps"
-      status: draft
+      status: active
     TST-0012:
       file: "docs/features/automated-device-checks/plan/tests/TST-0012-Screen-Tests-With-The-SDK-Mocked.md"
       title: "The plugin's screen, with the Supernote SDK mocked: 22 tablet steps run on the computer"
@@ -658,7 +658,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 88
-    tasks_done: 56
+    tasks_done: 57
     tests_total: 4
     tests_passing: 0
     tests_failing: 0
