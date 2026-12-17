@@ -49,4 +49,5 @@ When the page already has three layers besides the Background Layer and Main Lay
 
 ## Next Actions
 - [ ] Not fixed yet. Assumed to follow Edwin's decision on [[ISS-0008-Sub-Pages-Show-Close-As-Well-As-Back]]: fix it after the 1.2.0 release test, in the next release.
+- [ ] Check on the device whether a page can have a gap in its layer ids, for example ids 1 and 3 but not 2. A new layer gets the id one above the highest the page has (`src/plan.ts` lines 73 and 176), not the first free id. On such a page it would ask for id 4 and fail, although the page has room. Tone Fill's ISS-0003 raised the same point about its own code.
 - [ ] Whoever plans it: hide or grey out "+ New layer" when the page has layer ids 1, 2 and 3 in use, with a plain sentence why. Keep a plain-language fallback for a failed `insertLayer`. Update TST-0005 step 28 and its Expect line to the new behaviour.
