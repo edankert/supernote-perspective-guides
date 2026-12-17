@@ -441,6 +441,8 @@ describe('closesAfterDraw', () => {
   it('stays open when a line failed, nothing was drawn, or the note needs reading', () => {
     expect(closesAfterDraw({...ok, inserted: 0, failed: 10})).toBe(false);
     expect(closesAfterDraw({...ok, requested: 0, inserted: 0})).toBe(false);
+    // Fewer lines went in than asked for, with none reported failed (TASK-0091).
+    expect(closesAfterDraw({...ok, inserted: ok.requested - 1, failed: 0})).toBe(false);
     expect(closesAfterDraw({...ok, note: 'Could not reload the note; close and reopen it to see the lines.'})).toBe(false);
   });
 });

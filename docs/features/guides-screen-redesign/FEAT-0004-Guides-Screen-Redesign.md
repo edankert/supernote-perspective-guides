@@ -6,19 +6,19 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: "2026-12-17"
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: the 12-point list of changes to the guides screen, quoted under Goal", "Edwin, 2026-12-10, on the proposal: \"The default layer is a new layer or an existing layer called Guides (like now)\""]
 goal: "The guides screen reads as a form, offers black as well as the two greys, lets the user pick or name the layer the guides go on, refuses notes without layers, and closes itself after a successful draw."
 requirements: []
-tasks: ["[[TASK-0029-Form-Layout-And-Controls]]", "[[TASK-0030-Choose-Or-Name-The-Layer]]", "[[TASK-0031-Run-Redesigned-Screen-On-Device]]", "[[TASK-0032-Supernote-Style-Screen-With-Descriptions]]", "[[TASK-0038-Recognition-Notes-And-PDF-Rows]]", "[[TASK-0048-Name-And-Description-Left-Controls-Right]]", "[[TASK-0049-One-Button-Style-And-One-Control-Width]]", "[[TASK-0064-Old-Guides-Row-Replace-Or-Keep]]", "[[TASK-0065-Compact-Guides-Screen-Old-Guides-First]]", "[[TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout]]", "[[TASK-0070-A-Draw-Keeps-The-Tablet-Awake]]", "[[TASK-0073-Guide-Lines-Carry-A-Tag]]"]
+tasks: ["[[TASK-0029-Form-Layout-And-Controls]]", "[[TASK-0030-Choose-Or-Name-The-Layer]]", "[[TASK-0031-Run-Redesigned-Screen-On-Device]]", "[[TASK-0032-Supernote-Style-Screen-With-Descriptions]]", "[[TASK-0038-Recognition-Notes-And-PDF-Rows]]", "[[TASK-0048-Name-And-Description-Left-Controls-Right]]", "[[TASK-0049-One-Button-Style-And-One-Control-Width]]", "[[TASK-0064-Old-Guides-Row-Replace-Or-Keep]]", "[[TASK-0065-Compact-Guides-Screen-Old-Guides-First]]", "[[TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout]]", "[[TASK-0070-A-Draw-Keeps-The-Tablet-Awake]]", "[[TASK-0073-Guide-Lines-Carry-A-Tag]]", "[[TASK-0091-Test-A-Short-Insert-Keeps-The-Screen-Open]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)"]
+review_date: 2026-12-17
+review_verdict: changes-requested
+review_round: 1
 related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[TASK-0011-Guides-On-Own-Layer]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[RISK-0003-New-SDK-Calls]]", "[[RISK-0005-Drawing-On-A-Users-Layer]]"]
 ---
 
@@ -79,18 +79,19 @@ These need Edwin. The work that does not depend on them is planned and can start
 3. **PDF documents.** Today a PDF page has no layers, and the plugin draws on its current layer with `insertPageElements`, which works ([[TASK-0011-Guides-On-Own-Layer]]). Item 9 says notes without layers cannot use the plugin. Should PDFs be refused too, or keep drawing on the current layer with the layer row hidden? Recommendation: keep PDFs working as today, hide the layer row, and show "Guides go on the current layer of this document." The plan builds that until Edwin answers.
 
 ## Acceptance
-- Every row on the guides screen has its label in a left column of fixed width and its choices on the same line to the right.
-- "Draw" is normal width, lined up with the choices column, under the last row.
+These lines were rewritten on 2026-12-17, after review round 1, to describe the screen that shipped in 1.2.0. Where a later task changed the screen at Edwin's request, the line names it and says what the 2026-12-10 proposal had.
+- Every row on the guides screen has its name at the left with one line of smaller text under it, and its control at the right in a column of fixed width (`CONTROL_WIDTH`), as on the Supernote's Settings pages ([[TASK-0032-Supernote-Style-Screen-With-Descriptions]]; the proposal had a label column of fixed width).
+- "Draw" is a full-width black button at the bottom of the screen ([[TASK-0032-Supernote-Style-Screen-With-Descriptions]]; the proposal had a normal-width button under the last row).
 - "Number of lines" is a "−  n  +" stepper that moves in steps of 4 between 4 and 96 and opens at 24.
 - "Line colour" offers "Black", "Dark grey" and "Light grey", and the guides are drawn in the chosen colour.
-- "Lines" shows two picture buttons, a fan of straight lines and a fan of curved lines, each with a caption under it.
+- "Lines" offers two text buttons, "Straight" and "Curved" ([[TASK-0065-Compact-Guides-Screen-Old-Guides-First]], Edwin's choice "Plain buttons" on card 30d7c9d8a125; the proposal had picture buttons).
 - The row that was "Two points" is labelled "Type" and offers "2-point" and "4-point", drawing what "Two directions" and "Both ends" drew.
-- "Stop at" offers "Don't stop"; with it the guides fill the panel or page and cross template lines.
-- The layer row lists the page's layers plus "New layer…" with a name field. "Guides" is chosen each time the screen opens, whether or not the page has that layer yet.
-- Guides go on the chosen layer. A new layer gets the typed name. Drawing again removes only the plugin's guides inside the panel on that layer; the user's own strokes on that layer and guides on other layers stay.
-- On a note with no layers, the screen says "This note has no layers, so Perspective Guides can't draw on it" and "Draw" is disabled.
-- The screen never says "No panel: drawing on the whole page." and the template message reads "Reading your template…".
-- After a successful draw the plugin screen closes by itself; after a failure or a message that needs reading, it stays open.
+- The "Panel edges" row opens a page that lists the page's layers, "Template only" and "None". With "None" the template is not read, and the guides fill the panel or page and cross template lines ([[CHG-20261211-Panel-Edges-From-A-Chosen-Layer]], [[TASK-0074-Panel-Edge-Choices-Become-A-Set]], [[TASK-0076-Panel-Edges-Page-With-Ticks]]; the proposal had a "Stop at" row with "Don't stop").
+- The "Layer" row opens a page that lists the page's layers, top first, then "+ New layer" with a name field. "Guides" is chosen each time the screen opens, whether or not the page has that layer yet (the proposal called it "New layer…").
+- Guides go on the chosen layer. A new layer gets the typed name. Drawing again removes only the plugin's guides inside the panel on that layer; the user's own strokes on that layer and guides on other layers stay. With no panel, the area is the whole page, never a clear of the whole layer.
+- On a note with no layers, the screen says "This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them. Use a standard note instead." and "Draw" is disabled ([[TASK-0038-Recognition-Notes-And-PDF-Rows]], after Edwin met the raw error in a recognition note on 2026-12-10; the proposal had "This note has no layers, so Perspective Guides can't draw on it").
+- The screen never says "No panel: drawing on the whole page." While the template is read, the progress line names the step "Reading the template" (the progress bar, TASK-0046; the proposal had "Reading your template…").
+- After a successful draw the guides screen closes by itself; after a failure, a message that needs reading, or a draw with "Old guides: Keep", it stays open. The toolbar fan screen stays open after a draw; [[ISS-0010-Fan-Screen-Stays-Open-After-A-Draw]] asks for it to close as well.
 - From build 1.1.14 every row has the one-line text of the table in [[TASK-0069-Row-Texts-Reworded-And-Vertical-Throughout]], the "Line colour" row shows one text for every colour, and the "Bend" button says "To vertical" where it said "To upright".
 
 ## What build 1.1.9 does
@@ -118,6 +119,35 @@ Build 1.1.14 (versionCode 73) rewords every row's line of explanation, removes t
 - The rule behind the warning is unchanged: a lassoed line in the thinnest pen in black or either grey is still skipped as a mark, and "Replace" removes such lines only on the guides layer. The README's "Line colour" bullet keeps one sentence about it ([[RISK-0005-Drawing-On-A-Users-Layer]]).
 - The "Bend" button "To upright" is now "To vertical". The stored value in the code is still `'upright'`.
 - Not seen on the device: whether each text stays on one line (the 85 limit comes from a screenshot of build 1.1.9). Edwin has not tried the build; it is one more thing for [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]].
+
+## Review
+
+Round 1, 2026-12-17: two independent reviewers, each in a fresh context, on packet review-packet-FEAT-0004-r1 (a diff of 1,829 lines, over the 1,500 the review aims for, accepted). Combined verdict: **changes-requested**. Six acceptance lines still described the screen proposed on 2026-12-10, which later tasks changed at Edwin's request. The lines were rewritten (above); the code was not changed for them. One test was missing and was added in [[TASK-0091-Test-A-Short-Insert-Keeps-The-Screen-Open]]. This goes to round 2.
+
+| # | Criterion (as it stood) | Combined verdict | Evidence |
+|---|---|---|---|
+| 1 | Label column of fixed width, choices on the same line | holds (reviewer 1); not checked (reviewer 2) | `SettingRow`: the control column has `CONTROL_WIDTH`; the name takes the rest. The line now says so |
+| 2 | "Draw" normal width under the last row | **refuted (both)** | `App.tsx`: "Then the full-width black button"; TST-0005 expects full width. Rewritten to TASK-0032's screen |
+| 3 | Stepper, steps of 4 from 4 to 96, opens at 24 | holds (both) | Removing the clamp in `stepLineCount` failed 1 test |
+| 4 | Three colours, guides drawn in the chosen one | holds (both) | Pen colours 0, 157 and 201; `penColor` passed at every draw |
+| 5 | "Lines" as two picture buttons | **refuted (both)** | Text buttons since TASK-0065; the picture files were deleted. Rewritten |
+| 6 | "Type" with "2-point" and "4-point" | holds (both) | `TWO_POINTS_CHOICES`; stored values unchanged |
+| 7 | "Stop at" with "Don't stop" | **refuted as worded (both)**; the behaviour holds | Now "Panel edges" with "None". Rewritten |
+| 8 | Layer row with "New layer…" and a name field; "Guides" chosen at open | holds, label refuted (both) | "+ New layer"; making `defaultLayerChoice` never find "Guides" failed 14 tests |
+| 9 | Guides on the chosen layer; redraw removes only the plugin's guides in the panel | holds (both) | Removing the `isPluginGuide` filter failed 1 test. Reviewer 1 asked whether a draw with no panel could clear a user's whole layer: it cannot. The guides screen always passes the panels or the page rectangle (`App.tsx` lines 418 and 486), so `oldGuidesAction` never returns `clear-layer` there; only the fan screen, on its own "Guides" layer, does |
+| 10 | "This note has no layers…" and Draw disabled | **refuted for the text (both)**; disabled holds | The text is `NO_LAYERS_MESSAGE` from TASK-0038. Rewritten |
+| 11 | No "No panel: drawing on the whole page."; "Reading your template…" | first part holds; **second refuted (both)** | The progress line says "Reading the template". Rewritten |
+| 12 | The screen closes by itself after a good draw | holds for the guides screen (both); the fan screen stays open (reviewer 2) | Forcing `closesAfterDraw` false failed 6 tests. The fan screen is [[ISS-0010-Fan-Screen-Stays-Open-After-A-Draw]], filed today from Edwin's report |
+| 13 | Build 1.1.14 row texts, one colour text, "To vertical" | holds (reviewer 2, word for word against the TASK-0069 table) | `ROW_DESCRIPTIONS`; `BEND_CHOICES` |
+| T1 | TST-0001 fails when the behaviour breaks | holds for 4 of 5 guards (reviewer 2) | Removing `report.inserted === report.requested` from `closesAfterDraw` left all 629 tests passing. Fixed: TASK-0091 adds the case |
+| T2 | TST-0005 fails when the behaviour breaks | holds for its computer part (reviewer 1) | Its `command:` runs `__tests__/device-checks`, which failed under the breaks. The tablet steps passed on 1.2.0 (ledger) |
+
+Other observations, not changed:
+- `NO_LAYERS_MESSAGE` names a real-time recognition note even for a note whose layer list holds only the background layer. No such note has been seen; [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]] already plans a sentence that no longer names recognition notes for that case.
+- `src/supernote.ts` can still report "No panel around the marks, so the guides cover the page." after the template is read. It differs from the removed sentence and appears only after a template read finds no box.
+- The diff also holds TASK-0064 ("Old guides"), TASK-0070 (keeping the tablet awake) and TASK-0073, which no line of the original scope named.
+
+What was independent: fresh contexts, separate sessions, no sight of the author's reasoning. What was not: the model, which is the author's.
 
 ## Verification
 [[TST-0005-Redesigned-Guides-Screen-On-Device]] is the acceptance check; [[TST-0001-Geometry-Unit-Tests]] (`npm test`) covers the pure parts in `src/plan.ts`.

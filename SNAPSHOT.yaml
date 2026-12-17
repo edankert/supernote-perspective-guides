@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 9
   REL: 3
-  TASK: 90
+  TASK: 91
   TST: 14
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -101,7 +101,7 @@ items:
       title: "Redesigned guides screen: a form, more colours and a choice of layer"
       status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038", "TASK-0048", "TASK-0049", "TASK-0064", "TASK-0065", "TASK-0069", "TASK-0070", "TASK-0073"]
+      tasks: ["TASK-0029", "TASK-0030", "TASK-0031", "TASK-0032", "TASK-0038", "TASK-0048", "TASK-0049", "TASK-0064", "TASK-0065", "TASK-0069", "TASK-0070", "TASK-0073", "TASK-0091"]
       tests: ["TST-0005"]
       risks: ["RISK-0003", "RISK-0005"]
     FEAT-0005:
@@ -159,6 +159,10 @@ items:
       tests: ["TST-0011", "TST-0012", "TST-0013", "TST-0014"]
       risks: ["RISK-0009"]
   tasks:
+    TASK-0091:
+      file: docs/features/guides-screen-redesign/plan/tasks/TASK-0091-Test-A-Short-Insert-Keeps-The-Screen-Open.md
+      status: done
+      parent: FEAT-0004
     TASK-0090:
       file: docs/features/automated-device-checks/plan/tasks/TASK-0090-Template-Progress-Test-Not-Tied-To-Machine-Speed.md
       status: done
@@ -690,8 +694,8 @@ metrics:
     features_done: 6
     phases_total: 1
     phases_done: 0
-    tasks_total: 90
-    tasks_done: 76
+    tasks_total: 91
+    tasks_done: 77
     tests_total: 4
     tests_passing: 0
     tests_failing: 0
