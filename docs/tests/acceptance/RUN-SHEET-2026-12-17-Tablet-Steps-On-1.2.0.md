@@ -15,7 +15,7 @@ related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[TST-0003-Guides-
 
 This sheet is Edwin's tablet session on 1.2.0. It has 24 lines and covers the 18 steps whose result only the tablet's screen can show. It replaces the 67-step sheet [[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]].
 
-The other 49 steps of that sheet are checked on the computer by `npm test`: [[TST-0012-Screen-Tests-With-The-SDK-Mocked]] (the screen), [[TST-0013-Draws-Against-An-In-Memory-Note]] (what a draw does to the note) and [[TST-0014-Template-Tests-On-A-Built-Template-Picture]] (template boxes). Step 40 only reset a row and is gone. Which test settles which step is listed in each check, under "Where each step is checked".
+Of the other 49 steps of that sheet, 48 are checked on the computer by `npm test`: [[TST-0012-Screen-Tests-With-The-SDK-Mocked]] (the screen), [[TST-0013-Draws-Against-An-In-Memory-Note]] (what a draw does to the note) and [[TST-0014-Template-Tests-On-A-Built-Template-Picture]] (template boxes). The 49th, step 40, only reset a row and is gone. Which test settles which step is listed in each check, under "Where each step is checked".
 
 Each line is one action and one thing to look at. "Check step" names the check and its step, for example TST-0003.2 is step 2 of [[TST-0003-Guides-From-Marks-On-Device]]; "old step" is the step number on the 67-step sheet. Lines marked "setup" prepare a later line and have nothing to check.
 

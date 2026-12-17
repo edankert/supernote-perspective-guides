@@ -15,10 +15,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)"]
+review_date: 2026-12-17
+review_verdict: changes-requested
+review_round: 1
 related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[RISK-0009-Driving-The-Supernote-By-Command]]", "[[FEAT-0009-Panel-Edges-From-Several-Layers]]", "[[FEAT-0010-Line-Width]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]"]
 ---
 
@@ -62,7 +62,7 @@ In scope:
 Each test is named by its check step and run-sheet step, for example "TST-0003.2 (step 6)".
 
 Out of scope:
-- **Driving the tablet by command.** No injected pen strokes, taps, screenshots or log reading. Edwin said he does the manual tests himself. [[TASK-0081-Probe-A-Pen-Stroke-On-A-Scratch-Note]], [[TASK-0083-State-Lines-In-The-Device-Log]], [[TASK-0084-Device-Check-Script]] and [[TASK-0085-Scripted-Run-Of-The-Tablet-Steps]] are cancelled, and [[RISK-0009-Driving-The-Supernote-By-Command]] is closed.
+- **Driving the tablet by command.** No injected pen strokes, taps, screenshots, and no script reading the log. A person may still read the draw times from the log by hand during Edwin's run, as the run sheet says; that drives nothing on the tablet. Edwin said he does the manual tests himself. [[TASK-0081-Probe-A-Pen-Stroke-On-A-Scratch-Note]], [[TASK-0083-State-Lines-In-The-Device-Log]], [[TASK-0084-Device-Check-Script]] and [[TASK-0085-Scripted-Run-Of-The-Tablet-Steps]] are cancelled, and [[RISK-0009-Driving-The-Supernote-By-Command]] is closed.
 - **Any change to the plugin.** The tests check today's code. No new build is needed, and the 1.2.0 package stays the one Edwin tests on.
 - The other tablet checks (TST-0002, TST-0006 to TST-0010). The harness is written so they can use it later.
 
@@ -88,8 +88,30 @@ Full run, 2026-12-17: `npm test` gives 14 suites and 629 tests, all passing (545
 The short run sheet is [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]: the 18 steps with a manual part, in 24 lines.
 
 ## Review
-Owed. `tools/instructions/QUALITY.md`, "Independent review (clean-context)", asks for one independent review before a feature reaches `done`, so the feature rests at `review`. Every task is done or cancelled, and no linked test holds a failing verdict, so the review is the only thing left. The packet for the two reviewers is written; the reviewers have not been run.
 
+Round 1, 2026-12-17: two independent reviewers, each in a fresh context, on packet review-packet-FEAT-0011-r1 (commit 769e578). Combined verdict: **changes-requested**.
+
+| # | Claim | Combined verdict | Evidence |
+|---|---|---|---|
+| 1 | `npm test` has a test for each of the 57 steps with a computer part, named by step, passing locally and in CI | holds locally; **refuted for CI** (both) | Both matched every "step N" in the 84 device-check test names against the 57-step list: none missing, none extra; 84 of 84 pass. CI: `main` is 30 commits ahead of `origin/main`, and no CI run has seen these tests. |
+| 2 | Each build task's test note has a `command:` running only its tests | holds (both) | TST-0012, TST-0013 and TST-0014 each run one file. |
+| 3 | The new run sheet lists only the 18 manual steps, with reasons and shared setup | holds (both) | Steps 6, 7, 8, 9, 10, 11, 12, 14, 19, 23, 36, 42, 53, 55, 57, 62, 65 and 67. |
+| 4 | The plugin's source is unchanged | holds (both) | `git diff --stat fa6592b~1..769e578 -- App.tsx index.js src` is empty. |
+| S1–S4 | The four scope items | holds (reviewer 1); S3 not checked by reviewer 2 | Reviewer 1 read the template tests. |
+| T12 | TST-0012 fails when broken | holds (reviewer 1) | `LINE_COUNT_MAX` 96 → 100 failed "TST-0005.3 (step 3)". |
+| T13 | TST-0013 fails when broken | holds (both) | No `layerNum`, an empty `deleteElements` list, and `clearLayerElements` on the wrong layer each failed draw tests. |
+| T14 | TST-0014 fails when broken | holds (reviewer 1) | Turning the template cache off failed 2 tests. |
+
+Fixed after round 1, in the notes:
+- **The count:** the run sheet said "the other 49 steps are checked on the computer", but 48 are and step 40 is gone. It now says so.
+- **Log reading:** the feature's "Out of scope" now says that only a script reading the log is excluded. A person reading draw times by hand, as the run sheet asks, drives nothing.
+
+Not fixed: claim 1's CI part. It needs a push, and pushes go with a release. Edwin decides when.
+
+Other observations:
+- `harness.test.tsx` (25 tests of the fake SDK) is in no test note's `command:`; it runs under the full `npm test`.
+- The device-check tests add about 42 s to `npm test`.
+- The replaced 67-step sheet stays in `related:` as history.
 ## Spec-ambiguity check (2026-12-17)
 - **Terms.** "The manual tests" means the steps whose result shows only on the tablet. "On the computer" means Jest in `npm test`, run locally and in CI, with no tablet attached.
 - **Observable.** Each step's row in the plan names what its test checks, or why it stays manual.
