@@ -251,6 +251,40 @@ export class Screen {
     await this.settle();
   }
 
+  /**
+   * Presses a button, then lets the plugin work one timer round at a time, noting the screen's words after each round, until the
+   * screen has closed (the SDK's `closePluginView` was called again) or `maxRounds` rounds have passed. Gives the distinct screens seen in
+   * order, so a test can say "Reading the template showed, with a bar". A single `press` shows only the screen at its end.
+   */
+  async pressWatching(label: string, maxRounds: number = 600): Promise<string[][]> {
+    const seen: string[][] = [];
+    const note = () => {
+      const now = this.texts();
+      if (!seen.length || seen[seen.length - 1].join('|') !== now.join('|')) {
+        seen.push(now);
+      }
+    };
+    const p = this.pressable(label);
+    // Inside `act` React draws only when the callback ends, so every step of the draw would go by unseen. Outside it, React
+    // draws as the plugin works, and each round of the loop sees what the tablet would show.
+    const closed = sdk.callsTo('closePluginView').length;
+    const env = globalThis as unknown as {IS_REACT_ACT_ENVIRONMENT?: boolean};
+    const before = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      p.props.onPress();
+      note();
+      for (let i = 0; i < maxRounds && sdk.callsTo('closePluginView').length === closed; i++) {
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+        note();
+      }
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = before;
+    }
+    await this.settle();
+    return seen;
+  }
+
   /** Waits until the screen has stopped changing: every pending device call has answered and its update is drawn. */
   async settle(): Promise<void> {
     await flush(this.bundle);

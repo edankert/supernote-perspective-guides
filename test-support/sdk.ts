@@ -14,6 +14,10 @@
  * - A new element gets the next `numInPage`, one above the highest ever used on the page, so a deleted number never returns.
  * - `insertLayer` puts the new layer at the top of the list, above every other layer. The background layer stays last.
  * - `getLayers` and `getElements` answer copies, so code that changes an answer does not change the note.
+ * - The page template (TASK-0088): `getNotePageTemplate` answers the note's `template` (name and md5), or "blank" when it has none.
+ *   `generateNoteTemplatePng` records the path and, when a test gave a picture with `setTemplatePicture`, keeps those bytes as the
+ *   file at that path. The plugin reads the file with `fetch('file://' + path)`, which `installFileFetch` answers; `deleteFile` removes it.
+ *   With no picture set, no file is written and the read fails, as TASK-0087 found.
  */
 
 export type Pt = {x: number; y: number};
@@ -87,6 +91,8 @@ export function createSdk() {
   let listeners: ButtonListener[] = [];
   let permission = 1;
   let pluginDir: string | null = '/data/plugin';
+  let picture: Uint8Array | null = null;
+  let files = new Map<string, Uint8Array>();
 
   /** Records the call, then fails it when a test asked for that, else runs it. */
   function call<T>(api: string, name: string, args: unknown[], run: () => T): Promise<unknown> {
@@ -132,6 +138,17 @@ export function createSdk() {
     setPluginDir(dir: string | null): void {
       pluginDir = dir;
     },
+    /** The PNG bytes `generateNoteTemplatePng` writes for every template, or null to write nothing. */
+    setTemplatePicture(png: Uint8Array | null): void {
+      picture = png;
+    },
+    /** The bytes of a file the stand-in holds (written by `generateNoteTemplatePng`), or undefined. */
+    fileAt(path: string): Uint8Array | undefined {
+      return files.get(path);
+    },
+    get fileCount(): number {
+      return files.size;
+    },
     /** Makes the call fail with {success: false, error: {code, message}}. `times` calls fail; the default is every call. */
     fail(api: string, name: string, code: number, message: string, times: number = Infinity): void {
       failures.set(api + '.' + name, {code, message, times});
@@ -169,6 +186,8 @@ export function createSdk() {
       listeners = [];
       permission = 1;
       pluginDir = '/data/plugin';
+      picture = null;
+      files = new Map();
     },
 
     // ---- what the plugin calls -------------------------------------------------------------------------------------
@@ -240,13 +259,32 @@ export function createSdk() {
           return ok(true);
         }),
       getNotePageTemplate: (...args: unknown[]) => call('PluginFileAPI', 'getNotePageTemplate', args, () => ok({...(note.template ?? {name: 'blank', md5: 'blank'})})),
-      generateNoteTemplatePng: (...args: unknown[]) => call('PluginFileAPI', 'generateNoteTemplatePng', args, () => ok(true)),
+      generateNoteTemplatePng: (...args: unknown[]) =>
+        call('PluginFileAPI', 'generateNoteTemplatePng', args, () => {
+          if (picture) {
+            files.set(args[2] as string, picture);
+          }
+          return ok(true);
+        }),
     },
     PluginNoteAPI: {
       saveCurrentNote: (...args: unknown[]) => call('PluginNoteAPI', 'saveCurrentNote', args, () => ok(true)),
     },
     FileUtils: {
-      deleteFile: (...args: unknown[]) => call('FileUtils', 'deleteFile', args, () => true),
+      deleteFile: (...args: unknown[]) =>
+        call('FileUtils', 'deleteFile', args, () => {
+          files.delete(args[0] as string);
+          return true;
+        }),
+    },
+
+    /** The answer of `fetch('file://' + path)` for a file the stand-in holds; a missing file is a network error, as on the tablet. */
+    async fetchFile(url: string): Promise<{ok: boolean; status: number; arrayBuffer: () => Promise<ArrayBuffer>}> {
+      const bytes = files.get(url.replace(/^file:\/\//, ''));
+      if (!bytes) {
+        throw new TypeError('Network request failed');
+      }
+      return {ok: true, status: 200, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer};
     },
 
     /** Puts an element into the note with the next `numInPage` (used by the insert calls; a test may use it to set up). */
@@ -270,6 +308,16 @@ const holder = globalThis as unknown as Record<string, Sdk | undefined>;
 
 /** The one SDK stand-in of this test file, shared by every module copy. */
 export const sdk: Sdk = holder[KEY] ?? (holder[KEY] = createSdk());
+
+/** Makes `fetch` answer file:// paths from the stand-in's files. Returns the function that puts the old `fetch` back; call it in afterAll. */
+export function installFileFetch(): () => void {
+  const g = globalThis as unknown as {fetch?: unknown};
+  const before = g.fetch;
+  g.fetch = (url: string) => sdk.fetchFile(String(url));
+  return () => {
+    g.fetch = before;
+  };
+}
 
 /** A straight line element as the device lists it: on a layer, with a pen colour and width. */
 export function lineElement(layerNum: number, points: Pt[], pen: {penColor?: number; penWidth?: number} = {}): NoteElement {
