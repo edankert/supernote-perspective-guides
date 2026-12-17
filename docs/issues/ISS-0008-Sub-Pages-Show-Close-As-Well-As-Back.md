@@ -41,4 +41,4 @@ The bar shows ✕ and ‹ side by side. The ✕ closes the plugin from the sub-p
 - The rest of TST-0005 step 19 held: the plugin's layer list is in the same order as the Layers panel.
 
 ## Next Actions
-- [ ] Not fixed yet; Edwin reported it during the release test. Whoever plans it: on a sub-page, draw ‹ in the ✕'s place and no ✕. Update the computer test that checks the bar (`__tests__/device-checks/screen.test.tsx`) and TST-0005's wording if it names the ✕ on a sub-page.
+- [ ] Not fixed yet; Edwin reported it during the release test. Edwin decided on 2026-12-17 (card 64e0638992a0): fix it after the 1.2.0 release test, in the next release together with [[ISS-0007-Guides-Stop-At-A-Lone-Straight-Line-Inside-The-Panel]]. Whoever plans it: on a sub-page, draw ‹ in the ✕'s place and no ✕. Update the computer test that checks the bar (`__tests__/device-checks/screen.test.tsx`) and TST-0005's wording if it names the ✕ on a sub-page.

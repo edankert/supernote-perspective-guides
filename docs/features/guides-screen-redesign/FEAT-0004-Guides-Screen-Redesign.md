@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-12
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-10: the 12-point list of changes to the guides screen, quoted under Goal", "Edwin, 2026-12-10, on the proposal: \"The default layer is a new layer or an existing layer called Guides (like now)\""]
 goal: "The guides screen reads as a form, offers black as well as the two greys, lets the user pick or name the layer the guides go on, refuses notes without layers, and closes itself after a successful draw."
 requirements: []
@@ -146,3 +146,9 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), [[FEAT-0003-Curved-Guides]
 - Tasks: [[TASK-0029-Form-Layout-And-Controls]], [[TASK-0030-Choose-Or-Name-The-Layer]], [[TASK-0031-Run-Redesigned-Screen-On-Device]]
 - Tests: [[TST-0005-Redesigned-Guides-Screen-On-Device]], [[TST-0001-Geometry-Unit-Tests]]
 - Code: `App.tsx`, `src/plan.ts`, `src/supernote.ts`, `src/marks.ts`, `assets/`
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
+> ISS-0008: the Layer and Panel edges pages show a ✕ next to the ‹, and you said only ‹ should show there. Should it be fixed now, or after the 1.2.0 release test?
+> → Accept — option 1: After the test: Recommended. ISS-0008 stays open, and the release test carries on unchanged on 1.2.0. The fix goes into the next release with ISS-0007.
