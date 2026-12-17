@@ -93,6 +93,8 @@ Curves from two points or a box used to leave each point on the horizon at even 
 ## Verification
 - Unit tests: [[TST-0001-Geometry-Unit-Tests]]. `npm test` 199 passed, 0 failed; `npx tsc --noEmit` and eslint clean (2026-12-10).
 - On the device, 2026-12-10, 0.0.25: Edwin tried it and said "I have tried it, it looks fantastic." Page 2 shows all four panels drawn, each family meeting at its marks. Bent spokes, a drawn large circle, cutting at template lines, the draw time and the four-cross message have not been seen; [[TST-0004-Curved-Guides-On-Device]] lists them. The feature stays `doing` until they are.
+- Full run, 2026-12-17: `npm test` 14 suites, 629 tests passed, 0 failed.
+- On the device, 2026-12-17, release test of 1.2.0 (REL-0003): [[TST-0004-Curved-Guides-On-Device]] passes. Its one hand step, 13, passed at 15:16: curved guides stayed inside box 2 of the template, 60 lines. Its other steps are covered by computer tests. The result is in `docs/releases/ledgers/WORKING-supernote.json`.
 
 ## Risks
 - [[RISK-0002-Line-Insert-Speed]]: cutting splits curves into more pieces, and each piece costs about 63 ms. A fish-eye grid of 24 spokes and two families of 13 arcs is about 50 elements, roughly 4.3 s before cutting.

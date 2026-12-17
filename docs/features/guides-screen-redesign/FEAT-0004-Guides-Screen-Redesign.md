@@ -120,7 +120,9 @@ Build 1.1.14 (versionCode 73) rewords every row's line of explanation, removes t
 - Not seen on the device: whether each text stays on one line (the 85 limit comes from a screenshot of build 1.1.9). Edwin has not tried the build; it is one more thing for [[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]].
 
 ## Verification
-Not built yet. [[TST-0005-Redesigned-Guides-Screen-On-Device]] is the acceptance check; [[TST-0001-Geometry-Unit-Tests]] (`npm test`) covers the pure parts in `src/plan.ts`.
+[[TST-0005-Redesigned-Guides-Screen-On-Device]] is the acceptance check; [[TST-0001-Geometry-Unit-Tests]] (`npm test`) covers the pure parts in `src/plan.ts`.
+- Full run, 2026-12-17: `npm test` 14 suites, 629 tests passed, 0 failed.
+- On the device, 2026-12-17, release test of 1.2.0 (REL-0003): TST-0005 passes. Hand steps 7, 9, 19, 21, 23, 31, 32 and 33 passed; step 28 recorded the layer-limit error as the step asks. The result is in `docs/releases/ledgers/WORKING-supernote.json`. Edwin's findings during the run are filed for the next release: [[ISS-0008-Sub-Pages-Show-Close-As-Well-As-Back]], [[ISS-0009-New-Layer-Offered-When-The-Page-Has-No-Room]], [[ISS-0010-Fan-Screen-Stays-Open-After-A-Draw]], and the request on [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]].
 
 ## Spec-ambiguity check (2026-12-10)
 - Terms: "notes without layers" can mean a `.note` page whose layer list is empty, or a PDF document, which has no layers. Open question 3.
