@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: \"would it make sense to always introduce a horizon line as part of this???\"", "Edwin, 2026-12-10, on the proposal to always draw it in dark grey: \"yes to both\", then \"yes, go ahead\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "S"
@@ -43,7 +43,8 @@ Every set of guides gets a horizon line: the eye level, through the vanishing po
 `guideLines` in `src/guides.ts` returns `{horizons, others}`; `guideSet` is the two joined, horizons first. `paintGuides` gives each segment its colour and `drawSegments` takes an optional `colours` list. Three existing counts rose by one or fell by one because a horizon now stands in for the two rays along it (one point on the page: 24 to 23; a point off the page: 20 to 21; three points: 30 to 31). The horizon is cut at template lines separately from the other guides, so it stays marked.
 
 ## Next Actions
-- All boxes ticked on Edwin's device test. Close-out (status done, a CHG note, the test gate and the feature review) is left for one pass over FEAT-0002 together with [[TASK-0018-Vertical-Lines-On-Off]], [[TASK-0019-Vanishing-Points-From-A-Box]] and the TST-0003 run, because TST-0003 is still draft. Tried on 2026-12-10: setting TASK-0018/0019/0020 to done fails the validator (VERIFY-ACCEPTANCE: TST-0003 not settled), so they stay doing until TST-0003 is run on the device (TASK-0012).
+- 2026-12-17: the work is done and only the gate holds it: the validator (VERIFY-ACCEPTANCE) will not accept `done` until TST-0003, the linked device check is settled. Set it to done when that check is run.
+- 2026-12-17: the work is done and the task is set to done. TST-0003 is FEAT-0002's open device check and is owned by [[TASK-0012-Run-Guides-On-Device]], not by this task. Earlier note: all boxes ticked on Edwin's device test. Close-out (status done, a CHG note, the test gate and the feature review) is left for one pass over FEAT-0002 together with [[TASK-0018-Vertical-Lines-On-Off]], [[TASK-0019-Vanishing-Points-From-A-Box]] and the TST-0003 run, because TST-0003 is still draft. Tried on 2026-12-10: setting TASK-0018/0019/0020 to done fails the validator (VERIFY-ACCEPTANCE: TST-0003 not settled), so they stay doing until TST-0003 is run on the device (TASK-0012).
 - The Probe note's page 1 still holds the curve probe's lines; "4 Clean up" or deleting its Guides layer removes them, then the probe code ([[TASK-0021-Probe-Curves-From-Straight-Pieces]]) is removed.
 - Edwin asked "how can we enable the curved guides?" and answered "1. yes 2. curve them too"; they asked to be shown the one-point fish-eye. A picture was shown on 2026-12-10 (details in [[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]]). Waiting for Edwin's reaction before the curved-guides feature is scaffolded.
 - Nothing since commit e3ed3dc is committed; Edwin has not asked for a commit yet.

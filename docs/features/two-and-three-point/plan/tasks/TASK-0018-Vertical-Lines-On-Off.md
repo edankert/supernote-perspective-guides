@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: \"why do we get the horizontal lines is this because we don't have the horizontal points defined?\" then, offered an on/off choice: \"yes, add the vertical lines on/off option\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "XS"
@@ -32,9 +32,10 @@ With one, two, or four or more vanishing points, the guide set adds evenly space
 - The toolbar fan ("Perspective" button) has no vertical lines, so the choice is shown only on the guides screen.
 
 ## Next Actions
-- Edwin installs v0.0.17, draws with "Vertical lines: Off" and confirms only the fans (and horizons) appear. Then tick the last box and set this task to done.
+- 2026-12-17: the work is done and only the gate holds it: the validator (VERIFY-ACCEPTANCE) will not accept `done` until TST-0003, the linked device check is settled. Set it to done when that check is run.
+- Stale: the last box is ticked on Edwin's v0.0.19 run ("That all works really well"), so installing v0.0.17 is no longer a step.
 - Edwin's decision, in their words: "yes, add the vertical lines on/off option". On is the default, so nothing changes unless they pick Off.
 - Nothing since commit e3ed3dc is committed; Edwin has not asked for a commit yet.
-- At 11:34 on 2026-12-10 the guides screen on the device had no "Vertical lines" row, so the device was still running v0.0.16. Edwin was asked to install v0.0.17.
+- At 11:34 on 2026-12-10 the guides screen on the device had no "Vertical lines" row, so the device was still running v0.0.16. Edwin was asked to install v0.0.17 (stale, see the first line).
 - Open design question, recorded in FEAT-0002 under "Points off the page": Edwin proposed marking off-page points with a box drawn in perspective. Waiting for their answer before any new task note or code.
 - After that, return focus to TASK-0017, whose remaining checks are "Stop at: All layers below" and a template with no boxes.

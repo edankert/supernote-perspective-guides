@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: \"Also, I cannot do 4 point yet, which would make sense and should be possible, why would we limit, we just draw the lines from that point?\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "S"
@@ -31,3 +31,6 @@ Edwin's question was why the plugin stops at three points. There is no geometric
 
 ## Outcome
 Marks that give any number of points now draw a fan from each. Four or more points follow one written rule; one to three points are unchanged. Version 0.0.12 is on the device; the device check waits on TST-0003.
+
+## Next Actions
+- 2026-12-17: the work is done and only the gate holds it: the validator (VERIFY-ACCEPTANCE) will not accept `done` until TST-0003, the linked device check is settled. Set it to done when that check is run.

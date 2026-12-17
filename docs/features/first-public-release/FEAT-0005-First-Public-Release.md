@@ -2,18 +2,18 @@
 type: "[[feature]]"
 id: FEAT-0005
 title: "First public release: Perspective Guides 1.0.0 on GitHub"
-status: planned
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: \"what else do we need to do now for us to publish this?\"", "Edwin, 2026-12-10, on the five-step publishing plan: \"GitHub, MIT, keep my name, go ahead\""]
 goal: "Other Supernote owners can download Perspective Guides 1.0.0 from a public GitHub release, install it from the instructions there, and use it without meeting any developer-only buttons."
 requirements: []
 tasks: ["[[TASK-0033-Remove-Developer-Only-Parts]]", "[[TASK-0034-User-Guide-Licence-And-Version]]", "[[TASK-0035-Clean-History-For-Publishing]]", "[[TASK-0036-Publish-On-GitHub]]", "[[TASK-0037-Redraw-The-Plugin-Icon]]", "[[TASK-0039-Run-The-Tests-On-GitHub]]", "[[TASK-0051-Docs-Check-Skips-Pictures]]"]
 release: "[[REL-0001-v1.0.0]]"
 acceptance_exception: ""
-acceptance: ""
+acceptance: "[[TST-0006-Install-Published-Release-On-Device]]: mark done, verdict 2026-12-10, 1.0.0, md5 f8cfefec29560fd2af727d12c57bc2e0, recorded in [[REL-0001-v1.0.0]]"
 design: ""
 reviewed_by: ""
 review_date: ""
@@ -71,7 +71,9 @@ These need Edwin. None of them blocks [[TASK-0033-Remove-Developer-Only-Parts]] 
 - A plugin downloaded from that release page installs and draws guides on a Supernote ([[TST-0006-Install-Published-Release-On-Device]]).
 
 ## Verification
-Not built yet. [[TST-0006-Install-Published-Release-On-Device]] is the acceptance check. [[TST-0001-Geometry-Unit-Tests]] (`npm test`) must still pass after the probe and inspect code is removed.
+Shipped as [[REL-0001-v1.0.0]] on 2026-12-10, and [[REL-0001-v1.0.0]] is `released`. [[TST-0006-Install-Published-Release-On-Device]] is the acceptance check: its verdict is done (2026-12-10, version 1.0.0, md5 f8cfefec29560fd2af727d12c57bc2e0). The release copy downloaded from GitHub installed on Edwin's Supernote, drew two-point guides, showed the name, version and author, and had no "Probe curves" or "Inspect shapes" button. The repository is public at https://github.com/edankert/supernote-perspective-guides, CI is green, and the licence is MIT. [[TST-0001-Geometry-Unit-Tests]] (`npm test`) passes after the probe and inspect code was removed.
+
+Three device checks were not settled before release: [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]]. Edwin chose to publish anyway ("publish now, we can do the rest in 1.0.1"). They stay open on [[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]] and [[FEAT-0004-Guides-Screen-Redesign]], and are recorded as release exceptions in [[REL-0001-v1.0.0]]. The change note is [[CHG-20261217-First-Public-Release]]. The feature stays at `doing` until the independent review (`tools/skills/independent-review/SKILL.md`) is recorded; then it moves to `done`.
 
 ## Spec-ambiguity check (2026-12-10)
 - Terms: "the draw-report text" could mean every message after a draw or only the developer read-out; the second reading is taken (Assumptions). "Version set to 1.0.0" clashes with the build's automatic version raise; the reading taken is the built package's version (Assumptions).

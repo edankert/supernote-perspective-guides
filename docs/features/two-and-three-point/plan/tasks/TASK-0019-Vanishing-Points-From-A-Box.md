@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: \"how about the user creates a box and using the box we can identify the different vanishing points?\"", "Edwin, 2026-12-10, asked whether one face gives two points and a corner with more faces gives three: \"yes\"", "Edwin, 2026-12-10: \"we can simply create crosses to create the guides in the panels/page, this would support 4 point perspective. And/or we can create a box with either number of faces showing and the vanishing points are calculated from this.\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "M"
@@ -52,6 +52,7 @@ Edwin marks points that lie off the page by drawing lines, and the plugin then a
 - Four-point (curvilinear) and fish-eye perspective draw curved guide lines; they are not part of this task. See [[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]].
 
 ## Next Actions
+- 2026-12-17: the work is done and only the gate holds it: the validator (VERIFY-ACCEPTANCE) will not accept `done` until TST-0003, the linked device check is settled. Set it to done when that check is run.
 - Edwin installs v0.0.18 (on the device in MyStyle, md5 checked). They draw one box face and one three-face corner with the straight-line tool, lasso each and tap "Draw guides" ([[TST-0003-Guides-From-Marks-On-Device]] step 10). They also try "Vertical lines: Off" ([[TASK-0018-Vertical-Lines-On-Off]]).
 - Things to watch on the device: receding lines that stop short of the horizon are now left out, because a crossing line must touch it; a shared box edge drawn twice splits the box in two; a face whose sides are within 2 degrees of parallel gives no point for that pair.
 - Edwin's decisions, in their words: "yes" to one face giving two points and a corner giving three; "I will test 0.17 when the new functionality is in."

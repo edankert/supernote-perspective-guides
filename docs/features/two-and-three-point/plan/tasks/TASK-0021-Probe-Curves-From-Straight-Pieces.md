@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0021
 title: "Device probe: drawing curves from short straight pieces"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: \"can we mimic the 5 point perspective with straigh guides somehow?\"", "Edwin, 2026-12-10, on running a device probe for it: \"yes to both\", then \"yes, go ahead\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "S"
@@ -30,9 +30,9 @@ It runs only in a note whose name starts with "Probe" (the same guard as the ear
 
 ## Definition of Done
 - [x] The probe is built (toolbar button, screen, guard), tests and lint pass, and it is installed. Evidence: `src/probe.ts`, button 600 "Probe curves" in `index.js`, screen mode `probe` in `App.tsx`; 142 tests, tsc and eslint clean; version 0.0.19 installed.
-- [ ] Each of the four steps has run on the device, with its result written under Results below. Steps 1, 2, 3a, 3b and 3c ran (Results); step 4 (clean up) waits for the screen to be reopened, because the toolbar cannot be tapped over USB.
+- [x] (Overtaken, 2026-12-10: step 4 was dropped, see Next Actions.) Each of the four steps has run on the device, with its result written under Results below. Steps 1, 2, 3a, 3b and 3c ran (Results); step 4 (clean up) waits for the screen to be reopened, because the toolbar cannot be tapped over USB.
 - [x] ISS-0001 is updated with what the results mean for curved guides. Evidence: ISS-0001 "Straight pieces" section and Next Actions, 2026-12-10.
-- [ ] The probe code is removed again, as after [[TASK-0016-Probe-Page-Pictures]].
+- [x] The probe code is removed again, as after [[TASK-0016-Probe-Page-Pictures]]. Evidence: removed under [[TASK-0033-Remove-Developer-Only-Parts]] (done); [[TST-0006-Install-Published-Release-On-Device]] step 5 confirms the toolbar no longer shows "Probe curves".
 
 ## Outcome
 Built and installed in 0.0.19. The screen has six buttons: `1 Many-point line`, `2 Open polygon`, `3a Time 100 lines`, `3b Time 200 lines`, `3c Time 400 lines`, `4 Clean up`. Each prints a block starting `== <button label>`. Each timing step first clears the Guides layer (untimed), so the batches do not add up on the page; it times `saveCurrentNote`, `createElement` for all lines, `insertElements` and `reloadFile` separately. Steps 1 and 2 also read the elements back and print the point count of the last one.

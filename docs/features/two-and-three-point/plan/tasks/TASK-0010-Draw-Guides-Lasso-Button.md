@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-17
 source: ["Edwin, 2026-12-09: \"Mark it as done, I have reviewed. Next steps\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "M"
@@ -38,6 +38,7 @@ This task draws on the current layer, as the prototype does. Drawing on a layer 
 The "Draw guides" lasso button (id 400) reads the lasso, shows what it found, asks when several readings fit, and draws the guides in each panel or on the page. Version 0.0.11 is on the device. Not yet seen by Edwin: the button, the screen and the drawing wait on TASK-0012 / TST-0003.
 
 ## Next Actions
+- 2026-12-17: the work is done and only the gate holds it: the validator (VERIFY-ACCEPTANCE) will not accept `done` until TST-0003, the linked device check is settled. Set it to done when that check is run.
 - 2026-12-10: 0.0.11 works on the device (Edwin: "It works"). His feedback is in [[FEAT-0002-Two-And-Three-Point]], "First use on the device" and "Open questions": redraw replaces all guides when there is no frame; he wants panels from his template's boxes and guides that stop at lines.
 - 0.0.12 adds any number of points ([[TASK-0015-Any-Number-Of-Points]]); not yet tried on the device.
 - Waiting on Edwin: (1) should guides stop only at template lines or also at his own drawing (recommended: template only); (2) is the panel the template box that holds the marks (recommended: yes). After his answers: a device probe of `generateNotePng` (does the picture include the template, and is reading its pixels fast enough), then a task for template panels.

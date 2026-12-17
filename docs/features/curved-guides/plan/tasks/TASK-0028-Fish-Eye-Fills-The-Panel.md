@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: \"around the single point vanishing point one, these are a bit too small, the circle finishes before the panel finishes this looks wrong if we don't know the size of the sphere, I think it should always allow to fill up the full panel?\""]
 parent: "[[FEAT-0003-Curved-Guides]]"
 effort: "S"
@@ -27,5 +27,6 @@ With one point and no drawn circle, the fish-eye guides stopped at a circle of h
 - [x] `npm test`, `npx tsc --noEmit` and eslint pass; the plugin is built with `npm run build:plugin` and installed with `npm run install:device`, and Edwin is told the new version. Evidence: 199 passed; tsc and eslint clean; built and installed as 0.0.25; Edwin told on 2026-12-10.
 
 ## Next Actions
+- 2026-12-17: the work is done and only the gate holds it: the validator (VERIFY-ACCEPTANCE) will not accept `done` until TST-0004, the linked device check is settled. Set it to done when that check is run.
 
 Handoff (2026-12-10): installed as 0.0.25, together with TASK-0027's changes. A rendering is at a local picture (not kept). Waiting for Edwin's device check (TST-0004, TASK-0024). A bigger default circle bends less; a drawn circle still sets the size.

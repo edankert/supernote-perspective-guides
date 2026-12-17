@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10, after testing 0.0.23: \"I have done my tests and I am not sure\"", "Edwin, 2026-12-10: \"why does the 2 point perspective (first panel, 2 points on the horizon) look different to the two point using the box?\"", "Edwin, 2026-12-10: \"Okay build it\""]
 parent: "[[FEAT-0003-Curved-Guides]]"
 effort: "M"
@@ -54,4 +54,5 @@ Readings chosen:
 - Great circles are sampled every 0.5 degrees and thinned to 0.3 px, with samples at the marked direction so every family passes through its mark exactly.
 
 ## Next Actions
+- 2026-12-17: the work is done and only the gate holds it: the validator (VERIFY-ACCEPTANCE) will not accept `done` until TST-0004, the linked device check is settled. Set it to done when that check is run.
 Handoff (2026-12-10): built and installed as 0.0.24; waiting for Edwin's device check. On Probe pages 2 and 4, mark a box (two and three points) and crosses (two and three), choose Curved, and check the families meet at the marks; try "Two points: Two directions / Both ends" with two crosses; check the draw time with about 60 curves (RISK-0002). Close-out waits for that check, and TASK-0024 and TST-0004 still need the same run.

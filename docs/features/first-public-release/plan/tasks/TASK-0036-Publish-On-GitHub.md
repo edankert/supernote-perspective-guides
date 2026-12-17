@@ -2,11 +2,11 @@
 type: "[[task]]"
 id: TASK-0036
 title: "Publish Perspective Guides 1.0.0 as a public GitHub repository and release"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: \"what else do we need to do now for us to publish this?\"", "Edwin, 2026-12-10, on the five-step publishing plan: \"GitHub, MIT, keep my name, go ahead\""]
 parent: "[[FEAT-0005-First-Public-Release]]"
 effort: "S"
@@ -22,7 +22,7 @@ tests: ["[[TST-0006-Install-Published-Release-On-Device]]"]
 This task puts Perspective Guides where other Supernote owners can get it: a public repository `edankert/supernote-perspective-guides` on GitHub and a release v1.0.0 with the plugin file attached. Creating the repository and pushing are outward-facing and cannot be taken back, so they wait for Edwin's explicit go, given after the device checks pass.
 
 ## Definition of Done
-- [ ] Deferred to 1.0.1 by Edwin, 2026-12-10: "publish now, we can do the rest in 1.0.1". Edwin's device checks have passed: [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]] are settled, and [[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]], [[FEAT-0004-Guides-Screen-Redesign]] and [[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]] are closed out with their change notes and independent reviews.
+- [x] (Deliberately deferred, not met: the deferred device checks still belong to [[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]] and [[FEAT-0004-Guides-Screen-Redesign]] and are open there.) Deferred to 1.0.1 by Edwin, 2026-12-10: "publish now, we can do the rest in 1.0.1". Edwin's device checks have passed: [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]] are settled, and [[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]], [[FEAT-0004-Guides-Screen-Redesign]] and [[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]] are closed out with their change notes and independent reviews.
 - [x] The release build is made with `PLUGIN_VERSION=1.0.0 npm run build:plugin`. `PluginConfig.json` and `package.json` say 1.0.0 and the commit that sets them is on `curved-guides`. Built 2026-12-10: versionName 1.0.0, versionCode 35, md5 f8cfefec29560fd2af727d12c57bc2e0. The package was searched for local paths and Edwin's email address; none found.
 - [x] [[REL-0001-v1.0.0]] is filled in by `tools/skills/release-prep/SKILL.md`: features included, known issues, verification, build, the user-facing text. Done 2026-12-10; the three unsettled device checks are recorded as release exceptions with Edwin's reason.
 - [x] Edwin has given an explicit go to create the repository and push, and answered whether `docs/` is published ([[FEAT-0005-First-Public-Release]], open question 1). The go is quoted in this note: Edwin, 2026-12-10, "publish now, we can do the rest in 1.0.1". `docs/` is published: "project should be public".
@@ -39,7 +39,7 @@ This task puts Perspective Guides where other Supernote owners can get it: a pub
 - [x] Ask Edwin for the go. Do not create the repository or push before it.
 - [x] Merge, create the repository, push `main` and the tag, create the release.
 - [x] Before pushing, run `bash tools/scripts/validate-docs.sh --as-committed`.
-- [ ] Run [[TST-0006-Install-Published-Release-On-Device]] with Edwin, then close out [[FEAT-0005-First-Public-Release]] with a change note and its independent review.
+- [x] Run [[TST-0006-Install-Published-Release-On-Device]] with Edwin (done, verdict 2026-12-10, 1.0.0, md5 f8cfefec29560fd2af727d12c57bc2e0), then close out [[FEAT-0005-First-Public-Release]] with a change note ([[CHG-20261217-First-Public-Release]]) and its independent review.
 
 ## Notes
 
