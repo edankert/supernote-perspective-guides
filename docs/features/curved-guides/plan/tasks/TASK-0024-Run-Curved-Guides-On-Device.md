@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: \"1. yes 2. curve them too\"", "Edwin, 2026-12-10: \"add the bend option too, straight by default\""]
 parent: "[[FEAT-0003-Curved-Guides]]"
 effort: "S"
@@ -22,8 +22,8 @@ tests: ["[[TST-0004-Curved-Guides-On-Device]]"]
 This task runs [[TST-0004-Curved-Guides-On-Device]] on Edwin's Supernote and records what it shows. It needs Edwin and the device.
 
 ## Definition of Done
-- [ ] Every step of [[TST-0004-Curved-Guides-On-Device]] has been run on the device, with the version, the date and the draw times written under its Evidence.
-- [ ] Each "Expect" line either held, or has a follow-up task or issue.
+- [ ] Every step of [[TST-0004-Curved-Guides-On-Device]] has been run on the device, with the version, the date and the draw times written under its Evidence. Settled by every step of [[TST-0004-Curved-Guides-On-Device]], with its "Timings", in the run of 2026-12-17.
+- [ ] Each "Expect" line either held, or has a follow-up task or issue. Settled after the 2026-12-17 run, from the Evidence of [[TST-0004-Curved-Guides-On-Device]].
 - [x] Edwin has seen a fish-eye grid and a four-point grid and said whether they look right. Evidence: 2026-12-10, version 0.0.25: "I have tried it, it looks fantastic." See the Evidence table in [[TST-0004-Curved-Guides-On-Device]].
 
 ## Notes

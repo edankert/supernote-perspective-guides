@@ -62,8 +62,9 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0007"
+  feature: "FEAT-0002"
   task: ""
+  note: "Device session on 1.2.0, 2026-12-17: Edwin runs TST-0003, TST-0004 and TST-0005 from one run sheet, which covers FEAT-0002, FEAT-0003 and FEAT-0004. The run sheet is docs/tests/acceptance/RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0.md."
   issue: ""
   release: ""
 
@@ -521,7 +522,7 @@ items:
     TST-0003:
       file: "docs/tests/acceptance/TST-0003-Guides-From-Marks-On-Device.md"
       title: "Guides drawn from marks on a Supernote"
-      status: draft
+      status: active
     TST-0004:
       file: "docs/tests/acceptance/TST-0004-Curved-Guides-On-Device.md"
       title: "Curved guides drawn on a Supernote"
@@ -529,7 +530,7 @@ items:
     TST-0005:
       file: "docs/tests/acceptance/TST-0005-Redesigned-Guides-Screen-On-Device.md"
       title: "Redesigned guides screen on a Supernote"
-      status: draft
+      status: active
     TST-0006:
       file: "docs/tests/acceptance/TST-0006-Install-Published-Release-On-Device.md"
       title: "Published release installs and draws on a Supernote"

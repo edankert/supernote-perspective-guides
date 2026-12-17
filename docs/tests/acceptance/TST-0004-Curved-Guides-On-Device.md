@@ -5,7 +5,7 @@ title: "Curved guides drawn on a Supernote"
 status: active
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: []
 scope: feature
 level: acceptance
@@ -22,7 +22,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
+related: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]"]
 area: "Drawing guides"
 after: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 ---
@@ -30,38 +30,110 @@ after: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 # Curved guides drawn on a Supernote
 
 ## Purpose
-Shows that the guides screen draws fish-eye and four-point guides as smooth curves, that they stop at panels and template lines, and that the new choices show only when they apply.
+Shows that the guides screen draws fish-eye and four-point guides as smooth curves, that they stop at panels and template lines, and that the curved-only rows show only when they apply.
 
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
 ## Setup
-The plugin `PerspectiveGuides.snplg` at version 0.0.25 or later (the version that has [[TASK-0027-Curves-Meet-At-The-Marks]] and [[TASK-0028-Fish-Eye-Fills-The-Panel]]) is installed (`npm run install:device`). A note is open on an empty page with no template lines, and a second page uses a template with boxes (for example the comic template).
+- Perspective Guides 1.2.0 is installed on the Supernote. It is the released build; no new build is needed.
+- A standard note is open. Page D uses the blank template, with no template lines. Page E uses a template with boxes, for example the comic template.
+- Every mark is drawn with Smart Straight Line: hold the pen still at the end of a stroke until the line straightens.
+- "A frame" is four straight lines whose ends meet at the corners. Each step that draws a frame uses a free part of page D.
+- "Draw guides from" some marks means: lasso the marks, tap "Draw guides" in the lasso menu, then tap "Draw" without changing any row.
+- The guides screen starts with "Old guides: Replace", "Number of lines: 24", "Line colour: dark grey" and "Horizon: Thick". The rows "Lines", "Spokes", "Bend" and "Type" keep their last choice until the Supernote restarts the plugin.
+- Draw times come from the tablet's log, read over USB with `adb logcat -d | rg PGTIME`. The person watching over USB reads them; the person at the tablet does nothing for them. See "Timings" below.
 
 ## Steps
-1. Draw a frame about half the page wide with the line tool, and a small X in its middle. Lasso both, tap "Draw guides". Choose "Lines: Curved", 24 lines, and tap "Draw".
-2. Lasso the same marks again, tap "Draw guides", choose "Spokes: Bent" and tap "Draw".
-3. Dropped on 2026-12-10. The Supernote has no circle tool, so a user cannot draw the large circle this step needs; only another plugin could. Edwin: "you cannot draw a circle on the supernote, only with a plugin".
-4. Delete the guides layer. Draw a frame and, inside it, two small Xs at the same height near its left and right edges. Lasso them, tap "Draw guides", choose "Lines: Curved" and "Two points: Both ends", and tap "Draw". Repeat with the right X drawn a little higher than the left. Then repeat with "Two points: Two directions".
-5. Lasso four Xs, tap "Draw guides" and choose "Lines: Curved". Then choose "Lines: Straight". Then lasso three Xs in a triangle, choose "Lines: Curved" and tap "Draw".
-6. On the template page, put one X inside a box of the template. Lasso it, tap "Draw guides", choose "Lines: Curved" and tap "Draw".
-7. Close and reopen the plugin's guides screen with any marks.
-8. Write down the report after each draw: inserted, failed, total time.
-9. Draw a box with two vanishing points (a level face) and a box with three (a corner). Lasso each, tap "Draw guides", choose "Lines: Curved" and tap "Draw". With the two-point box, also choose "Two points: Both ends": the four-point grid passes through both of the box's points.
+1. On page D, draw a frame about half the page wide with a small X in its middle. Lasso both, tap "Draw guides", and choose "Lines: Curved".
+2. Tap "Draw".
+3. Lasso the same frame and X again, tap "Draw guides", and choose "Spokes: Bent".
+4. Tap "Draw".
+5. Lasso the same frame and X again, and tap "Draw guides".
+6. Close the screen with ✕. On page D, draw a new frame with two small Xs at the same height, near its left and right edges. Lasso them with the frame and tap "Draw guides".
+7. Choose "Type: 4-point" and tap "Draw".
+8. In a new frame, draw two Xs with the right X a little higher than the left. Draw guides from them with "Type: 4-point".
+9. Lasso the frame of step 6 with its two Xs again, tap "Draw guides", choose "Type: 2-point" and tap "Draw".
+10. In a new frame, draw four Xs. Lasso them with the frame and tap "Draw guides".
+11. Choose "Lines: Straight", then "Lines: Curved" again, and close the screen with ✕.
+12. In a new frame, draw three Xs in a wide, flat triangle: two low Xs far apart and one X not far above them. Draw guides from them.
+13. On page E, draw one X inside a box of the template. Draw guides from it.
+14. On page D, draw a box in perspective with two vanishing points: one face, its top and bottom edges slanting towards each other. Lasso it, tap "Draw guides", choose "Type: 2-point" and tap "Draw".
+15. Lasso the same box again, tap "Draw guides", choose "Type: 4-point" and tap "Draw".
+16. On page D, draw a box corner that shows three faces. Draw guides from it.
 
 ## Expect
-- Step 1: the guides are straight spokes from the X and two sets of smooth arcs, centred on the X. With no circle drawn, the circle reaches the frame's corner farthest from the X, so the guides fill the whole frame. The level line through the X is dark grey. "Spokes" shows; "Vertical lines" does not. The draw takes about 5 s or less.
-- Step 2: the old guides in the frame are replaced. The spokes bend between the level and upright lines; the level, upright and 45-degree spokes stay straight.
-- Step 4: with "Both ends", arcs run through both Xs, and a second set runs through points above and below the middle; the horizon through the Xs is a straight dark grey line. With the right X higher, the whole grid tilts with the horizon. With "Two directions", two families meet exactly at the two Xs, as they do for a box with two points. "Spokes" does not show.
-- Step 5: with four Xs and Curved, the screen says curved guides need one point (fish-eye), two points on a horizon, or three points, and "Draw" is disabled. With Straight, "Draw" is enabled again. Three Xs in a triangle draw three families that meet at the three Xs.
-- Step 6: the curves stop at the box's lines and do not cross into the next box; there are no tiny leftover pieces.
-- Step 7: the "Lines" and "Spokes" choices are as they were last set.
-- Step 9: each family of curves meets exactly at its box point, and the horizon is a dark grey line. A drawing takes about 6 s or less.
+- Step 1: a "Spokes" row (Straight) and a "Floor grid" row (OFF) show. "Vertical lines" and "Type" do not show.
+- Step 2: the guides are straight spokes from the X and two sets of smooth arcs centred on the X, and they fill the whole frame. The spokes are closer together near the horizon. The level line through the X is the horizon, drawn black and thick.
+- Step 3: a "Bend" row shows under "Spokes", set to "To vertical".
+- Step 4: the old guides in the frame are gone. The spokes next to the horizon and next to the upright line stay almost straight. The spokes halfway between them bend the most, away from the horizon.
+- Step 5: the screen opens with "Lines: Curved", "Spokes: Bent" and "Bend: To vertical", as they were last set.
+- Step 6: a "Type" row shows with "2-point" and "4-point". No "Spokes" row shows.
+- Step 7: one set of arcs runs through both Xs, and a second set runs through points above and below the middle. The horizon through the Xs is a straight black line.
+- Step 8: the whole grid tilts with the horizon through the two Xs.
+- Step 9: the old guides in that frame are gone. Two sets of curves meet exactly at the two Xs.
+- Step 10: the screen says "Curved guides need one point (fish-eye), two points on a horizon, or three points (a box or crosses). Choose Lines: Straight, or change the marks." The Draw button is greyed out.
+- Step 11: with "Lines: Straight" the sentence goes and the Draw button works.
+- Step 12: three sets of curves meet at the three Xs. If the screen instead says "These three points cannot be the corners of a square box", write down the triangle's shape.
+- Step 13: the curves stop at the lines of the box the X is in. None crosses into the next box, and there are no tiny leftover pieces.
+- Step 14: each set of curves meets exactly at its box point, and the horizon is a darker line through both points.
+- Step 15: the four-point grid passes through both of the box's points.
+- Step 16: three sets of curves meet at the three box points.
+
+## Timings
+The person watching over USB records these from `adb logcat -d | rg PGTIME` after steps 2, 7, 13, 14 and 16. Nothing here needs the person at the tablet.
+- The whole draw: from the line "PGTIME awake: asked for …" to the line "PGTIME awake: released".
+- The curves drawn: the number and the time in the line "PGTIME draw: insertElements N … ms". [[FEAT-0003-Curved-Guides]] asks for 24 curves in about 5 s or less.
+- Reading the template, on page E: the "PGTIME panel: template" line.
+
+## Dropped steps
+- The old step 3 was dropped on 2026-12-10: the Supernote has no circle tool, so a user cannot draw the large circle it needs. Edwin: "you cannot draw a circle on the supernote, only with a plugin".
+- The old step 8, "write down the report after each draw", is dropped: the screen now closes after a clean draw, so the report is never seen. The draw times come from the device log instead (see Timings).
+- The old expectation that the level line through the X is dark grey is replaced: the horizon is now one shade darker than the guides, so black with dark grey guides.
+- The old expectation that the 45-degree spokes stay straight is replaced: since build 1.1.12 the spokes halfway between the horizon and the upright line bend the most.
+- The old "Two points: Both ends" and "Two directions" are now "Type: 4-point" and "Type: 2-point".
 
 ## Not this check
-- Straight guides, panels from frames and the "Vertical lines" choice are [[TST-0003-Guides-From-Marks-On-Device]].
+- Straight guides, panels from frames and the "Vertical lines" row: [[TST-0003-Guides-From-Marks-On-Device]].
+- "Bend: To horizon", the fish-eye floor grid and a leaning cross: [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]].
 - The curve maths and cutting are in the unit tests ([[TST-0001-Geometry-Unit-Tests]]).
 
 ## Evidence (fill after running)
+
+### 2026-12-17, version 1.2.0
+Run by: . Watched over USB by: . The run sheet is [[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]].
+
+| Step | Result |
+| - | - |
+| 1 | |
+| 2 | |
+| 3 | |
+| 4 | |
+| 5 | |
+| 6 | |
+| 7 | |
+| 8 | |
+| 9 | |
+| 10 | |
+| 11 | |
+| 12 | |
+| 13 | |
+| 14 | |
+| 15 | |
+| 16 | |
+
+Timings from the log:
+
+| Step | Whole draw | insertElements | Other lines |
+| - | - | - | - |
+| 2 | | | |
+| 7 | | | |
+| 13 | | | |
+| 14 | | | |
+| 16 | | | |
+
+### 2026-12-10, version 0.0.25
+The step numbers in this record are those of the 2026-12-10 version of this check, before it was renumbered on 2026-12-17.
+
 Partly run, 2026-12-10, version 0.0.25, on Edwin's Supernote (Probe note, pages 2 and 4). Edwin's words after trying it: "I have tried it, it looks fantastic." A screenshot taken right after shows page 2 with all four panels drawn by 0.0.25: a local picture (not kept). Screenshots of page 4 (boxes) from 0.0.22 to 0.0.24 are in the notes of [[TASK-0025-Curved-Guides-From-A-Box]] and [[TASK-0027-Curves-Meet-At-The-Marks]]. Edwin ran the steps on the Probe pages' own marks, not by the numbered steps below, so each step is recorded by what the screenshot shows.
 
 | Step | Result |

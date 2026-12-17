@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: ["Edwin, 2026-12-10: the 12-point list of changes to the guides screen, quoted under Goal", "Edwin, 2026-12-10, on the proposal: \"The default layer is a new layer or an existing layer called Guides (like now)\""]
 parent: "[[FEAT-0004-Guides-Screen-Redesign]]"
 effort: "M"
@@ -24,14 +24,14 @@ This task changes how the guides screen looks and what its rows offer. It covers
 ## Definition of Done
 - [x] Each row of the guides screen has its label in a fixed-width left column and its choices on the same line to the right. Seen on the device in 0.0.27, 2026-12-10 (screenshot over adb).
 - [x] "Draw" is normal width, lined up with the choices column, under the last row. Seen on the device in 0.0.27, 2026-12-10 (screenshot over adb).
-- [ ] "Number of lines" is a "−  n  +" stepper: steps of 4, from 4 to 96, opening at 24. "−" is disabled at 4 and "+" at 96. The stepping rule is a pure function in `src/plan.ts` with unit tests.
+- [ ] "Number of lines" is a "−  n  +" stepper: steps of 4, from 4 to 96, opening at 24. "−" is disabled at 4 and "+" at 96. The stepping rule is a pure function in `src/plan.ts` with unit tests. Settled by [[TST-0005-Redesigned-Guides-Screen-On-Device]] steps 3, 4 and 5.
 - [x] "Line colour" offers "Black", "Dark grey" and "Light grey" (pen colours 0, 157 and 201). Black is added to the guide colours in `src/marks.ts`, so the plugin still recognises its own black guides. Open question 1 on the feature may change this.
 - [x] "Lines" shows two picture buttons, a fan of straight lines and a fan of curved lines, each with a short caption under it. The pictures are two small PNG files under `assets/`, loaded with `require`. The chosen one is clearly marked on e-ink (for example a thick black border). Seen on the device in 0.0.27, 2026-12-10 (screenshot over adb).
 - [x] The "Two points" row is labelled "Type", with "2-point" for today's "Two directions" and "4-point" for today's "Both ends" (`TWO_POINTS_CHOICES` in `src/plan.ts`). It shows in the same cases as today.
 - [x] "Stop at" offers "Don't stop" as a third choice. With it, the plugin does not read the template and the guides fill the page (or the drawn frame).
 - [x] The screen no longer shows "No panel: drawing on the whole page." (`describeMarks` in `src/plan.ts`); the drawn-frame size sentence stays. The template message reads "Reading your template…".
-- [ ] After a successful draw the plugin screen closes by itself (`PluginManager.closePluginView()`). After a failure, or a message such as "No guide line fits inside the box", it stays open.
-- [ ] The toolbar "Perspective" fan screen uses the same stepper and colour row (feature "Assumptions").
+- [ ] After a successful draw the plugin screen closes by itself (`PluginManager.closePluginView()`). After a failure, or a message such as "No guide line fits inside the box", it stays open. Settled by [[TST-0005-Redesigned-Guides-Screen-On-Device]] steps 6, 7 and 17 (closes) and step 15 (stays open).
+- [ ] The toolbar "Perspective" fan screen uses the same stepper and colour row (feature "Assumptions"). Settled by [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 29.
 - [x] `npm test`, `npx tsc --noEmit` and eslint pass.
 - [x] The horizon is drawn one pen width thicker than the other guides, with a "Horizon: Thin / Thick" choice (Thick by default, remembered while the plugin runs), and one shade darker than the chosen line colour: light grey guides get a dark grey horizon, dark grey and black guides get a black one. `isPluginGuide` still recognises the horizon, so redrawing removes it. Edwin, 2026-12-10: "the horizon line, can we make this a little thicker then the other lines (can be an option as well) and make it a little darker then the line colour used?"
 - [x] The line colour choice shows plain colour squares (black, dark grey, light grey) instead of words, with the chosen one marked by a thick border. Edwin, 2026-12-10: "can we not use text for the colours but just the colours as is used on the screen?" Seen on the device in 0.0.27, 2026-12-10 (screenshot over adb).
