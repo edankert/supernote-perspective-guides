@@ -10,7 +10,8 @@ source: []
 scope: feature
 level: acceptance
 entrypoint: "Draw guides lasso button"
-command: ""
+command: "npm test -- __tests__/device-checks -t TST-0004"
+hand_steps: [13]
 last_verified: ""
 covers: ["[[FEAT-0003-Curved-Guides]]", "[[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]]"]
 issues: []
@@ -22,7 +23,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]"]
+related: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]", "[[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]"]
 area: "Drawing guides"
 after: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 ---
@@ -32,7 +33,7 @@ after: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 ## Purpose
 Shows that the guides screen draws fish-eye and four-point guides as smooth curves, that they stop at panels and template lines, and that the curved-only rows show only when they apply.
 
-> [!note] Since 2026-12-17 most steps of this check run on the computer, in `npm test` and CI ([[FEAT-0011-Automated-Device-Checks]]). "Where each step is checked" below names the test for each step; skip those steps on the tablet. The steps left for the tablet are run from [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]].
+> [!note] Since 2026-12-17 most steps of this check run on the computer, in `npm test` and CI ([[FEAT-0011-Automated-Device-Checks]]). `command:` runs those tests, and `hand_steps:` lists the steps that still need the tablet: 13. Edwin tests those steps in the cockpit's release test, section "Guides on the tablet" (`docs/tests/acceptance/release-test/guides-on-the-tablet.md`), and each result goes to the ledger. "Where each step is checked" below names the test for each step.
 
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
@@ -64,25 +65,27 @@ Shows that the guides screen draws fish-eye and four-point guides as smooth curv
 16. On page D, draw a box corner that shows three faces. Draw guides from it.
 
 ## Expect
-- Step 1: a "Spokes" row (Straight) and a "Floor grid" row (OFF) show. "Vertical lines" and "Type" do not show.
-- Step 2: the guides are straight spokes from the X and two sets of smooth arcs centred on the X, and they fill the whole frame. The spokes are closer together near the horizon. The level line through the X is the horizon, drawn black and thick.
-- Step 3: a "Bend" row shows under "Spokes", set to "To vertical".
-- Step 4: the old guides in the frame are gone. The spokes next to the horizon and next to the upright line stay almost straight. The spokes halfway between them bend the most, away from the horizon.
-- Step 5: the screen opens with "Lines: Curved", "Spokes: Bent" and "Bend: To vertical", as they were last set.
-- Step 6: a "Type" row shows with "2-point" and "4-point". No "Spokes" row shows.
-- Step 7: one set of arcs runs through both Xs, and a second set runs through points above and below the middle. The horizon through the Xs is a straight black line.
-- Step 8: the whole grid tilts with the horizon through the two Xs.
-- Step 9: the old guides in that frame are gone. Two sets of curves meet exactly at the two Xs.
-- Step 10: the screen says "Curved guides need one point (fish-eye), two points on a horizon, or three points (a box or crosses). Choose Lines: Straight, or change the marks." The Draw button is greyed out.
-- Step 11: with "Lines: Straight" the sentence goes and the Draw button works.
-- Step 12: three sets of curves meet at the three Xs. If the screen instead says "These three points cannot be the corners of a square box", write down the triangle's shape.
-- Step 13: the curves stop at the lines of the box the X is in. None crosses into the next box, and there are no tiny leftover pieces.
-- Step 14: each set of curves meets exactly at its box point, and the horizon is a darker line through both points.
-- Step 15: the four-point grid passes through both of the box's points.
-- Step 16: three sets of curves meet at the three box points.
+- A "Spokes" row (Straight) and a "Floor grid" row (OFF) show. "Vertical lines" and "Type" do not show.
+- The guides are straight spokes from the X and two sets of smooth arcs centred on the X, and they fill the whole frame. The spokes are closer together near the horizon. The level line through the X is the horizon, drawn black and thick.
+- A "Bend" row shows under "Spokes", set to "To vertical".
+- The old guides in the frame are gone. The spokes next to the horizon and next to the upright line stay almost straight. The spokes halfway between them bend the most, away from the horizon.
+- The screen opens with "Lines: Curved", "Spokes: Bent" and "Bend: To vertical", as they were last set.
+- A "Type" row shows with "2-point" and "4-point". No "Spokes" row shows.
+- One set of arcs runs through both Xs, and a second set runs through points above and below the middle. The horizon through the Xs is a straight black line.
+- The whole grid tilts with the horizon through the two Xs.
+- The old guides in that frame are gone. Two sets of curves meet exactly at the two Xs.
+- The screen says "Curved guides need one point (fish-eye), two points on a horizon, or three points (a box or crosses). Choose Lines: Straight, or change the marks." The Draw button is greyed out.
+- With "Lines: Straight" the sentence goes and the Draw button works.
+- Three sets of curves meet at the three Xs. If the screen instead says "These three points cannot be the corners of a square box", write down the triangle's shape.
+- The curves stop at the lines of the X's box. None crosses into the next box, and no tiny pieces are left over.
+- Each set of curves meets exactly at its box point, and the horizon is a darker line through both points.
+- The four-point grid passes through both of the box's points.
+- Three sets of curves meet at the three box points.
 
 ## Where each step is checked
 Each step is settled by the computer test named here, by a line of [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]], or by both. A step with a test only is not done on the tablet. A step with both has a test for what the plugin asks the tablet to do, and a line for what the tablet then shows. The tests run in `npm test` and in CI; the test names below are the Jest names.
+
+The "Tablet sheet" column names the lines of the old run sheet, which the cockpit release test replaced on 2026-12-17 ([[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]). The steps with a line there are the steps in `hand_steps:`.
 
 Of 16 steps, 15 are computer only, 1 are both, and 0 are tablet only.
 
@@ -106,7 +109,7 @@ Of 16 steps, 15 are computer only, 1 are both, and 0 are tablet only.
 | 16 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0004.16 (step 39): a box corner showing three faces, curved, gives three sets that meet at the three box points" | None |
 
 ## Timings
-The person watching over USB records these from `adb logcat -d | rg PGTIME` after step 13, which is line 23 of the tablet sheet. Nothing here needs the person at the tablet. Its "insertElements" line still gives the number of curves and their time, for the 5 s target of [[FEAT-0003-Curved-Guides]]. Steps 2, 7, 14 and 16 now run on the computer, which cannot time the tablet, so their draws are no longer timed.
+The person watching over USB records these from `adb logcat -d | rg PGTIME` after step 13, the template draw on page C of the release test. Nothing here needs the person at the tablet. Its "insertElements" line still gives the number of curves and their time, for the 5 s target of [[FEAT-0003-Curved-Guides]]. Steps 2, 7, 14 and 16 now run on the computer, which cannot time the tablet, so their draws are no longer timed.
 - The whole draw: from the line "PGTIME awake: asked for …" to the line "PGTIME awake: released".
 - The curves drawn: the number and the time in the line "PGTIME draw: insertElements N … ms". [[FEAT-0003-Curved-Guides]] asks for 24 curves in about 5 s or less.
 - Reading the template, on page E: the "PGTIME panel: template" line.
@@ -126,28 +129,9 @@ The person watching over USB records these from `adb logcat -d | rg PGTIME` afte
 ## Evidence (fill after running)
 
 ### 2026-12-17, version 1.2.0
-Run by: . Watched over USB by: . The run sheet is [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]. A row whose step is checked only on the computer stays empty: CI's run of the test named under "Where each step is checked" is its result.
+Results are not written here. Edwin records each tablet step in the cockpit's release test, and the result goes to the ledger, `docs/releases/ledgers/WORKING-supernote.json`. A step checked only on the computer has CI's run of the test named under "Where each step is checked" as its result.
 
-| Step | Result |
-| - | - |
-| 1 | |
-| 2 | |
-| 3 | |
-| 4 | |
-| 5 | |
-| 6 | |
-| 7 | |
-| 8 | |
-| 9 | |
-| 10 | |
-| 11 | |
-| 12 | |
-| 13 | |
-| 14 | |
-| 15 | |
-| 16 | |
-
-Timings from the log:
+Timings from the log, written here by the person watching over USB:
 
 | Step | Whole draw | insertElements | Other lines |
 | - | - | - | - |

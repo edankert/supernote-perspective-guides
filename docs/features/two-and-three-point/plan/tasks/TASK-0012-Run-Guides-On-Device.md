@@ -24,6 +24,7 @@ tests: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 - [ ] Anything that failed is fixed under [[FEAT-0002-Two-And-Three-Point]] or recorded as an open question in it. Settled after the 2026-12-17 run, from the Evidence of [[TST-0003-Guides-From-Marks-On-Device]].
 
 ## Notes
+- **Since 2026-12-17 ([[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]):** the tablet steps of TST-0003 are tested in the cockpit's release test, section "Guides on the tablet", instead of from the run sheet. The run sheet's line numbers above still name the same steps. Each result goes to `docs/releases/ledgers/WORKING-supernote.json`, not to the check's Evidence table.
 Move [[TST-0003-Guides-From-Marks-On-Device]] from `draft` to `active` when the package with [[TASK-0011-Guides-On-Own-Layer]] is on the device.
 
 ## Handoff (2026-12-17)

@@ -27,6 +27,7 @@ This task runs [[TST-0004-Curved-Guides-On-Device]] on Edwin's Supernote and rec
 - [x] Edwin has seen a fish-eye grid and a four-point grid and said whether they look right. Evidence: 2026-12-10, version 0.0.25: "I have tried it, it looks fantastic." See the Evidence table in [[TST-0004-Curved-Guides-On-Device]].
 
 ## Notes
+- **Since 2026-12-17 ([[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]):** the tablet steps of TST-0004 are tested in the cockpit's release test, section "Guides on the tablet", instead of from the run sheet. The run sheet's line numbers above still name the same steps. Each result goes to `docs/releases/ledgers/WORKING-supernote.json`, not to the check's Evidence table.
 - Run in part on 2026-12-10 (0.0.25). Steps 2, 3, 6 and 8 and the four-cross message are not yet seen; the list is under Evidence in [[TST-0004-Curved-Guides-On-Device]].
 - The draw time comes from the device log, after line 23 of the tablet sheet ([[TST-0004-Curved-Guides-On-Device]], "Timings"); 24 curves should take about 5 s or less ([[RISK-0002-Line-Insert-Speed]]).
 

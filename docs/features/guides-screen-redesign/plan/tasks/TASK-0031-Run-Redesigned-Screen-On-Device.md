@@ -31,4 +31,5 @@ This task runs [[TST-0005-Redesigned-Guides-Screen-On-Device]] on Edwin's Supern
 - [ ] Edwin has seen the screen and said whether it looks right. Settled by line 24 of [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]] (TST-0005 step 33).
 
 ## Notes
+- **Since 2026-12-17 ([[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]):** the tablet steps of TST-0005 are tested in the cockpit's release test, section "Guides on the tablet", instead of from the run sheet. The run sheet's line numbers above still name the same steps. Each result goes to `docs/releases/ledgers/WORKING-supernote.json`, not to the check's Evidence table.
 - Build with `npm run build:plugin` (it raises the version) and install with `npm run install:device`. Tell Edwin the new version.

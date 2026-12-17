@@ -27,6 +27,7 @@ review_round: ""
 related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]"]
 area: "Drawing guides"
 after: ["[[TST-0005-Redesigned-Guides-Screen-On-Device]]"]
+readiness_for: {supernote: {kind: decision, reason: "Not part of the 2026-12-17 tablet run. The note records an earlier pass (mark: done) that is not in the ledger yet; Edwin decides whether to carry it over.", result: excused}}
 ---
 
 # The computer tests cover every step they can, and the short run sheet keeps only the tablet steps

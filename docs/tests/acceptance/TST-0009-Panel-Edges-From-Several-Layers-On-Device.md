@@ -25,6 +25,7 @@ review_round: ""
 related: ["[[TST-0007-Drawn-Panels-On-Device]]"]
 area: "Panels"
 after: ["[[TST-0007-Drawn-Panels-On-Device]]"]
+readiness_for: {supernote: {kind: decision, reason: "Not part of the 2026-12-17 tablet run: FEAT-0009 is not built yet, so 1.2.0 has nothing to test here.", result: excused}}
 ---
 
 # Panel edges from several layers on a Supernote

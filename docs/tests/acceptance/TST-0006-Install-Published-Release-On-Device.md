@@ -27,6 +27,7 @@ review_round: ""
 related: ["[[TST-0002-Fan-Draws-On-Device]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]"]
 area: "Release"
 after: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]"]
+readiness_for: {supernote: {kind: decision, reason: "Not part of the 2026-12-17 tablet run. The note records an earlier pass (mark: done) that is not in the ledger yet; Edwin decides whether to carry it over.", result: excused}}
 ---
 
 # Published release installs and draws on a Supernote

@@ -10,7 +10,8 @@ source: ["Edwin, 2026-12-10: the 12-point list of changes to the guides screen, 
 scope: feature
 level: acceptance
 entrypoint: "Draw guides lasso button"
-command: ""
+command: "npm test -- __tests__/device-checks -t TST-0005"
+hand_steps: [7, 9, 19, 21, 23, 28, 31, 33]
 last_verified: ""
 covers: ["[[FEAT-0004-Guides-Screen-Redesign]]"]
 issues: []
@@ -22,7 +23,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]"]
+related: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]", "[[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]"]
 area: "Guides screen"
 after: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 ---
@@ -32,7 +33,7 @@ after: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 ## Purpose
 Shows that the guides screen looks like a Supernote settings page and that every row does what its name says. It also shows that guides land on the layer the user chose, that "Old guides" keeps or replaces earlier guides, that a note without layers is refused with a clear sentence, and that the toolbar's fan screen uses the same rows.
 
-> [!note] Since 2026-12-17 most steps of this check run on the computer, in `npm test` and CI ([[FEAT-0011-Automated-Device-Checks]]). "Where each step is checked" below names the test for each step; skip those steps on the tablet. The steps left for the tablet are run from [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]].
+> [!note] Since 2026-12-17 most steps of this check run on the computer, in `npm test` and CI ([[FEAT-0011-Automated-Device-Checks]]). `command:` runs those tests, and `hand_steps:` lists the steps that still need the tablet: 7, 9, 19, 21, 23, 28, 31, 33. Edwin tests those steps in the cockpit's release test, section "Guides on the tablet" (`docs/tests/acceptance/release-test/guides-on-the-tablet.md`), and each result goes to the ledger. "Where each step is checked" below names the test for each step.
 
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
@@ -81,42 +82,44 @@ Shows that the guides screen looks like a Supernote settings page and that every
 33. Say whether the guides screen looks right.
 
 ## Expect
-- Step 1: a black bar across the top holds a white ✕ at the left and the title "Perspective guides". Under it the screen says "Found 1 vanishing point." Each row has its name at the left with one line of smaller text under it, and its control at the right. A thin line separates the rows. A full-width black "Draw" button sits at the bottom. "Old guides" is the first row. "Number of lines" shows 24, and the dark grey square is marked. "Lines" offers two text buttons, "Straight" and "Curved".
-- Step 2: while rows are hidden below the Draw button, "▼ More below" shows just above it. It goes when the last row is in view. If every row fits, it never shows.
-- Step 3: the number goes up in steps of 4 and stops at 96. The "+" button is greyed out at 96.
-- Step 4: the number goes down in steps of 4 and stops at 4. The "−" button is greyed out at 4.
-- Step 5: "Number of lines" shows 24 again, and the dark grey square is marked again.
-- Step 6: the screen closes by itself. The guides and the horizon are black. The "Line colour" text was the same with black chosen as with dark grey.
-- Step 7: the screen closes by itself. The guides are light grey and replace the black ones, and the horizon is dark grey and thicker than the guides.
-- Step 8: the horizon is dark grey and as thin as the guides.
-- Step 9: while the draw runs, the line above the Draw button says "Reading the template" with a bar of blocks, and this draw takes longer than the others. The guides stay inside the box.
-- Step 10: "Reading the template" does not show this time. The guides stay inside the second box.
-- Step 11: a "Panel edges" page opens with ‹ at the left of the bar. It lists the layers top first, without "Guides", then "Template only" and "None". "Main Layer" has the ✓.
-- Step 12: the guides fill the whole page and cross the template's box lines.
-- Step 13: the "Panel edges" row shows "None", the choice of step 12.
-- Step 14: the "Panel edges" row showed "Main Layer" before the screen closed.
-- Step 15: the screen stays open and says, for example, "Done. Kept 40 old guides in this panel. Close this screen to see the lines."
-- Step 16: the page shows the old light grey guides and the new ones together. The screen opens with "Old guides: Keep" still chosen.
-- Step 17: the screen closes by itself. Only one set of guides is on the page.
-- Step 18: a "Layer" page opens with ‹ at the left of the bar. It lists "Sketch", "Guides" and "Main Layer", with no "Background Layer". "Guides" has the ✓, and "+ New layer" is the last row.
-- Step 19: the plugin's list is in the same order as the Layers panel.
-- Step 20: choosing "Sketch" went back to the main screen, and the "Layer" row showed "Sketch". After the draw, the strokes on "Sketch" are still there, and the guides on "Guides" are still there.
-- Step 21: hiding "Sketch" hides its strokes and the guides of step 20. The guides on "Guides" stay.
-- Step 22: a name field appears under "+ New layer", filled with "Guides 2", and "+ New layer" has the ✓.
-- Step 23: the on-screen keyboard appears.
-- Step 24: the "Layer" row shows "New layer", and the Draw button is greyed out.
-- Step 25: the Layers panel shows a new layer "Perspective 1" with the guides on it.
-- Step 26: no second "Sketch" layer appears. The guides go on the existing "Sketch" layer.
-- Step 27: the "Layer" row shows "Guides" again.
-- Step 28: write down what the screen says and which layer, if any, got the guides.
-- Step 29: the fan screen has the same black bar, titled "One-point perspective". It shows the page number and size, then the rows "Old guides", "Number of lines", "Line colour" and "Horizon" in the same style, with the same stepper and colour squares. A full-width "Draw fan" button sits at the bottom.
-- Step 30: the screen stays open and says "Done. Close this screen to see the lines."
-- Step 31: one fan of lines runs from a point a little above the middle of the page, with a horizon through it. With "Old guides: Replace", the earlier guides on the "Guides" layer are gone.
-- Step 32: the screen says "This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them. Use a standard note instead." No rows show, and the Draw button is greyed out.
-- Step 33: Edwin's own words about the screen are written under Evidence.
+- A black bar across the top holds a white ✕ at the left and the title "Perspective guides". Under it the screen says "Found 1 vanishing point." Each row has its name at the left with one line of smaller text under it, and its control at the right. A thin line separates the rows. A full-width black "Draw" button sits at the bottom. "Old guides" is the first row. "Number of lines" shows 24, and the dark grey square is marked. "Lines" offers two text buttons, "Straight" and "Curved".
+- While rows are hidden below the Draw button, "▼ More below" shows just above it. It goes when the last row is in view. If every row fits, it never shows.
+- The number goes up in steps of 4 and stops at 96. The "+" button is greyed out at 96.
+- The number goes down in steps of 4 and stops at 4. The "−" button is greyed out at 4.
+- "Number of lines" shows 24 again, and the dark grey square is marked again.
+- The screen closes by itself. The guides and the horizon are black. The "Line colour" text was the same with black chosen as with dark grey.
+- The screen closes by itself. Light grey guides replace the earlier ones, and the horizon is dark grey and thicker than them.
+- The horizon is dark grey and as thin as the guides.
+- While it draws, "Reading the template" shows with a bar, and this draw takes longer than others. The guides stay inside the box.
+- "Reading the template" does not show this time. The guides stay inside the second box.
+- A "Panel edges" page opens with ‹ at the left of the bar. It lists the layers top first, without "Guides", then "Template only" and "None". "Main Layer" has the ✓.
+- The guides fill the whole page and cross the template's box lines.
+- The "Panel edges" row shows "None", the choice of step 12.
+- The "Panel edges" row showed "Main Layer" before the screen closed.
+- The screen stays open and says, for example, "Done. Kept 40 old guides in this panel. Close this screen to see the lines."
+- The page shows the old light grey guides and the new ones together. The screen opens with "Old guides: Keep" still chosen.
+- The screen closes by itself. Only one set of guides is on the page.
+- A "Layer" page opens with ‹ at the left of the bar. It lists "Sketch", "Guides" and "Main Layer", with no "Background Layer". "Guides" has the ✓, and "+ New layer" is the last row.
+- The plugin's list is in the same order as the Layers panel.
+- Choosing "Sketch" went back to the main screen, and the "Layer" row showed "Sketch". After the draw, the strokes on "Sketch" are still there, and the guides on "Guides" are still there.
+- Hiding "Sketch" hides its strokes and the guides drawn on it. The guides on "Guides" stay.
+- A name field appears under "+ New layer", filled with "Guides 2", and "+ New layer" has the ✓.
+- The on-screen keyboard appears.
+- The "Layer" row shows "New layer", and the Draw button is greyed out.
+- The Layers panel shows a new layer "Perspective 1" with the guides on it.
+- No second "Sketch" layer appears. The guides go on the existing "Sketch" layer.
+- The "Layer" row shows "Guides" again.
+- Write down what the screen says and which layer, if any, got the guides.
+- The fan screen has the same black bar, titled "One-point perspective". It shows the page number and size, then the rows "Old guides", "Number of lines", "Line colour" and "Horizon" in the same style, with the same stepper and colour squares. A full-width "Draw fan" button sits at the bottom.
+- The screen stays open and says "Done. Close this screen to see the lines."
+- One fan runs from a point a little above the middle of the page, with a horizon. The earlier guides on "Guides" are gone.
+- The screen says "This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them. Use a standard note instead." No rows show, and the Draw button is greyed out.
+- Your own words on whether the guides screen looks right, written as the result's comment.
 
 ## Where each step is checked
 Each step is settled by the computer test named here, by a line of [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]], or by both. A step with a test only is not done on the tablet. A step with both has a test for what the plugin asks the tablet to do, and a line for what the tablet then shows. The tests run in `npm test` and in CI; the test names below are the Jest names.
+
+The "Tablet sheet" column names the lines of the old run sheet, which the cockpit release test replaced on 2026-12-17 ([[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]). The steps with a line there are the steps in `hand_steps:`.
 
 Of 33 steps, 25 are computer only, 4 are both, and 4 are tablet only.
 
@@ -174,43 +177,7 @@ Of 33 steps, 25 are computer only, 4 are both, and 4 are tablet only.
 ## Evidence (fill after running)
 
 ### 2026-12-17, version 1.2.0
-Run by: . Watched over USB by: . The run sheet is [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]. A row whose step is checked only on the computer stays empty: CI's run of the test named under "Where each step is checked" is its result.
-
-| Step | Result |
-| - | - |
-| 1 | |
-| 2 | |
-| 3 | |
-| 4 | |
-| 5 | |
-| 6 | |
-| 7 | |
-| 8 | |
-| 9 | |
-| 10 | |
-| 11 | |
-| 12 | |
-| 13 | |
-| 14 | |
-| 15 | |
-| 16 | |
-| 17 | |
-| 18 | |
-| 19 | |
-| 20 | |
-| 21 | |
-| 22 | |
-| 23 | |
-| 24 | |
-| 25 | |
-| 26 | |
-| 27 | |
-| 28 | |
-| 29 | |
-| 30 | |
-| 31 | |
-| 32 | |
-| 33 | |
+Results are not written here. Edwin records each tablet step in the cockpit's release test, and the result goes to the ledger, `docs/releases/ledgers/WORKING-supernote.json`. A step checked only on the computer has CI's run of the test named under "Where each step is checked" as its result.
 
 ### Earlier runs
 The step numbers in these records are those of the 2026-12-10 version of this check.

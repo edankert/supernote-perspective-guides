@@ -10,7 +10,8 @@ source: []
 scope: feature
 level: acceptance
 entrypoint: "Draw guides lasso button"
-command: ""
+command: "npm test -- __tests__/device-checks -t TST-0003"
+hand_steps: [2, 3, 4, 5, 6, 7, 8, 10, 15, 19]
 last_verified: ""
 covers: ["[[FEAT-0002-Two-And-Three-Point]]"]
 issues: []
@@ -22,7 +23,7 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[TST-0002-Fan-Draws-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]"]
+related: ["[[TST-0002-Fan-Draws-On-Device]]", "[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]", "[[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]"]
 area: "Drawing guides"
 after: ["[[TST-0002-Fan-Draws-On-Device]]"]
 ---
@@ -32,7 +33,7 @@ after: ["[[TST-0002-Fan-Draws-On-Device]]"]
 ## Purpose
 Shows that straight-line marks give the right vanishing points and panels, and that the straight guides land on a layer of their own that the user can hide or delete in one go. It also records how long each draw takes on the device.
 
-> [!note] Since 2026-12-17 most steps of this check run on the computer, in `npm test` and CI ([[FEAT-0011-Automated-Device-Checks]]). "Where each step is checked" below names the test for each step; skip those steps on the tablet. The steps left for the tablet are run from [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]].
+> [!note] Since 2026-12-17 most steps of this check run on the computer, in `npm test` and CI ([[FEAT-0011-Automated-Device-Checks]]). `command:` runs those tests, and `hand_steps:` lists the steps that still need the tablet: 2, 3, 4, 5, 6, 7, 8, 10, 15, 19. Edwin tests those steps in the cockpit's release test, section "Guides on the tablet" (`docs/tests/acceptance/release-test/guides-on-the-tablet.md`), and each result goes to the ledger. "Where each step is checked" below names the test for each step.
 
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
@@ -67,28 +68,30 @@ Shows that straight-line marks give the right vanishing points and panels, and t
 19. Next to the box of step 16, write a short word by hand. At once, lasso the box together with the word and draw guides from them.
 
 ## Expect
-- Step 1: the screen says "Found 1 vanishing point." The rows are Old guides, Number of lines, Line colour, Horizon, Lines, Vertical lines, Floor grid, Panel edges and Layer, with the values listed under Setup.
-- Step 2: a bar of blocks fills above the Draw button, and then the screen closes by itself. Guide lines fan out from the crossing of the X to the edges of the page, with vertical lines across the page and a black horizon through the X.
-- Step 3: the panel lists a layer "Guides" above "Main Layer", and the guides are on "Guides".
-- Step 4: write down what one undo removes: one line, every guide, or something else.
-- Step 5: what the undo removed comes back.
-- Step 6: every guide disappears, and the X stays.
-- Step 7: every guide comes back.
-- Step 8: every guide is gone, and the X stays.
-- Step 9: the screen said "Found 1 vanishing point." Every fan line crosses the page and runs towards one point off the right edge.
-- Step 10: the screen said "Found 2 vanishing points." The guides show the horizon through both crossings, a fan from each crossing, and vertical lines. The guides of step 9 are gone, because "Old guides: Replace" removed them.
-- Step 11: the screen said "Found 1 vanishing point." and named the frame's size, for example "Panel 1200 × 900 px.", and showed no "Panel edges" row. Every guide stays inside the first frame.
-- Step 12: the second frame fills with its own guides, and the first frame's guides are still there.
-- Step 13: the first frame gets the denser guides, with none of its old guides left. The second frame's guides are unchanged.
-- Step 14: the screen says "Two of the lines you selected run parallel, or nearly so, so they never meet on the page. Redraw one of them at a clearer angle." The Draw button is greyed out.
-- Step 15: the screen showed "Guides go on the current layer of this document." and had no Old guides, Panel edges or Layer row. The guides are on the PDF page, and they are still there after the PDF is opened again.
-- Step 16: the screen says "A box: 2 vanishing points" and says whether the points are on or off the page. No question is asked.
-- Step 17: the guides fan from both points, also from a point off the page, with vertical lines.
-- Step 18: the screen said "A box: 3 vanishing points". The guides fan from all three points, and no separate vertical lines are added.
-- Step 19: the "Draw guides" item was in the lasso menu, and the guides come from the box alone. After the screen closes, the handwritten word is still on the page.
+- The screen says "Found 1 vanishing point." The rows are Old guides, Number of lines, Line colour, Horizon, Lines, Vertical lines, Floor grid, Panel edges and Layer, with the values listed under Setup.
+- A bar fills, then the screen closes. A fan runs from the X to the page edges, with vertical lines and a black horizon.
+- The panel lists a layer "Guides" above "Main Layer", and the guides are on "Guides".
+- Write down what one undo removes: one line, every guide, or something else.
+- What the undo removed comes back.
+- Every guide disappears, and the X stays.
+- Every guide comes back.
+- Every guide is gone, and the X stays.
+- The screen said "Found 1 vanishing point." Every fan line crosses the page and runs towards one point off the right edge.
+- "Found 2 vanishing points." A horizon through both crossings, a fan from each, vertical lines. The guides from the top two lines are gone.
+- The screen said "Found 1 vanishing point." and named the frame's size, for example "Panel 1200 × 900 px.", and showed no "Panel edges" row. Every guide stays inside the first frame.
+- The second frame fills with its own guides, and the first frame's guides are still there.
+- The first frame gets the denser guides, with none of its old guides left. The second frame's guides are unchanged.
+- The screen says "Two of the lines you selected run parallel, or nearly so, so they never meet on the page. Redraw one of them at a clearer angle." The Draw button is greyed out.
+- "Guides go on the current layer of this document." shows, with no Old guides, Panel edges or Layer row. The guides stay after reopening.
+- The screen says "A box: 2 vanishing points" and says whether the points are on or off the page. No question is asked.
+- The guides fan from both points, also from a point off the page, with vertical lines.
+- The screen said "A box: 3 vanishing points". The guides fan from all three points, and no separate vertical lines are added.
+- "Draw guides" was in the lasso menu. The guides come from the box alone, and the handwritten word is still on the page.
 
 ## Where each step is checked
 Each step is settled by the computer test named here, by a line of [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]], or by both. A step with a test only is not done on the tablet. A step with both has a test for what the plugin asks the tablet to do, and a line for what the tablet then shows. The tests run in `npm test` and in CI; the test names below are the Jest names.
+
+The "Tablet sheet" column names the lines of the old run sheet, which the cockpit release test replaced on 2026-12-17 ([[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]). The steps with a line there are the steps in `hand_steps:`.
 
 Of 19 steps, 9 are computer only, 5 are both, and 5 are tablet only.
 
@@ -115,7 +118,7 @@ Of 19 steps, 9 are computer only, 5 are both, and 5 are tablet only.
 | 19 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.19 (step 23, computer part): a lasso with a box face and a handwritten word draws from the box alone, and no delete touches the word" | Line 19 and 20 |
 
 ## Timings
-The person watching over USB records these from `adb logcat -d | rg PGTIME` after step 2, which is line 1 of the tablet sheet. Nothing here needs the person at the tablet. Steps 10, 11, 13, 17 and 18 now run on the computer, which cannot time the tablet, so their draws are no longer timed.
+The person watching over USB records these from `adb logcat -d | rg PGTIME` after step 2, the first draw of the release test. Nothing here needs the person at the tablet. Steps 10, 11, 13, 17 and 18 now run on the computer, which cannot time the tablet, so their draws are no longer timed.
 - The whole draw: from the line "PGTIME awake: asked for …" to the line "PGTIME awake: released". The README says a draw takes about 20 s.
 - The lines drawn: the number and the time in the line "PGTIME draw: insertElements N … ms". One such line per draw shows the guides went in one batch.
 - Removing old guides: the "PGTIME draw: deleteElements" line, when there is one.
@@ -138,31 +141,9 @@ The person watching over USB records these from `adb logcat -d | rg PGTIME` afte
 ## Evidence (fill after running)
 
 ### 2026-12-17, version 1.2.0
-Run by: . Watched over USB by: . The run sheet is [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]]. A row whose step is checked only on the computer stays empty: CI's run of the test named under "Where each step is checked" is its result.
+Results are not written here. Edwin records each tablet step in the cockpit's release test, and the result goes to the ledger, `docs/releases/ledgers/WORKING-supernote.json`. A step checked only on the computer has CI's run of the test named under "Where each step is checked" as its result.
 
-| Step | Result |
-| - | - |
-| 1 | |
-| 2 | |
-| 3 | |
-| 4 | |
-| 5 | |
-| 6 | |
-| 7 | |
-| 8 | |
-| 9 | |
-| 10 | |
-| 11 | |
-| 12 | |
-| 13 | |
-| 14 | |
-| 15 | |
-| 16 | |
-| 17 | |
-| 18 | |
-| 19 | |
-
-Timings from the log:
+Timings from the log, written here by the person watching over USB:
 
 | Step | Whole draw | insertElements | Other lines |
 | - | - | - | - |

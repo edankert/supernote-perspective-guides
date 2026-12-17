@@ -2,16 +2,18 @@
 type: "[[reference]]"
 id: RUN-SHEET-2026-12-17-TABLET
 title: "Run sheet: the tablet steps of 2026-12-17 on Perspective Guides 1.2.0"
-status: active
+status: deprecated
 owner: user:edwin
 created: 2026-12-17
 updated: 2026-12-17
 scope: "One tablet session on 1.2.0: the 18 steps of TST-0003, TST-0004 and TST-0005 that only the tablet can show"
 source: ["Edwin, 2026-12-17: \"I can do the manual tests on the supernote, the ask is for you to automate as much as possible on the computer.\""]
-related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]", "[[FEAT-0011-Automated-Device-Checks]]"]
+related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]", "[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-On-Device]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0014-Template-Tests-On-A-Built-Template-Picture]]", "[[FEAT-0011-Automated-Device-Checks]]", "[[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]"]
 ---
 
 # Run sheet: the tablet steps of 2026-12-17 on Perspective Guides 1.2.0
+
+> [!warning] Replaced on 2026-12-17 by the cockpit's release test ([[TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test]]). Do not run this sheet. Open the cockpit's Tests pane, "Release test · 1.2.0", section "Guides on the tablet". It has the same steps in the same order, from `docs/tests/acceptance/release-test/guides-on-the-tablet.md`, and each result goes to the ledger instead of the checks' Evidence tables. This sheet is kept because the checks' "Where each step is checked" tables name its line numbers.
 
 This sheet is Edwin's tablet session on 1.2.0. It has 24 lines and covers the 18 steps whose result only the tablet's screen can show. It replaces the 67-step sheet [[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]].
 
