@@ -2,11 +2,11 @@
 type: "[[risk]]"
 id: RISK-0009
 title: "Driving Edwin's Supernote by command may draw on, tap or photograph the wrong note"
-status: open
+status: closed
 owner: user:edwin
 created: 2026-12-17
 updated: 2026-12-17
-source: ["Edwin, 2026-12-17: \"Can you recheck the tests and make sure all of them need me and cannot be automated, ideally I would like to have as many as possible automated.\""]
+source: ["Edwin, 2026-12-17: \"Can you recheck the tests and make sure all of them need me and cannot be automated, ideally I would like to have as many as possible automated.\"", "Edwin, 2026-12-17: \"I can do the manual tests on the supernote, the ask is for you to automate as much as possible on the computer.\""]
 likelihood: medium
 impact: high
 mitigation: ["[[TASK-0081-Probe-A-Pen-Stroke-On-A-Scratch-Note]]", "[[TASK-0084-Device-Check-Script]]", "[[TASK-0085-Scripted-Run-Of-The-Tablet-Steps]]"]
@@ -14,6 +14,9 @@ related: ["[[FEAT-0011-Automated-Device-Checks]]", "[[RISK-0006-Private-Material
 ---
 
 # Driving Edwin's Supernote by command may draw on, tap or photograph the wrong note
+
+> [!note] Closed on 2026-12-17: no longer applies
+> Edwin said: "I can do the manual tests on the supernote, the ask is for you to automate as much as possible on the computer." Nothing drives the tablet by command now, so no injected stroke, tap or screenshot can reach his notes. The tasks that would have driven it (TASK-0081, TASK-0083, TASK-0084, TASK-0085) are cancelled, and [[FEAT-0011-Automated-Device-Checks]] tests on the computer instead. The text below describes the plan that was dropped.
 
 ## Description
 The device-check script injects pen strokes and taps into Edwin's own Supernote and takes screenshots of it. Four things can go wrong:

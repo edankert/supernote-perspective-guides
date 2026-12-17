@@ -1,118 +1,130 @@
 ---
 type: "[[plan]]"
-title: "Tablet checks run by command: plan"
+title: "Device checks tested on the computer: plan"
 status: draft
 owner: user:edwin
 created: 2026-12-17
 updated: 2026-12-17
-source: ["Edwin, 2026-12-17: \"Can you recheck the tests and make sure all of them need me and cannot be automated, ideally I would like to have as many as possible automated.\""]
+source: ["Edwin, 2026-12-17: \"Can you recheck the tests and make sure all of them need me and cannot be automated, ideally I would like to have as many as possible automated.\"", "Edwin, 2026-12-17: \"I can do the manual tests on the supernote, the ask is for you to automate as much as possible on the computer.\""]
 parent: "[[FEAT-0011-Automated-Device-Checks]]"
 implements: ["[[FEAT-0011-Automated-Device-Checks]]"]
 related: ["[[RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0]]"]
 ---
 
-# Tablet checks run by command: plan
+# Device checks tested on the computer: plan
 
 ## Delivery sequence
-1. **Probe one injected pen stroke** on the scratch note ([[TASK-0081-Probe-A-Pen-Stroke-On-A-Scratch-Note]]). Nothing else on the tablet side starts until it shows that an injected stroke becomes a mark the plugin reads. If it does not, the B steps go back to Edwin, and the plan is his decision.
-2. **Jest screen tests** for the 41 A steps ([[TASK-0082-Screen-Tests-With-The-SDK-Mocked]]). These need no tablet and can start at once, beside step 1.
-3. **State lines in the device log** ([[TASK-0083-State-Lines-In-The-Device-Log]]). Build with `npm run build:plugin` and tell Edwin the new version.
-4. **The device-check script** with its commands and the scratch-note check ([[TASK-0084-Device-Check-Script]]).
-5. **The scripted run of the 24 B steps**, writing Evidence ([[TASK-0085-Scripted-Run-Of-The-Tablet-Steps]]).
-6. **The reduced run sheet** with only the C steps ([[TASK-0086-Run-Sheet-Keeps-Only-The-Steps-That-Need-Edwin]]).
+1. **The harness and the screen tests** ([[TASK-0082-Screen-Tests-With-The-SDK-Mocked]]): the mocked SDK with its in-memory note, the render helper, and the 22 screen-only steps.
+2. **The draw tests** ([[TASK-0087-Draw-Tests-Against-An-In-Memory-Note]]): the 32 steps whose result is what a draw does to the note.
+3. **The template tests** ([[TASK-0088-Template-Tests-On-A-Built-Template-Picture]]): steps 36, 44 and 46.
+4. **The short run sheet** ([[TASK-0086-Run-Sheet-Keeps-Only-The-Steps-That-Need-Edwin]]): the 18 manual steps.
+
+Nothing here needs the tablet until step 4's sheet is handed to Edwin.
 
 ## Dependencies
-- **Hard:** step 1 before steps 4 and 5. Steps 3 and 4 before step 5. Steps 2 and 5 before step 6.
-- **Soft:** step 3 before step 2's last mock shapes, so the mocks can use shapes recorded on the tablet.
+- **Hard:** step 1 before steps 2 and 3, which use its harness. Steps 1, 2 and 3 before step 4, because a test may show that a step cannot be checked on the computer after all.
+- Steps 2 and 3 can run side by side once step 1 is done.
+
+## Where the tests live
+- The mock: `__mocks__/sn-plugin-lib.ts`, beside `node_modules`, so Jest uses it for every test without a `jest.mock` call.
+- The in-memory note and the render helper: a folder Jest does not treat as tests, such as `test-support/`. Every file under `__tests__/` is run as a test file, so a helper there fails with "no tests".
+- The tests: `__tests__/device-checks/screen.test.tsx`, `draw.test.tsx` and `template.test.tsx`, one per build task, so each task's test note can run its own file.
 
 ## Which steps go where
-Classes: **A** Jest with the SDK mocked; **B** on the tablet by command; **C** needs Edwin. The rule for each class is in [[FEAT-0011-Automated-Device-Checks]], "How a step is classed". Counts: 41 A, 24 B, 2 C.
+"Computer" means a Jest test in `npm test`; the task in brackets builds it. "Manual" means Edwin does it on the tablet. "Computer + manual" means the test checks what the plugin asks the SDK to do, and Edwin looks once at what the tablet did. The rule for each class is in [[FEAT-0011-Automated-Device-Checks]], "How a step is classed".
 
-- A: steps 1, 2, 3, 4, 13, 15, 18, 20, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 43, 45, 46, 47, 48, 49, 51, 52, 56, 58, 60, 61, 63, 64, 66.
-- B: steps 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 17, 19, 23, 27, 36, 42, 44, 50, 54, 55, 57, 59, 62, 65.
-- C: steps 53, 67.
+Counts: 48 computer only, 9 computer + manual, 9 manual only, 1 none. By task: TASK-0082 has 22 steps, TASK-0087 has 32, TASK-0088 has 3.
 
-"Guide pixels" means screenshot pixels in the grey band of the guide colour, outside the marks. The probe measures the bands for black, dark grey (pen colour 157) and light grey (201), because an e-ink screenshot may not hold exactly those values. "The state line" means a `PGSTATE` line from [[TASK-0083-State-Lines-In-The-Device-Log]].
-
-| Step | Check step | Class | Why, and what reads the result back |
+| Step | Check step | Where | Why |
 | - | - | - | - |
-| 1 | TST-0003.1, TST-0005.1 | A | Render `App.tsx` with the lasso mock returning one X. The title, "Found 1 vanishing point.", the row order and values, the Straight and Curved buttons and the Draw button are all in the render tree. The overall look is step 67. |
-| 2 | TST-0005.2 | A | Fire layout, content-size and scroll events on the list in the render. "▼ More below" shows until the scroll reaches the end (`showsMoreBelow`). Whether the list really overflows at the A5X2's heights is not checked. |
-| 3 | TST-0005.3 | A | Press "+" in the render until it is disabled: steps of 4, stopping at 96. |
-| 4 | TST-0005.4 | A | The same with "−", stopping at 4. |
-| 5 | TST-0005.5 | B | Whether 24 and dark grey come back depends on the tablet rebuilding the screen for each lasso tap, which Jest can only assume. Read back: the state line the plugin logs when it opens (count 24, colour 157). |
-| 6 | TST-0003.2 | B | The first proof that what the plugin inserts is drawn. Read back: the log line for the screen closing; on a screenshot, pixels sampled along each logged guide segment fall in the dark-grey band and along the horizon in the black band; vertical lines show as dark-grey columns. The bar filling is A (a render with a draw in progress). |
-| 7 | TST-0003.3 | B | Read back: after the draw the state line lists the page's layers top first ("Guides", "Main Layer") and the number of elements on "Guides", which must equal the number inserted. The Layers panel itself is not read; it shows the same layers from the note file. |
-| 8 | TST-0003.4 | B | Tap undo at its toolbar position. Read back: the count of guide pixels (dark-grey band, outside the X) before and after. Near 0 means "every guide", a drop of about one line's pixels means "one line", no change means "nothing". |
-| 9 | TST-0003.5 | B | Tap redo. Read back: the guide-pixel count returns to its value before the undo, within 2%. |
-| 10 | TST-0003.6 | B | Open the Layers panel and tap the eye of the "Guides" row, at positions found from a screenshot of the panel. Read back: guide pixels near 0, and the X's black pixels unchanged. |
-| 11 | TST-0003.7 | B | Tap the eye again. Read back: the guide-pixel count is back to its earlier value. |
-| 12 | TST-0003.8 | B | Delete "Guides" through the panel and its confirmation, by taps. Read back: guide pixels near 0 and the X unchanged; the next time the plugin opens, its state line lists no "Guides" layer. |
-| 13 | TST-0003.9 | A | Lasso mock with the two converging lines: the sentence, and every element passed to the mocked `insertElements` lies on a line through one point right of the page. |
-| 14 | TST-0003.10 | B | The sentence and the new guides are A. "The previous guides are gone" is the first removal across a whole page on the tablet. Read back: the log line "draw: deleteElements N" with N equal to the count drawn in step 13, and the element count on "Guides" after the draw equal to the new count. |
-| 15 | TST-0003.11 | A | Lasso mock with a frame and an X: the panel sentence, no "Panel edges" row, and every inserted point inside the frame. |
-| 16 | TST-0003.12 | B | The first removal inside one panel on the tablet. Read back: guide pixels inside the first frame unchanged within 1%, and inside the second frame more than 0. |
-| 17 | TST-0003.13 | B | Read back: the logged removed count equals the first frame's earlier count, the inserted count matches 48 lines, and guide pixels inside the second frame are unchanged within 1%. |
-| 18 | TST-0003.14 | A | Lasso mock with two parallel lines: the sentence and the disabled Draw button. |
-| 19 | TST-0003.15 | B | The screen text for a `.pdf` path is A. "Still there after reopening" needs the tablet: a scratch PDF pushed over adb is opened, drawn on, closed and reopened from the file list by taps. Read back: guide pixels on a screenshot after reopening. |
-| 20 | TST-0003.16 | A | Lasso mock with a box face: "A box: 2 vanishing points", on or off the page, and no question. |
-| 21 | TST-0003.17 | A | The inserted elements fan from both box points, one of them off the page, plus vertical lines. |
-| 22 | TST-0003.18 | A | Lasso mock with a corner showing three faces: the sentence, fans from three points, and no separate vertical lines. |
-| 23 | TST-0003.19 | B | The word is an injected scribble that is not straightened. "Draw guides is in the lasso menu" is read back indirectly: a tap where the item sits opens the plugin, which logs that it opened. "The word is still there": black pixels inside the word's box are unchanged after the draw. Guides from the box alone are A. |
-| 24 | TST-0004.1 | A | Choose Curved in the render: "Spokes" and "Floor grid" rows, no "Vertical lines" and no "Type". |
-| 25 | TST-0004.2 | A | The inserted curves: spokes closer together near the horizon, two sets of arcs inside the frame, and a horizon in colour 0 at width 200. That black and thick lines show on the tablet is proven by step 6. |
-| 26 | TST-0004.3 | A | Choose Bent: a "Bend" row on "To vertical". |
-| 27 | TST-0004.4 | B | The bend is A: the inserted curves bend most halfway between the horizon and the upright, away from the horizon. "The old guides are gone" is the first removal of curves on the tablet. Read back: the logged deleteElements count and the element count after the draw. |
-| 28 | TST-0004.5 | A | Mount the screen again in the render: Curved, Bent and To vertical are still chosen (they are kept in module memory). |
-| 29 | TST-0004.6 | A | Lasso mock with a frame and two level Xs: a "Type" row with 2-point and 4-point, and no "Spokes". |
-| 30 | TST-0004.7 | A | The inserted 4-point curves pass through both Xs and through points above and below the middle; the horizon is straight and black. |
-| 31 | TST-0004.8 | A | Right X higher: the inserted horizon has the slope between the Xs, and the grid turns with it. |
-| 32 | TST-0004.9 | A | The 2-point curves meet at the two Xs. Removing curves on the tablet is proven by step 27. |
-| 33 | TST-0004.10 | A | Four Xs: the "Curved guides need one point…" sentence and a disabled Draw button. |
-| 34 | TST-0004.11 | A | Choosing Straight clears the sentence and enables Draw. |
-| 35 | TST-0004.12 | A | Three Xs in a wide, flat triangle: the test records which of the two outcomes this input gives, curves or the square-box sentence. |
-| 36 | TST-0004.13, TST-0005.9 | B | Needs the real template picture and a plugin that has not read this template since it started. Read back: the state log shows the "Reading the template…" message and a fresh "panel: template" line, and the draw takes longer than the cached draw of step 44. On a screenshot, no guide pixel lies on the template's box lines, which come from a screenshot of the empty page. No inserted piece in the state log is shorter than 8 px. |
-| 37 | TST-0004.14 | A | Box face, 2-point curved: each set of curves meets its box point, with a darker horizon through both. |
-| 38 | TST-0004.15 | A | 4-point from the box: the curves pass through both box points. |
-| 39 | TST-0004.16 | A | Corner showing three faces, curved: three sets meet at the three box points. |
-| 40 | preparation | A | It only sets Lines back to Straight. Each Jest test sets its own starting state, so the step drops out. |
-| 41 | TST-0005.6 | A | Black: the close call is made and every inserted element has colour 0. Black on the tablet is proven by the horizon in step 6. |
-| 42 | TST-0005.7 | B | The first light-grey draw on the tablet, and another whole-page replace. Read back: pixels along the logged segments fall in the light-grey band; the horizon falls in the dark-grey band and is wider than the guides; no black-band pixels are left outside the X. |
-| 43 | TST-0005.8 | A | Horizon Thin: the horizon element has the guides' width and colour 157. |
-| 44 | TST-0005.10 | B | The template is cached inside the plugin on the tablet. Read back: no "Reading the template" in the state log, the template step logged as cached, and guide pixels only inside the box. |
-| 45 | TST-0005.11 | A | With the layer list from the mock: the "Panel edges" page lists the layers without "Guides", then "Template only" and "None", with the tick on "Main Layer". |
-| 46 | TST-0005.12 | A | None: the template is not read and the inserted guides span the whole page. |
-| 47 | TST-0005.13 | A | Mount the screen again: the row shows "None". |
-| 48 | TST-0005.14 | A | Choose Main Layer: the row shows "Main Layer". |
-| 49 | TST-0005.15 | A | Keep: no `deleteElements` call, the screen stays open, and the "Done. Kept … old guides …" sentence shows. |
-| 50 | TST-0005.16 | B | "Keep" still chosen is A. Read back: the element count on "Guides" after the draw is the old count plus the new one. |
-| 51 | TST-0005.17 | A | Replace after Keep: the close call, and one removal of every guide on the page. Whole-page removal on the tablet is proven by step 14. |
-| 52 | TST-0005.18 | A | With a mocked layer list holding Sketch, Guides, Main Layer and the background: the "Layer" page order, no background, the tick on Guides, and "+ New layer" last. |
-| 53 | TST-0005.19 | C | It compares the plugin's list with the names in the tablet's own Layers panel, and nothing yet reads those names back. It becomes B if the probe finds that `adb shell uiautomator dump` lists them. |
-| 54 | TST-0005.20 | B | The row is A. Read back: element counts per layer after the draw. "Sketch" holds its strokes plus the new guides, and "Guides" is unchanged. |
-| 55 | TST-0005.21 | B | Hide and show "Sketch" through the panel by taps. The guides on both layers lie on the same lines, so the script draws the "Sketch" set in black and the "Guides" set in light grey. Read back: black pixels (strokes and guides) gone while hidden; light-grey pixels unchanged. |
-| 56 | TST-0005.22 | A | "+ New layer": the name field holds "Guides 2", with the tick on "+ New layer". |
-| 57 | TST-0005.23 | B | The keyboard belongs to the tablet. Read back: `adb shell dumpsys input_method` reports the keyboard shown after the tap on the field. Not yet tried. |
-| 58 | TST-0005.24 | A | Empty name: the row says "New layer" and Draw is disabled. |
-| 59 | TST-0005.25 | B | Type with `adb shell input text`. Read back: the state log lists a layer "Perspective 1" whose element count equals the inserted count. |
-| 60 | TST-0005.26 | A | Typed name "Sketch" while Sketch exists: no `insertLayer` call, and the elements go to Sketch's layer id. |
-| 61 | TST-0005.27 | A | Open the screen again: the row shows "Guides". |
-| 62 | TST-0005.28 | B | Add layers in the panel by taps until the count stops rising. Read back: the screen's sentence from the state log, and the element counts per layer, which say where the guides went. |
-| 63 | TST-0005.29 | A | Render with the toolbar button's id: the title, the page size, the four rows and "Draw fan". Deleting the added layers is clean-up the script does after step 62. |
-| 64 | TST-0005.30 | A | Draw fan: the screen stays open with "Done. Close this screen to see the lines." |
-| 65 | TST-0005.31 | B | The fan screen clears the whole "Guides" layer on the tablet. Read back: the log shows the clear succeeded and the element count on "Guides" equals the fan's; pixels along the logged segments meet near (960, 1024). |
-| 66 | TST-0005.32 | A | `getLayers` mocked to fail with code 804: the sentence, no rows, and Draw disabled. Code 804 was measured on the tablet earlier. |
-| 67 | TST-0005.33 | C | A judgement of how the screen looks. |
+| 1 | TST-0003.1, TST-0005.1 | Computer (TASK-0082) | Render `App.tsx` with the lasso returning one X. The title, "Found 1 vanishing point.", the rows in order with their values, Straight and Curved, and the Draw button are all in the render. How it looks is step 67. |
+| 2 | TST-0005.2 | Computer (TASK-0082) | Fire layout, content-size and scroll events on the list: "▼ More below" shows until the scroll reaches the end. Whether the list really overflows at the A5X2's height is not checked. |
+| 3 | TST-0005.3 | Computer (TASK-0082) | Press "+" until it is disabled: steps of 4, stopping at 96. |
+| 4 | TST-0005.4 | Computer (TASK-0082) | The same with "−", stopping at 4. |
+| 5 | TST-0005.5 | Computer (TASK-0082) | Close, then press the lasso button again, once on the same mounted screen and once on a fresh mount: 24 and dark grey both times. That covers either way the tablet rebuilds the screen. |
+| 6 | TST-0003.2 | Computer (TASK-0087) + manual | Computer: the bar fills, the screen closes, and the note holds a fan to the page edges, vertical lines and a black horizon. Manual: the lines appear on the tablet's screen. This is the first draw of the session. |
+| 7 | TST-0003.3 | Computer (TASK-0087) + manual | Computer: `insertLayer` makes "Guides" above "Main Layer", and every inserted element is on it. Manual: the tablet's own Layers panel shows "Guides" above "Main Layer". |
+| 8 | TST-0003.4 | Manual | Undo belongs to the tablet. The plugin makes no call when Edwin taps it. |
+| 9 | TST-0003.5 | Manual | Redo belongs to the tablet. |
+| 10 | TST-0003.6 | Manual | Hiding a layer happens in the tablet's Layers panel, and only the screen shows the result. |
+| 11 | TST-0003.7 | Manual | Showing it again, as step 10. |
+| 12 | TST-0003.8 | Manual | Deleting a layer happens in the tablet's Layers panel. That the next draw makes a new "Guides" layer is in step 13's computer test. |
+| 13 | TST-0003.9 | Computer (TASK-0087) | Two converging lines: the sentence, and every inserted element lies on a line through one point right of the page. The note starts with no "Guides" layer, so `insertLayer` is called. |
+| 14 | TST-0003.10 | Computer (TASK-0087) + manual | Computer: `deleteElements` receives the `numInPage` of every guide from step 13; the note then holds a horizon, two fans and vertical lines, and nothing from before. Manual: the old guides disappear from the screen. This is the one look at a removal; steps 17, 27, 32 and 51 use the same `deleteElements` call. |
+| 15 | TST-0003.11 | Computer (TASK-0087) | Frame and X: the panel sentence, no "Panel edges" row, and every inserted point inside the frame. |
+| 16 | TST-0003.12 | Computer (TASK-0087) | Second frame: no element inside the first frame is deleted, and every new element lies inside the second frame. |
+| 17 | TST-0003.13 | Computer (TASK-0087) | 48 lines in the first frame: `deleteElements` receives exactly the first frame's old guides, and the second frame's elements stay. The tablet side of a removal is step 14. |
+| 18 | TST-0003.14 | Computer (TASK-0082) | Two parallel lines: the sentence and the disabled Draw button. |
+| 19 | TST-0003.15 | Computer (TASK-0087) + manual | Computer: for a `.pdf` path the screen says "Guides go on the current layer of this document.", shows no layer rows, and the lines go through `insertPageElements`. Manual: the guides are still there after the PDF is closed and opened again; only the tablet saves the PDF. |
+| 20 | TST-0003.16 | Computer (TASK-0082) | Box face: "A box: 2 vanishing points", on or off the page, and no question. |
+| 21 | TST-0003.17 | Computer (TASK-0087) | The inserted elements fan from both box points, one of them off the page, plus vertical lines. |
+| 22 | TST-0003.18 | Computer (TASK-0087) | Corner showing three faces: the sentence, fans from three points, and no separate vertical lines. |
+| 23 | TST-0003.19 | Computer (TASK-0087) + manual | Computer: a lasso holding the box face and a handwritten word draws from the box alone, and no delete touches the word. Manual: the tablet shows "Draw guides" in its lasso menu when the lasso holds handwriting, and the word is still on the page. The tablet decides what its lasso menu shows. |
+| 24 | TST-0004.1 | Computer (TASK-0082) | Choose Curved: "Spokes" and "Floor grid" rows, no "Vertical lines" and no "Type". |
+| 25 | TST-0004.2 | Computer (TASK-0087) | The inserted curves: spokes closer together near the horizon, two sets of arcs inside the frame, and a horizon in colour 0 at width 200. Black, thick lines show on the tablet in step 6. |
+| 26 | TST-0004.3 | Computer (TASK-0082) | Choose Bent: a "Bend" row on "To vertical". |
+| 27 | TST-0004.4 | Computer (TASK-0087) | The old curves are deleted, and the new curves bend most halfway between the horizon and the upright, away from the horizon. A curve is a `straightLine` element with many points, the same kind step 14 removes on the tablet. |
+| 28 | TST-0004.5 | Computer (TASK-0082) | Mount the screen again: Curved, Bent and To vertical are still chosen. They are kept in module memory. |
+| 29 | TST-0004.6 | Computer (TASK-0082) | Frame and two level Xs: a "Type" row with 2-point and 4-point, and no "Spokes". |
+| 30 | TST-0004.7 | Computer (TASK-0087) | The inserted 4-point curves pass through both Xs and through points above and below the middle; the horizon is straight and black. |
+| 31 | TST-0004.8 | Computer (TASK-0087) | Right X higher: the inserted horizon has the slope between the Xs, and the grid turns with it. |
+| 32 | TST-0004.9 | Computer (TASK-0087) | 2-point: the old curves are deleted, and the new curves meet at the two Xs. |
+| 33 | TST-0004.10 | Computer (TASK-0082) | Four Xs: the "Curved guides need one point…" sentence and a disabled Draw button. |
+| 34 | TST-0004.11 | Computer (TASK-0082) | Choosing Straight clears the sentence and enables Draw. |
+| 35 | TST-0004.12 | Computer (TASK-0087) | Three Xs in a wide, flat triangle: the test records which outcome this input gives, curves or the square-box sentence. |
+| 36 | TST-0004.13, TST-0005.9 | Computer (TASK-0088) + manual | Computer: with a template picture built in the test (the boxes of the 4-panel comic template), the screen shows "Reading the template" with its bar, the panel is the box holding the X, every inserted point is inside it, and no piece is shorter than 8 px. Manual: the tablet makes the real template picture on a template not read since it was switched on, and the curves stop at the box lines on the screen. |
+| 37 | TST-0004.14 | Computer (TASK-0087) | Box face, 2-point curved: each set of curves meets its box point, with a darker horizon through both. |
+| 38 | TST-0004.15 | Computer (TASK-0087) | 4-point from the box: the curves pass through both box points. |
+| 39 | TST-0004.16 | Computer (TASK-0087) | Corner showing three faces, curved: three sets meet at the three box points. |
+| 40 | preparation | None | It only sets Lines back to Straight. Each computer test sets its own starting state, so there is nothing to test. |
+| 41 | TST-0005.6 | Computer (TASK-0087) | Black: the close call is made and every inserted element has colour 0. Black on the tablet is shown in step 6. |
+| 42 | TST-0005.7 | Computer (TASK-0087) + manual | Computer: the guides have colour 201, the horizon has colour 157 and is wider, and the black guides are deleted. Manual: light grey shows as light grey on the e-ink screen. It is the first light-grey draw. |
+| 43 | TST-0005.8 | Computer (TASK-0087) | Horizon Thin: the horizon element has the guides' width and colour 157. |
+| 44 | TST-0005.10 | Computer (TASK-0088) | A second draw on a page with the same template md5 does not ask for the template picture again, shows no "Reading the template", and keeps the guides inside the box. The picture is cached in module memory, like the rows in step 28. |
+| 45 | TST-0005.11 | Computer (TASK-0082) | The "Panel edges" page lists the layers without "Guides", then "Template only" and "None", with the tick on "Main Layer". |
+| 46 | TST-0005.12 | Computer (TASK-0088) | None: no template call is made, and the inserted guides span the whole page and cross the box lines. |
+| 47 | TST-0005.13 | Computer (TASK-0082) | Mount the screen again: the row shows "None". |
+| 48 | TST-0005.14 | Computer (TASK-0082) | Choose Main Layer: the row shows "Main Layer". |
+| 49 | TST-0005.15 | Computer (TASK-0087) | Keep: no `deleteElements` call, the screen stays open, and the "Done. Kept … old guides …" sentence shows. |
+| 50 | TST-0005.16 | Computer (TASK-0087) | "Keep" is still chosen, and "Guides" in the note holds the old guides plus the new ones. |
+| 51 | TST-0005.17 | Computer (TASK-0087) | Replace after Keep: the close call, and one removal of every guide on the page. |
+| 52 | TST-0005.18 | Computer (TASK-0082) | Layers Sketch, Guides, Main Layer and the background: the "Layer" page order, no background, the tick on Guides, and "+ New layer" last. |
+| 53 | TST-0005.19 | Manual | It compares the plugin's list with the tablet's own Layers panel, and no computer test can read that panel. |
+| 54 | TST-0005.20 | Computer (TASK-0087) | The row shows "Sketch"; the inserted elements carry Sketch's layer number; Sketch's strokes and the elements on "Guides" are unchanged. |
+| 55 | TST-0005.21 | Manual | Hiding "Sketch" happens in the tablet's Layers panel. It is also the one look that the tablet honours the layer number the plugin puts on its elements. |
+| 56 | TST-0005.22 | Computer (TASK-0082) | "+ New layer": the name field holds "Guides 2", with the tick on "+ New layer". |
+| 57 | TST-0005.23 | Manual | The on-screen keyboard belongs to the tablet. |
+| 58 | TST-0005.24 | Computer (TASK-0082) | Empty name: the row says "New layer" and Draw is disabled. |
+| 59 | TST-0005.25 | Computer (TASK-0087) | Type "Perspective 1" into the field: `insertLayer` gets that name, and the elements go on its layer number. That `insertLayer` works on the tablet is step 7's manual look. |
+| 60 | TST-0005.26 | Computer (TASK-0087) | Typed name "Sketch" while Sketch exists: no `insertLayer` call, and the elements go to Sketch's layer number. |
+| 61 | TST-0005.27 | Computer (TASK-0082) | Open the screen again: the row shows "Guides". |
+| 62 | TST-0005.28 | Computer (TASK-0087) + manual | Computer: when `insertLayer` fails, nothing is drawn and the screen shows the error sentence. Manual: the tablet's own layer limit, and what the screen says with the tablet's real error. Only the tablet knows both. |
+| 63 | TST-0005.29 | Computer (TASK-0082) | Render with the toolbar button's id: the title, the page size, the four rows and "Draw fan". |
+| 64 | TST-0005.30 | Computer (TASK-0087) | Draw fan: the screen stays open with "Done. Close this screen to see the lines." |
+| 65 | TST-0005.31 | Computer (TASK-0087) + manual | Computer: the fan screen calls `clearLayerElements` on "Guides", and the note keeps only the fan, which meets near (960, 1024). Manual: the earlier guides disappear from the screen; no other step uses `clearLayerElements`. |
+| 66 | TST-0005.32 | Computer (TASK-0082) | `getLayers` fails with code 804: the sentence, no rows, and Draw disabled. Code 804 was measured on the tablet earlier. |
+| 67 | TST-0005.33 | Manual | A judgement of how the screen looks. |
 
-## The B steps whose read-back is weakest
-- **Steps 8 and 9 (undo and redo)** count guide pixels on an e-ink screenshot. A partial refresh can leave stale pixels, so the script forces a full refresh first. The undo and redo buttons are found by position.
-- **Steps 10, 11, 12 and 55** drive the tablet's own Layers panel by tap positions taken from a screenshot. The pixel read-back is sound; the driving breaks if the panel's layout changes.
-- **Step 23** reads "Draw guides is in the lasso menu" only indirectly: the plugin logs that it opened after a tap where the item should be.
-- **Step 36** needs an empty template cache, and needs the box lines from a screenshot of the empty page (open question 1 in the feature).
-- **Step 57** relies on `dumpsys input_method`, not yet tried on this tablet.
-- **Step 19** opens and reopens a PDF through the tablet's file list by taps.
-- **Steps 5, 7, 14, 50, 54, 59 and 62** rely on the plugin reporting on itself through the state lines. They read the note file through the SDK, not what the screen shows.
+## The short run sheet
+[[TASK-0086-Run-Sheet-Keeps-Only-The-Steps-That-Need-Edwin]] writes it. The order below is the starting point. It shares pages and layers between steps, and joins steps whose manual part is one look.
+
+Setup: Perspective Guides 1.2.0 installed, no new build. One note with page A blank, page C blank, and page E on a box template not used with the plugin since the tablet was switched on. A PDF with a blank page. No real-time recognition note is needed, since step 66 is a computer test.
+
+1. Page A: draw an X, lasso it, Draw guides, Draw. The dark-grey fan, the vertical lines and the black horizon appear (step 6).
+2. Layers panel: "Guides" is above "Main Layer" (step 7).
+3. Undo once and say what went; redo once and it comes back (steps 8 and 9).
+4. Layers panel: hide "Guides", then show it (steps 10 and 11).
+5. Lasso the X, choose light grey, Draw. The dark-grey guides are gone, the new ones are light grey, and the horizon is dark grey and thicker (steps 14 and 42).
+6. Layers panel: delete "Guides". The guides go and the X stays (step 12).
+7. Page C: a box face and a handwritten word, lassoed together. "Draw guides" is in the lasso menu; after Draw the word is still there (step 23).
+8. The PDF: an X, Draw, close the PDF, open it again. The guides are still there (step 19).
+9. Page E: an X in a box, Draw. "Reading the template" shows, and the guides stop at the box lines (step 36).
+10. Page A: draw from the X once so "Guides" has guides again. Add a layer "Sketch" with a few strokes. The plugin's "Layer" page lists the layers in the same order as the Layers panel (step 53).
+11. Draw onto "Sketch". In the Layers panel hide "Sketch": its strokes and its new guides hide, and the guides on "Guides" stay. Show it again (step 55).
+12. "Layer", "+ New layer", tap the name field: the keyboard comes up (step 57).
+13. Add layers in the Layers panel until it refuses one. Draw onto a new layer "Too many". Say what the screen says and where the guides went (step 62).
+14. Delete the added layers. Toolbar "Perspective", "Draw fan", close. The earlier guides on "Guides" are gone, and one fan meets a little above the middle (step 65).
+15. Say whether the guides screen looks right (step 67).
 
 ## Open questions
-- The two questions in [[FEAT-0011-Automated-Device-Checks]]: restarting the tablet for step 36, and whether a 1.2.x build with state lines counts for the 1.2.0 checks.
-- Settled by the probe, not by Edwin: whether `uiautomator dump` reads the plugin's text and the Layers panel; whether `dumpsys input_method` shows the keyboard; whether `input swipe` with `--source stylus` draws ink as well as `sendevent` does.
+- [[FEAT-0011-Automated-Device-Checks]], "Open questions": whether Edwin runs today's 67-step session or waits for the 18-step one.

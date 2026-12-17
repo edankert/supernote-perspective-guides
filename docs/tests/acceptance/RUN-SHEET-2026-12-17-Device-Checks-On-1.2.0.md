@@ -15,7 +15,7 @@ related: ["[[TST-0003-Guides-From-Marks-On-Device]]", "[[TST-0004-Curved-Guides-
 
 This sheet runs three tablet checks in one sitting, in 67 steps. Part 1 is the straight guides ([[TST-0003-Guides-From-Marks-On-Device]]), part 2 the curved guides ([[TST-0004-Curved-Guides-On-Device]]), and part 3 the guides screen and the fan screen ([[TST-0005-Redesigned-Guides-Screen-On-Device]]). The order lets later steps reuse the pages, layers and marks of earlier ones.
 
-> [!note] Once [[FEAT-0011-Automated-Device-Checks]] is built, its Jest tests and its scripted tablet run replace the manual run of the steps it classes A and B; until then this is run by hand as written.
+> [!note] Once [[FEAT-0011-Automated-Device-Checks]] is built, its computer tests cover 57 of these steps, and a new run sheet keeps the 18 steps that need the tablet. Until then this sheet is run by hand as written.
 
 Each step says what to do, what to look for, and in brackets which check step it settles. "Look for" is a short form; the check's own Expect line has the full wording. The person watching over USB records the results and the draw times, so you only do and look.
 
