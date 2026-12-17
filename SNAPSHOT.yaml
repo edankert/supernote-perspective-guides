@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0013"
-  task: "TASK-0092"
+  task: ""
   note: "Now: the fixes for 1.3.0 are planned in FEAT-0013, one task per fault from the 1.2.0 release test (ISS-0007, ISS-0008, ISS-0009, ISS-0010) and a tablet run (TASK-0096). Start with TASK-0092. Edwin still decides whether FEAT-0012, FEAT-0010, FEAT-0009 or FEAT-0008 join 1.3.0, and answers the two open questions on FEAT-0013."
   issue: ""
   release: ""
