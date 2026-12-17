@@ -28,7 +28,7 @@ retention:
   derive_fields: true      # title/goal derived from the note
   derive_lists: true       # reverse lists follow the child notes (ADR-0048)
   prune_window: 25         # keep N most recent terminal items per collection
-  note: "Now: Edwin runs the remaining tablet steps of the 1.2.0 release test in the cockpit (TST-0005 steps 19, 21, 23, 28, 31 and 33). Their results settle TASK-0024 and TASK-0031, then FEAT-0003 and FEAT-0004 each need an independent review. FEAT-0002 is done (round 2 approved, TST-0003 a fail under Edwin's waiver, ISS-0007 open). FEAT-0011 is done."
+  note: "Now: section 1 of the 1.2.0 release test is recorded (TST-0004 and TST-0005 pass; ISS-0008, ISS-0009 and ISS-0010 filed). FEAT-0003 and FEAT-0004 each need an independent review. FEAT-0002 is done (round 2 approved, TST-0003 a fail under Edwin's waiver, ISS-0007 open). FEAT-0011 is done."
 
 docs_system:
   source_of_truth: SNAPSHOT.yaml
@@ -64,7 +64,7 @@ focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0004"
   task: ""
-  note: "Now: Edwin runs section 1 of the release test (REL-0003, platform supernote) in the cockpit's Tests pane: steps 1 to 25 on the tablet, results going to docs/releases/ledgers/WORKING-supernote.json. Those results settle TASK-0012, TASK-0024 and TASK-0031 and the other tasks held by the tablet gate, then FEAT-0002, FEAT-0003 and FEAT-0004 each need an independent review. FEAT-0011 is done (round 2 approved, CI green on aa0e26a)."
+  note: "Now: Edwin finished section 1 of the release test (REL-0003, platform supernote); results are in docs/releases/ledgers/WORKING-supernote.json and the tablet-gated tasks are done. FEAT-0002, FEAT-0003 and FEAT-0004 each need an independent review. FEAT-0011 is done (round 2 approved, CI green on aa0e26a)."
   issue: ""
   release: ""
 
