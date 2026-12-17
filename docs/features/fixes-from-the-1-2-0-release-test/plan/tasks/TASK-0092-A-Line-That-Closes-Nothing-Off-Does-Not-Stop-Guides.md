@@ -6,7 +6,7 @@ status: backlog
 phase:
 owner: user:edwin
 created: 2026-12-17
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-17, release test of 1.2.0, TST-0003 step 10: \"I would have expected the lines to continue since there was no panel in the way.\"", "Edwin, 2026-12-17: \"Plan the fixes for the 1.3.0 release\""]
 parent: "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]"
 effort: "M"
