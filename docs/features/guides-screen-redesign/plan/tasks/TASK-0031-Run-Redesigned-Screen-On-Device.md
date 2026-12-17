@@ -27,7 +27,7 @@ This task runs [[TST-0005-Redesigned-Guides-Screen-On-Device]] on Edwin's Supern
 - [ ] Each "Expect" line either held, or has a follow-up task or issue. Settled after the 2026-12-17 run, from the Evidence of [[TST-0005-Redesigned-Guides-Screen-On-Device]].
 - [ ] The on-screen keyboard appears for the "New layer…" name field, and the layer gets the typed name. Settled by [[TST-0005-Redesigned-Guides-Screen-On-Device]] steps 23 and 25.
 - [ ] What happens when a page already has as many layers as the device allows and "New layer…" is chosen is recorded. Settled by [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 28.
-- [ ] The technical pen widths the device offers a user are recorded, for open question 1 on [[FEAT-0004-Guides-Screen-Redesign]]. No step covers this. Open question 1 was answered on 2026-12-12, and pen widths are now the subject of [[FEAT-0010-Line-Width]]; whether this box still applies is Edwin's decision.
+- [x] The technical pen widths the device offers a user are recorded, for open question 1 on [[FEAT-0004-Guides-Screen-Redesign]]. Replaced and met (Edwin, cockpit card 603779057bf7, 2026-12-17: "Mark them replaced".): open question 1 was answered on 2026-12-12, and every pen size from 0.1 to 2.0 was measured in pixels on 2026-12-16, recorded in [[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]] and in supernote-plugins-common REF-0001; pen widths are now the subject of [[FEAT-0010-Line-Width]].
 - [ ] Edwin has seen the screen and said whether it looks right. Settled by [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 33.
 
 ## Notes

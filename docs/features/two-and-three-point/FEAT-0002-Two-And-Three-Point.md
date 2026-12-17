@@ -6,7 +6,7 @@ status: doing
 phase:
 owner: user:edwin
 created: 2026-12-09
-updated: 2026-12-09
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-09: \"Mark it as done, I have reviewed. Next steps\""]
 goal: "The user places vanishing points on the page and the plugin draws 1-, 2- or 3-point perspective guides from them."
 requirements: []
@@ -116,3 +116,9 @@ Decision (Edwin, 2026-12-10): "yes". One face gives two points and a corner with
 - Tests: [[TST-0003-Guides-From-Marks-On-Device]]
 - Risks: [[RISK-0002-Line-Insert-Speed]], [[RISK-0003-New-SDK-Calls]]
 - Later: [[FEAT-0003-Curved-Guides]]
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
+> Three tablet-check boxes in the old tasks describe things 1.2.0 no longer does. TASK-0011: the line count and time show in a report (the screen now closes after a clean draw; times go to the log). TASK-0011: drawing again clears the whole Guides layer (the guides screen now removes only its own guides in the drawn area). TASK-0031: record the pen widths the tablet offers (done 2026-12-16; it is FEAT-0010's now). How should they be closed?
+> → Accept — option 1: Mark them replaced: Recommended. Each box is annotated with what replaced it and treated as met, so the session can close the tasks.
