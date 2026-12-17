@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0002
 title: "Two- and three-point perspective"
-status: review
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-09
@@ -17,10 +17,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)"]
+reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)", "independent-reviewer (claude-opus-5-5, fresh context, round 2)"]
 review_date: 2026-12-17
-review_verdict: changes-requested
-review_round: 1
+review_verdict: approved
+review_round: 2
 related: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0003-Curved-Guides]]", "[[ISS-0007-Guides-Stop-At-A-Lone-Straight-Line-Inside-The-Panel]]"]
 ---
 
@@ -62,7 +62,7 @@ Options discussed with Edwin on 2026-12-09, after the prototype first drew on th
 - When the lasso also holds four lines that close into a rectangle, every guide line lies inside that rectangle. With two such frames in the lasso, each gets its own guides from the same points.
 - Lassoing a frame that already holds guides, plus new marks, draws from the new marks only.
 - The guides land on a layer of their own; hiding or deleting that layer in the device's layer panel removes all of them at once.
-- Marks that give no point, or parallel lines, show a sentence saying what is wrong, and draw nothing. Marks that give four or more points draw a fan from every point: Edwin asked on 2026-12-10 why the plugin stops at three, and [[TASK-0015-Any-Number-Of-Points]] removed the limit and its message.
+- Marks that give no point, or parallel lines, show a sentence saying what is wrong, and draw nothing. With "Lines" on "Straight", marks that give four or more points draw a fan from every point (on "Curved" they get the "Curved guides need one point" sentence): Edwin asked on 2026-12-10 why the plugin stops at three, and [[TASK-0015-Any-Number-Of-Points]] removed the limit and its message.
 - `npm test` passes, with unit tests for reading marks, the rectangle clip, the line spreading and each guide set.
 
 ## Verification
@@ -95,6 +95,8 @@ Not changed:
 - **The waiver's scope.** QUALITY.md describes a waiver for "a docs-only or config-only change"; this one waives a behaviour fail. It is recorded as the rule asks, and Edwin decided it.
 - **TST-0003's step-to-test table** cites test names with older step numbers, such as "TST-0003.2 (step 6, …)". The names come from the 67-step run sheet; the `TST-0003.N` part matches.
 - **Circles still read as points** in `readMarks`, though the Decisions section says marks are straight lines. That is extra input the plugin accepts, not a criterion.
+
+Round 2, 2026-12-17: one independent reviewer in a fresh context, on packet review-packet-FEAT-0002-r2 (notes only; no source change since a54b93b). Verdict: **approved**. Criterion 8 is **fixed**: four or more points draw (`marks.test.ts` "reads four points without an error", `guides.test.ts` "four points … a fan from each"); no point and parallel lines still give a sentence. Criterion 2 is **fixed**: `FAN_LINES_FACTOR = 1.5`, and every drawn fan line is clipped to the page and kept only if part of it is on the page. 41 targeted tests passed. Its note that criterion 8 holds only with "Lines" on "Straight" is now in the criterion.
 
 ## Prior art (searched 2026-12-09)
 - OverDraw (https://github.com/dheerajshenoy/OverDraw, GPL-3.0, created 2026-12-07) is a Supernote plugin with 34 patterns. One is a "Perspective Grid" with fixed points: one at the page centre, or two at the left and right page edges, with lines every 15 degrees. Its points cannot be placed, go off the page or form 3-point perspective. Its README says undo does not remove a pattern, so it advises a spare layer. Its code is GPL-3.0, so none of it is copied here.

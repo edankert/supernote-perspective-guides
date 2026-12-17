@@ -28,7 +28,7 @@ retention:
   derive_fields: true      # title/goal derived from the note
   derive_lists: true       # reverse lists follow the child notes (ADR-0048)
   prune_window: 25         # keep N most recent terminal items per collection
-  note: "Snapshot keeps active work + recent changes for handoff; notes are the archive."
+  note: "Now: Edwin runs the remaining tablet steps of the 1.2.0 release test in the cockpit (TST-0005 steps 19, 21, 23, 28, 31 and 33). Their results settle TASK-0024 and TASK-0031, then FEAT-0003 and FEAT-0004 each need an independent review. FEAT-0002 is done (round 2 approved, TST-0003 a fail under Edwin's waiver, ISS-0007 open). FEAT-0011 is done."
 
 docs_system:
   source_of_truth: SNAPSHOT.yaml
@@ -82,7 +82,7 @@ items:
     FEAT-0002:
       file: "docs/features/two-and-three-point/FEAT-0002-Two-And-Three-Point.md"
       title: "Two- and three-point perspective"
-      status: review
+      status: done
       owner: "user:edwin"
       tasks: ["TASK-0006", "TASK-0007", "TASK-0008", "TASK-0009", "TASK-0010", "TASK-0011", "TASK-0012", "TASK-0013", "TASK-0014", "TASK-0015", "TASK-0016", "TASK-0017", "TASK-0018", "TASK-0019", "TASK-0020", "TASK-0021"]
       tests: ["TST-0003"]
@@ -666,7 +666,7 @@ items:
 metrics:
   counts:
     features_total: 11
-    features_done: 5
+    features_done: 6
     phases_total: 1
     phases_done: 0
     tasks_total: 90
