@@ -25,3 +25,12 @@ tests: ["[[TST-0003-Guides-From-Marks-On-Device]]"]
 
 ## Notes
 Move [[TST-0003-Guides-From-Marks-On-Device]] from `draft` to `active` when the package with [[TASK-0011-Guides-On-Own-Layer]] is on the device.
+
+## Handoff (2026-12-17)
+
+- **Done:** the computer tests for this task's TST-0003 steps exist and pass locally: TST-0012 (screen tests), TST-0013 (draw tests), and 629 tests in all under `npm test`. The short run sheet is [[RUN-SHEET-2026-12-17-Tablet-Steps-On-1.2.0]] (24 lines). FEAT-0011's review round 1 found only that CI has not run these tests, because nothing has been pushed.
+- **Waiting on Edwin:**
+  - (1) Run lines 1 to 8 and 19 to 22 of the run sheet on 1.2.0. The agent reads the draw time for line 1 over USB (`adb logcat -d | rg PGTIME`).
+  - (2) Answer cockpit card 27a79af35fd5: push `main` now so CI runs the tests, or wait for 1.3.0.
+- **Next:** write Edwin's results into TST-0003's Evidence, then tick both boxes. Anything that failed becomes a fix or an open question under FEAT-0002.
+- **Set aside:** driving the tablet by command (FEAT-0011 TASK-0081, 0083 to 0085, cancelled). Edwin: "I can do the manual tests on the supernote, the ask is for you to automate as much as possible on the computer."
