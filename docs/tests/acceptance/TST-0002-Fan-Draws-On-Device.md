@@ -12,8 +12,6 @@ level: acceptance
 entrypoint: "Perspective toolbar button"
 command: ""
 last_verified: ""
-mark: done
-verdict_date: 2026-12-09
 covers: ["[[FEAT-0001-One-Point-Prototype]]"]
 issues: []
 tasks: ["[[TASK-0003-Run-On-Device]]"]

@@ -12,8 +12,6 @@ level: acceptance
 entrypoint: "GitHub release page, then Settings → Apps → Plugins"
 command: ""
 last_verified: ""
-mark: done
-verdict_date: 2026-12-10
 covers: ["[[FEAT-0005-First-Public-Release]]"]
 issues: []
 tasks: ["[[TASK-0033-Remove-Developer-Only-Parts]]", "[[TASK-0034-User-Guide-Licence-And-Version]]", "[[TASK-0036-Publish-On-GitHub]]"]

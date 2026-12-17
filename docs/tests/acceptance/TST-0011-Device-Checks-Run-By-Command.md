@@ -12,8 +12,6 @@ level: acceptance
 entrypoint: "__tests__/device-checks/"
 command: ""
 last_verified: ""
-mark: done
-verdict_date: 2026-12-17
 covers: ["[[FEAT-0011-Automated-Device-Checks]]"]
 issues: []
 tasks: ["[[TASK-0082-Screen-Tests-With-The-SDK-Mocked]]", "[[TASK-0087-Draw-Tests-Against-An-In-Memory-Note]]", "[[TASK-0088-Template-Tests-On-A-Built-Template-Picture]]", "[[TASK-0086-Run-Sheet-Keeps-Only-The-Steps-That-Need-Edwin]]"]

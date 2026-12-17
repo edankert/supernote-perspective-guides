@@ -1,0 +1,11 @@
+{
+  "platform": "supernote",
+  "entries": [
+    {"check": "TST-0002", "result": "pass", "date": "2026-12-17", "method": "migration", "by": "migration", "reason": "Backfilled from `mark: done` with `verdict_date: 2026-12-09` on the check note, the date the pass was earned; earned on supernote. Original address: the pre-migration suite."},
+    {"check": "TST-0006", "result": "pass", "date": "2026-12-17", "method": "migration", "by": "migration", "reason": "Backfilled from `mark: done` with `verdict_date: 2026-12-10` on the check note, the date the pass was earned; earned on supernote. Original address: the pre-migration suite."},
+    {"check": "TST-0007", "result": "pass", "date": "2026-12-17", "method": "migration", "by": "migration", "reason": "Backfilled from `mark: done` with `verdict_date: 2026-12-11` on the check note, the date the pass was earned; earned on supernote. Original address: the pre-migration suite."},
+    {"check": "TST-0008", "result": "pass", "date": "2026-12-17", "method": "migration", "by": "migration", "reason": "Backfilled from `mark: done`. The verdict predates the ledger and carries no date of its own; earned on supernote. Original address: the pre-migration suite."},
+    {"check": "TST-0011", "result": "pass", "date": "2026-12-17", "method": "migration", "by": "migration", "reason": "Backfilled from `mark: done`. The verdict predates the ledger and carries no date of its own; earned on supernote. Original address: the pre-migration suite."}
+  ],
+  "evidence": []
+}

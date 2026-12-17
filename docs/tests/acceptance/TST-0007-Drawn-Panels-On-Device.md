@@ -12,8 +12,6 @@ level: acceptance
 entrypoint: "Draw guides lasso button"
 command: ""
 last_verified: ""
-mark: done
-verdict_date: 2026-12-11
 covers: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]"]
 issues: []
 tasks: ["[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]"]

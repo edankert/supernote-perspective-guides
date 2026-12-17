@@ -12,7 +12,6 @@ level: acceptance
 entrypoint: "Draw guides lasso button"
 command: ""
 last_verified: ""
-mark: done
 covers: ["[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"]
 issues: []
 tasks: ["[[TASK-0068-Curves-From-Two-Points-Or-A-Box-Closer-Near-The-Horizon]]", "[[TASK-0067-Bent-Spokes-Toward-The-Upright-Or-The-Horizon]]", "[[TASK-0052-Uprights-At-Right-Angles-To-A-Tilted-Horizon]]", "[[TASK-0054-Floor-Grid-Row-And-Draw]]", "[[TASK-0055-Tilted-Horizon-From-The-Flatter-Bar-Of-A-Cross]]", "[[TASK-0056-Run-Floor-Grid-And-Tilted-Uprights-On-Device]]"]
