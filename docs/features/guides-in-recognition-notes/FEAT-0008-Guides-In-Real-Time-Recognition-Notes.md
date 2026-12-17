@@ -6,8 +6,8 @@ status: backlog
 phase: "[[PHASE-999-Parking-Lot]]"
 owner: user:edwin
 created: 2026-12-15
-updated: 2026-12-15
-source: ["Edwin, 2026-12-15: \"We should probably enable it for realtime notes as well, since PDF doesn't have layers either.\"", "Edwin, 2026-12-15: \"Not to do now, only to consider and maybe create a future feature.\""]
+updated: 2026-12-17
+source: ["Edwin, 2026-12-15: \"We should probably enable it for realtime notes as well, since PDF doesn't have layers either.\"", "Edwin, 2026-12-15: \"Not to do now, only to consider and maybe create a future feature.\"", "Edwin, 2026-12-17, during the release test of 1.2.0, TST-0005 step 32: \"I think if we allow to use guides on a pdf then we should also allow on a real-time note with the same layer limitations, suggest and create feature.\""]
 goal: "The plugin draws guides in a real-time recognition note the way it does in a PDF, on the page's only layer, instead of refusing the note."
 requirements: []
 tasks: []
@@ -30,6 +30,11 @@ Today the plugin refuses to draw in a real-time recognition note. This feature w
 > We should probably enable it for realtime notes as well, since PDF doesn't have layers either.
 >
 > Not to do now, only to consider and maybe create a future feature.
+
+> [!quote] Asked again (Edwin, 2026-12-17, TST-0005 step 32 of the 1.2.0 release test)
+> I think if we allow to use guides on a pdf then we should also allow on a real-time note with the same layer limitations, suggest and create feature.
+
+On 2026-12-17 Edwin asked for it again, so it is now wanted, not only considered. "The same layer limitations" is read as the PDF behaviour in "The assumption" below: guides go on the page's only layer, with no "Old guides", "Panel edges" or "Layer" row. The feature stays in the backlog until the release test of 1.2.0 is finished; the suggestion is to build it in the next release, starting with the device run under "Two things only the device can answer".
 
 ## Findings
 
@@ -67,6 +72,6 @@ Risk scan: none of the triggers in `tools/instructions/LIFECYCLE.md` applies. Th
 ## Open questions
 
 These are for Edwin when he picks the feature up. None blocks anything now.
-1. **Should it be built at all?** Edwin, 2026-12-15: "only to consider and maybe create a future feature."
+1. **Should it be built at all?** Answered: yes. Edwin, 2026-12-15: "only to consider and maybe create a future feature." Edwin, 2026-12-17: "we should also allow on a real-time note with the same layer limitations".
 2. **The "Panel edges" row.** A PDF has no template, so that row is hidden there. A recognition note can have a template with panel boxes. Treating it like a PDF hides the row, so guides fill the whole page or a frame drawn in the lasso. Keeping "Template only" may work if reading the template does not need layers. Recommendation: hide the row, as in a PDF, and revisit it only if Edwin draws comic panels in recognition notes.
 3. **What if the device run goes badly?** If the guides are refused, or are read as handwriting, the options are: (a) keep refusing recognition notes, as today; (b) draw anyway, with a sentence warning that recognition may read the lines. Recommendation: (a).
