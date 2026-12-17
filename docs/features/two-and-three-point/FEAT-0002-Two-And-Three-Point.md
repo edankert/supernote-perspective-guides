@@ -122,3 +122,10 @@ Decision (Edwin, 2026-12-10): "yes". One face gives two points and a corner with
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
 > Three tablet-check boxes in the old tasks describe things 1.2.0 no longer does. TASK-0011: the line count and time show in a report (the screen now closes after a clean draw; times go to the log). TASK-0011: drawing again clears the whole Guides layer (the guides screen now removes only its own guides in the drawn area). TASK-0031: record the pen widths the tablet offers (done 2026-12-16; it is FEAT-0010's now). How should they be closed?
 > → Accept — option 1: Mark them replaced: Recommended. Each box is annotated with what replaced it and treated as met, so the session can close the tasks.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
+> On page A, guides stop at the X's crossbar. The plugin counts every straight line on the "Panel edges" layer (Main Layer) as a wall, even a lone line that encloses nothing. Should the plugin let guides pass over a straight line that sits inside the panel and doesn't touch its edge?
+> → Accept — option 1: Fix now (Recommended): Guides pass over a straight line that touches no panel edge. A line that touches an edge still splits the panel, as now. I write a task, an implementer adds the change with unit tests, and you get a new build to continue the release test. Record step 8 as fail for now.; I thought we already created an issue for this?
+
+> [!note] Follow-up by agent:claude — 2026-12-17
+> This card was filed before Edwin said, at 14:15, "Create an issue for this, do not fix." That became [[ISS-0007-Guides-Stop-At-A-Lone-Straight-Line-Inside-The-Panel]], still open. The card could not be withdrawn from the agent's shell. The two answers disagree, so nothing is fixed until Edwin confirms which one stands.
