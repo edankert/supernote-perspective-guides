@@ -15,10 +15,10 @@ release: "[[REL-0001-v1.0.0]]"
 acceptance_exception: ""
 acceptance: "[[TST-0006-Install-Published-Release-On-Device]]: mark done, verdict 2026-12-10, 1.0.0, md5 f8cfefec29560fd2af727d12c57bc2e0, recorded in [[REL-0001-v1.0.0]]"
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)"]
+review_date: 2026-12-17
+review_verdict: changes-requested
+review_round: 1
 related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]]", "[[TASK-0021-Probe-Curves-From-Straight-Pieces]]", "[[TASK-0013-Bump-Version-Every-Build]]", "[[RISK-0006-Private-Material-In-A-Public-Repo]]", "[[RISK-0007-Rewriting-The-Git-History]]"]
 ---
 
@@ -63,17 +63,41 @@ These need Edwin. None of them blocks [[TASK-0033-Remove-Developer-Only-Parts]] 
 ## Acceptance
 - The plugin has no "Probe curves" toolbar button and no "Inspect shapes" lasso button, and its code has no probe or inspect screen.
 - After a successful draw nothing shows timings or layer ids; after a failed draw the screen stays open with a plain sentence saying what went wrong.
-- `README.md` explains, for a Supernote owner, what the plugin does, how to mark vanishing points (crosses, a box, a large circle), what each setting on the guides screen does, how to install it (copy the `.snplg` file to `MyStyle`, then Settings → Apps → Plugins → Add Plugin) and how to build it from source.
+- `README.md` explains, for a Supernote owner, what the plugin does, how to mark vanishing points (crosses and a box), what each setting on the guides screen does, where to get the plugin (it points to InkHub and the GitHub release, and does not spell out the install steps) and how to build it from source. Amended 2026-12-17 after review round 1, to what shipped. The large circle was dropped on 2026-12-10 because the Supernote has no circle tool (Edwin: "you cannot draw a circle on the supernote, only with a plugin", recorded in [[TST-0004-Curved-Guides-On-Device]] step 3 and in [[TST-0006-Install-Published-Release-On-Device]], "Expect"). The install steps were dropped on 2026-12-10 (Edwin: "we do not need to spell out how to install this (that is a supernote thing) and the intention is for it to be available using the supernote plugin directory in inkhub", recorded in [[TASK-0034-User-Guide-Licence-And-Version]], "Outcome", and in TST-0006).
 - `LICENSE` holds the MIT licence with "Copyright (c) 2026 Edwin Dankert".
 - On the device, the plugin list shows the name "Perspective Guides", version 1.0.0, the author "Edwin Dankert" and a description a new user can follow.
 - Nothing in the published history contains `.cockpit/`, and `.cockpit/` is in `.gitignore`.
-- `github.com/edankert/supernote-perspective-guides` is public, its `main` branch holds the released code, and release v1.0.0 has `PerspectiveGuides.snplg` attached with the install steps in its text.
+- `github.com/edankert/supernote-perspective-guides` is public, its `main` branch holds the released code, and release v1.0.0 has `PerspectiveGuides.snplg` attached, with text that points to InkHub and has no install steps. Amended 2026-12-17 after review round 1, to what shipped: Edwin's 2026-12-10 decision above (TASK-0034 "Outcome", TST-0006 "Expect") applies to the release text as well as the README. [[TASK-0036-Publish-On-GitHub]] still lists the steps as part of the release text in one box; its later note, "The README and the release page no longer spell out install steps", is the record of what shipped.
 - A plugin downloaded from that release page installs and draws guides on a Supernote ([[TST-0006-Install-Published-Release-On-Device]]).
 
 ## Verification
-Shipped as [[REL-0001-v1.0.0]] on 2026-12-10, and [[REL-0001-v1.0.0]] is `released`. [[TST-0006-Install-Published-Release-On-Device]] is the acceptance check: its verdict is done (2026-12-10, version 1.0.0, md5 f8cfefec29560fd2af727d12c57bc2e0). The release copy downloaded from GitHub installed on Edwin's Supernote, drew two-point guides, showed the name, version and author, and had no "Probe curves" or "Inspect shapes" button. The repository is public at https://github.com/edankert/supernote-perspective-guides, CI is green, and the licence is MIT. [[TST-0001-Geometry-Unit-Tests]] (`npm test`) passes after the probe and inspect code was removed.
+Shipped as [[REL-0001-v1.0.0]] on 2026-12-10, and [[REL-0001-v1.0.0]] is `released`. [[TST-0006-Install-Published-Release-On-Device]] is the acceptance check: its verdict is done (2026-12-10, version 1.0.0, md5 f8cfefec29560fd2af727d12c57bc2e0). The release copy downloaded from GitHub installed on Edwin's Supernote, drew two-point guides, showed the name, version and author, and had no "Probe curves" or "Inspect shapes" button. The repository is public at https://github.com/edankert/supernote-perspective-guides, CI is green, and the licence is MIT. `npm test` ([[TST-0001-Geometry-Unit-Tests]]) passes after the probe and inspect code was removed, which shows nothing else broke. It does not guard the removal: TST-0001 covers the line maths of other features, and no test under `__tests__` touches the toolbar or lasso buttons.
 
-Three device checks were not settled before release: [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]]. Edwin chose to publish anyway ("publish now, we can do the rest in 1.0.1"). They stay open on [[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]] and [[FEAT-0004-Guides-Screen-Redesign]], and are recorded as release exceptions in [[REL-0001-v1.0.0]]. The change note is [[CHG-20261217-First-Public-Release]]. The feature stays at `doing` until the independent review (`tools/skills/independent-review/SKILL.md`) is recorded; then it moves to `done`.
+**What guards the developer buttons.** [[TST-0006-Install-Published-Release-On-Device]] is a manual check on the device, and it is the only guard against "Probe curves" or "Inspect shapes" coming back. No automated test covers it, so putting either button back would leave every automated test passing. That is accepted for now; an automated check would need a test over `index.js` that lists the registered buttons.
+
+**The docs check's picture guard has no working test.** [[TASK-0051-Docs-Check-Skips-Pictures]] added a `.md`-only skip to `tools/scripts/validate-docs.py`. Its test, `tools/scripts/test-frozen-edit.sh`, fails 10 of 15 checks before and after the guard (both reviewers ran it with and without the guard). The script copies the real repo, so its fixture notes collide with real IDs (`NOTE-DUP-ID`, ISS-0001, TASK-0005, TASK-0006). `tools/scripts/` is template-owned (`tools/sync/MANIFEST.yaml`), so this is a project-os template defect, outside this feature. It is reported for the project-os repo, and the script is not edited here.
+
+Three device checks were not settled before release: [[TST-0003-Guides-From-Marks-On-Device]], [[TST-0004-Curved-Guides-On-Device]] and [[TST-0005-Redesigned-Guides-Screen-On-Device]]. Edwin chose to publish anyway ("publish now, we can do the rest in 1.0.1"). They stay open on [[FEAT-0002-Two-And-Three-Point]], [[FEAT-0003-Curved-Guides]] and [[FEAT-0004-Guides-Screen-Redesign]], and are recorded as release exceptions in [[REL-0001-v1.0.0]]. The change note is [[CHG-20261217-First-Public-Release]]. The feature stays at `doing` until the independent review (`tools/skills/independent-review/SKILL.md`) approves it; round two checks the fixes below, then it moves to `done`.
+
+## Review
+Round 1, 2026-12-17, two independent reviewers on one packet (claude-opus-5-5, each in a fresh context). Verdict: changes-requested. The plugin matches its code criteria; the refuted claims are about words and tests.
+
+| # | Claim | Verdict | Evidence |
+|---|---|---|---|
+| 1 | No "Probe curves" or "Inspect shapes" button, no probe or inspect screen | holds (both) | `index.js` at v1.0.0 registers two buttons; the search for probe and inspect finds only comments. |
+| 2 | After a draw nothing shows timings or layer ids; a failed draw keeps the screen open with a sentence | holds (reviewer 1); reviewer 2 did not check the failed-draw sentence | `finishDraw` closes the screen after a draw; timings go only to the device log. |
+| 3 | README: crosses, a box, "a large circle"; install steps (`MyStyle`, Settings → Apps → Plugins → Add Plugin) | refuted (both) | The README has no circle mark and says only "install it like any other Supernote plugin". Cause: the criterion was not updated after Edwin narrowed the scope. Fixed in the words (criterion 3, above). |
+| 4 | `LICENSE` is MIT, "Copyright (c) 2026 Edwin Dankert" | holds (both) | `head LICENSE`. |
+| 5 | Plugin list name, version 1.0.0, author, description | holds as configured; the device part rests on TST-0006 | `PluginConfig.json` at v1.0.0. |
+| 6 | No `.cockpit/` in the published history; `.cockpit/` in `.gitignore` | holds (both) | 0 matches over 243 commits; `.gitignore` line 81. |
+| 7 | Public repository, `main` holds the released code, release v1.0.0 has the `.snplg` with the install steps in its text | holds for public, asset and `main`; refuted for the install steps (both) | The release text points to InkHub and has no steps. Same cause as claim 3. Fixed in the words (criterion 7, above). |
+| 8 | A downloaded plugin installs and draws on a Supernote | not checked (manual) | TST-0006 records the md5 `f8cfefec29560fd2af727d12c57bc2e0` and Edwin's verdict. |
+| 9 | TST-0001 fails when the behaviour it guards is broken | refuted for this feature (reviewer 1) | TST-0001 does not cover FEAT-0005 and no test touches the buttons. Fixed in the words: see "Verification". |
+| 10 | The diff's guard in `validate-docs.py` has a working test | refuted (both) | `bash tools/scripts/test-frozen-edit.sh` prints "15 assertions, 10 failure(s)" with and without the guard. A project-os template defect; see "Verification". |
+
+Fixes made after round 1, all in the notes: criteria 3 and 7 amended to what shipped, "Verification" says what guards the buttons and what is wrong with the picture-guard test, and `plan/PLAN.md` is set to `active`. No code changed. The refuted claims are all about the notes, but they are acceptance criteria, so round two (one reviewer) checks that the amended criteria match the README, the release text and the recorded decisions.
+
+Other observations: one reviewer noted that a commit after the release edited [[TASK-0036-Publish-On-GitHub]], a finished task, which the frozen-edit check is meant to flag; not followed up. The reviewers reported a second note declaring ISS-0001; only one such note exists in this repo and the validator is clean, so the collision is inside the test fixture, which copies the repo and adds its own notes.
 
 ## Spec-ambiguity check (2026-12-10)
 - Terms: "the draw-report text" could mean every message after a draw or only the developer read-out; the second reading is taken (Assumptions). "Version set to 1.0.0" clashes with the build's automatic version raise; the reading taken is the built package's version (Assumptions).
