@@ -9,19 +9,19 @@ created: 2026-12-16
 updated: 2026-12-17
 source: ["Edwin, 2026-12-16, in the Layer Tools project: \"We can update the other plugins, please suggest\"; and to the question whether Tone Fill and Perspective Guides take the shared tag: \"1. yes\""]
 parent: "[[FEAT-0012-Guide-Lines-Carry-A-Tag]]"
-effort: "S"
+effort: "M"
 due: ""
 depends: []
-blocks: []
-related: ["[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0064-Old-Guides-Row-Replace-Or-Keep]]", "[[TASK-0030-Choose-Or-Name-The-Layer]]"]
-tests: ["[[TST-0001-Geometry-Unit-Tests]]"]
+blocks: ["[[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]]", "[[TASK-0079-Line-Width-Lists-Every-Pen-Size]]"]
+related: ["[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0096-Run-The-Fixes-On-The-Tablet]]", "[[TASK-0064-Old-Guides-Row-Replace-Or-Keep]]", "[[TASK-0030-Choose-Or-Name-The-Layer]]"]
+tests: ["[[TST-0001-Geometry-Unit-Tests]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]"]
 ---
 
 # Every guide line carries a tag that names its drawing and its part
 
 Today the plugin knows its own guides only by their pen: width 100 or 200, in black, dark grey or light grey (`isPluginGuide` in `src/marks.ts`). A line the user or another plugin drew with that pen looks the same. With this task every new guide line says that it is one, which drawing it belongs to, and what kind of line it is. The Layer Tools plugin can then offer to move or remove only some of the guides.
 
-Planned for the next release after 1.2.0. A line gets its tag when it is drawn, so guides already in notes stay without one.
+Planned for 1.3.0 (Edwin, 2026-12-17, cockpit card 99d4db789a1d). It is built after the four fixes of [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]] and before [[FEAT-0010-Line-Width]], which needs it. A line gets its tag when it is drawn, so guides already in notes stay without one.
 
 ## The form
 `pg1|<drawing id>|<part>`, written into the element's `userData` text.
@@ -51,8 +51,9 @@ Figure Guides draws thin lines in light grey by default: width 100, colour 201. 
 - [ ] Every line of one tap on "Draw guides" or "Draw fan" carries `pg1`, one id for the whole draw, and its part; straight and curved guides both.
 - [ ] `guideElementsToRemove` removes a line with the `pg1` tag, removes an untagged line in the guide pen as today, and leaves a line with another plugin's tag alone; unit tests for all three.
 - [ ] The device log says after a draw with Replace how many of the removed lines had the tag.
+- [ ] A computer test in `__tests__/device-checks/draw.test.tsx` (TST-0013): after "Draw guides" and after "Draw fan", every element in the in-memory note carries `pg1`, one id per draw, and the right part. A second draw with Replace removes the tagged lines of the first and leaves an `fg1` line on the same layer.
 - [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
-- [ ] On the Supernote: draw guides twice with Replace, on a layer that also holds a figure guide. The second draw removes the first guides by their tag, and the figure guide stays.
+- The look on the Supernote (draw twice with Replace on a layer that also holds a figure guide) is in [[TASK-0096-Run-The-Fixes-On-The-Tablet]], so this task can be done on the computer.
 
 ## Steps
 - [ ] `guideLines` and `curvedGuides` give two lists, `horizons` and `others`, and `others` mixes three kinds of line. Keep the kind with each line, through the cutting to a panel (`cutGuides`, `cutCurves`) and the colouring (`paintGuides`, `paintCurves`).

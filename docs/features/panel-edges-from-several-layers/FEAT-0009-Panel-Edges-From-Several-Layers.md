@@ -6,7 +6,7 @@ status: planned
 phase:
 owner: user:edwin
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 source: ["Edwin, 2026-12-16: \"Create the following features: We need to be able to select the layers (including the template layer) used for the panels. This also means that we need to be able to ignore the template layer as well. We need to be able to specify the thickness of the lines (this needs to be standardised across the plugins).\""]
 goal: "The Panel edges page lets the user tick any number of the page's layers and the template, so the panel can come from lines on several layers, or from drawn lines alone with the template left out."
 requirements: []
@@ -19,12 +19,14 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0043-Stop-At-Chooses-A-Layer]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]", "[[FEAT-0010-Line-Width]]"]
+related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0043-Stop-At-Chooses-A-Layer]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]", "[[FEAT-0010-Line-Width]]", "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]", "[[TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides]]"]
 ---
 
 # Panel edges from several layers, with the template as one choice that can be left out
 
 ## Goal
+Planned for 1.3.0 (Edwin, 2026-12-17, cockpit card 99d4db789a1d). The build order across all of 1.3.0 is in the plan of [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]: this feature is built last, after the fixes and [[FEAT-0010-Line-Width]].
+
 The "Panel edges" page will let the user tick several sources at once: any of the page's layers, and the template. The guides then stop at panel lines drawn on more than one layer, and a page whose template boxes are not the panels can leave the template out. Today the page offers exactly one choice: one layer (with the template always added), "Template only", or "None".
 
 > [!quote] As requested (Edwin, 2026-12-16)
@@ -92,7 +94,8 @@ Checked: [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`) and its [[TASK-0043-Sto
 - **FEAT-0006's "Panel edges" scope item 3 is replaced.** Its single choice ("a layer", "Template only", "None") becomes a set of ticks. FEAT-0006 is `done` and released in 1.1.0; its note stays as the record, and TST-0007's steps that pick "Template only" or "None" are reworded in [[TASK-0076-Panel-Edges-Page-With-Ticks]].
 - **FEAT-0006's rule "white clears only on the chosen layer" widens.** With several layers, white on one ticked layer also clears lines on lower ticked layers (open question 1).
 - **The compact guides screen.** The row stays one line, so the screen keeps its row count. The value column is narrow (TASK-0049, one control width), so the summary must be cut to fit (Scope item 5).
-- **The same functions change in FEAT-0010.** [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] adds a tag check to `pageStrokeKind`, which TASK-0074 changes to take a set of layers. Whichever lands second rebases on the first; neither blocks the other.
+- **The same functions change in FEAT-0010.** [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] adds a tag check to `pageStrokeKind`, which TASK-0074 changes to take a set of layers. In 1.3.0 TASK-0078 comes first, and TASK-0074 keeps its check.
+- **The same function and page change in FEAT-0013.** [[TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides]] adds a step to `prepareTemplateRegion` that lets guides run past ink enclosing nothing. Edwin decided on 2026-12-17 that a closed shape stops the guides only on a panel-edge source, which with this feature means a ticked layer or the "Background Layer" tick. TASK-0075 builds on TASK-0092 and keeps that rule. [[TASK-0093-Sub-Pages-Show-Only-Back]] changes the bar of the "Panel edges" page; TASK-0076 builds on it.
 - **Phases.** The project uses no active phase; nothing here depends on parked work in PHASE-999.
 
 ## Risks

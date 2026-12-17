@@ -12,7 +12,7 @@ parent: "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]"
 effort: "S"
 due: ""
 depends: []
-blocks: []
+blocks: ["[[TASK-0076-Panel-Edges-Page-With-Ticks]]"]
 related: ["[[ISS-0008-Sub-Pages-Show-Close-As-Well-As-Back]]", "[[FEAT-0004-Guides-Screen-Redesign]]"]
 tests: ["[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]"]
 ---
@@ -33,4 +33,5 @@ Fixes [[ISS-0008-Sub-Pages-Show-Close-As-Well-As-Back]]. On the "Layer" and "Pan
 - [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 19 (hand step): Edwin saw the ✕ on the Layer page there. Rerun in [[TASK-0096-Run-The-Fixes-On-The-Tablet]]; steps 11 and 18 are computer tests.
 
 ## Notes
-- If [[FEAT-0009-Panel-Edges-From-Several-Layers]] joins 1.3.0, its [[TASK-0076-Panel-Edges-Page-With-Ticks]] changes the same Panel edges page; do this task first.
+- [[FEAT-0009-Panel-Edges-From-Several-Layers]] is in 1.3.0, and its [[TASK-0076-Panel-Edges-Page-With-Ticks]] changes the same Panel edges page, so this task comes first (TASK-0076 depends on it).
+- 1.3.0 adds two more sub-pages: the fan screen's "Layer" page ([[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]]) and the "Line width" page ([[TASK-0079-Line-Width-Lists-Every-Pen-Size]]). Both pass `onBack` to `TitleBar`, so they get only ‹ from this change with no extra work. Their own tasks test it.

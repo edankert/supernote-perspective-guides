@@ -49,6 +49,7 @@ When the page already has three layers besides the Background Layer and Main Lay
 
 ## Next Actions
 - [ ] Planned for 1.3.0 on 2026-12-17: [[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]], under [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]. The tablet check is [[TASK-0096-Run-The-Fixes-On-The-Tablet]].
+- [x] The fan screen on a full page with no "Guides" layer, decided by Edwin on 2026-12-17 (cockpit card 99d4db789a1d): "It needs to open the page and allow to select a layer, default to current layer." TASK-0095, item 6, builds a "Layer" row on the fan screen for that case.
 - [ ] Not fixed yet. Assumed to follow Edwin's decision on [[ISS-0008-Sub-Pages-Show-Close-As-Well-As-Back]]: fix it after the 1.2.0 release test, in the next release.
 - [ ] Check on the device whether a page can have a gap in its layer ids, for example ids 1 and 3 but not 2. A new layer gets the id one above the highest the page has (`src/plan.ts` lines 73 and 176), not the first free id. On such a page it would ask for id 4 and fail, although the page has room. Tone Fill's ISS-0003 raised the same point about its own code.
 - [ ] The same check was made in the other plugins on 2026-12-17, at Edwin's request ("make sure the layer issue is raised for all the supernote plugins using this layer capability"):

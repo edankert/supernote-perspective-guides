@@ -6,7 +6,7 @@ status: planned
 phase:
 owner: user:edwin
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 source: ["Edwin, 2026-12-16: \"Create the following features: We need to be able to select the layers (including the template layer) used for the panels. This also means that we need to be able to ignore the template layer as well. We need to be able to specify the thickness of the lines (this needs to be standardised across the plugins).\"", "Edwin, 2026-12-16, in chat: \"In general I think we should introduce new pen sizes 0.05 and 0.075 instead and allow all the pen sizes to be specified for the guides line width.\""]
 goal: "The guides screen and the fan screen let the user draw the guides at any Supernote pen size from 0.1 to 2.0, or at two thinner sizes, 0.05 and 0.075, and the plugin recognises its own lines by their tag instead of by the thinnest pen."
 requirements: []
@@ -19,12 +19,14 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]", "[[TASK-0073-Guide-Lines-Carry-A-Tag]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[RISK-0005-Drawing-On-A-Users-Layer]]", "[[RISK-0003-New-SDK-Calls]]", "[[FEAT-0009-Panel-Edges-From-Several-Layers]]"]
+related: ["[[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]]", "[[TASK-0073-Guide-Lines-Carry-A-Tag]]", "[[FEAT-0012-Guide-Lines-Carry-A-Tag]]", "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[RISK-0005-Drawing-On-A-Users-Layer]]", "[[RISK-0003-New-SDK-Calls]]", "[[FEAT-0009-Panel-Edges-From-Several-Layers]]"]
 ---
 
 # A Line width choice with every Supernote pen size, plus two thinner ones
 
 ## Goal
+Planned for 1.3.0 (Edwin, 2026-12-17, cockpit card 99d4db789a1d). The build order across all of 1.3.0 is in the plan of [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]: this feature comes after the fixes and [[FEAT-0012-Guide-Lines-Carry-A-Tag]], and before [[FEAT-0009-Panel-Edges-From-Several-Layers]].
+
 The user can choose how wide the guide lines are drawn, from the same sizes the Supernote's pens offer (0.1 to 2.0), plus two sizes thinner than any pen: 0.05 and 0.075. Each size is drawn as wide on the page as the Supernote pen of that size. The list is the shared standard of Edwin's drawing plugins, version 2. It lives in supernote-plugins-common ADR-0001, and [[ADR-0001-Line-Widths-Shared-By-The-Drawing-Plugins]] links to it. Because guides may now be as wide as a user's own lines, the plugin stops relying on the thinnest pen to know its own lines and uses the tag every guide gets from [[TASK-0073-Guide-Lines-Carry-A-Tag]].
 
 > [!quote] As requested (Edwin, 2026-12-16)
@@ -113,7 +115,7 @@ Not built yet. [[TST-0010-Line-Width-On-Device]] is the acceptance check; [[TST-
 
 ## Impact
 Checked: [[FEAT-0004-Guides-Screen-Redesign]] (`doing`) with [[TASK-0073-Guide-Lines-Carry-A-Tag]] (`backlog`), [[TASK-0064-Old-Guides-Row-Replace-Or-Keep]], [[TASK-0065-Compact-Guides-Screen-Old-Guides-First]] and its open question 1 on black guides; [[FEAT-0006-Panels-Drawn-On-The-Page]] (`pageStrokeKind`); [[FEAT-0009-Panel-Edges-From-Several-Layers]]; [[RISK-0005-Drawing-On-A-Users-Layer]]; [[RISK-0003-New-SDK-Calls]]; README lines 33 to 35 and the "Line colour" and "Horizon" bullets. Tensions:
-- **The width is how the plugin finds its own lines (material).** Every new size except 0.05 breaks Replace, the panel search and the lasso unless the lines carry a tag. This feature therefore depends on [[TASK-0073-Guide-Lines-Carry-A-Tag]], which is `backlog` under FEAT-0004 and not yet built. It must land first.
+- **The width is how the plugin finds its own lines (material).** Every new size except 0.05 breaks Replace, the panel search and the lasso unless the lines carry a tag. This feature therefore depends on [[TASK-0073-Guide-Lines-Carry-A-Tag]], which is planned for 1.3.0 under [[FEAT-0012-Guide-Lines-Carry-A-Tag]] and not yet built. It must land first.
 - **The lasso has no tags.** TASK-0073's notes say the lasso goes on using the pen because `getLassoGeometries` gives no `userData`. With wide guides that is not enough: a wide guide inside the lasso would be read as a mark. [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] reads `getLassoElements` as well. TASK-0073 itself is not edited.
 - **Guides can now be as wide as the user's own lines.** From 0.1 up a guide is as wide as a pen line, so only the tag and the colour tell them apart. The tag rules this out for recognition, but a user looking at the page may not.
 - **README promises the thinnest pen.** Line 35 becomes false for every size but 0.05 and is rewritten.

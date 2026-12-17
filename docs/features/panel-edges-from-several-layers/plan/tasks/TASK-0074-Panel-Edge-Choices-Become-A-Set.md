@@ -6,12 +6,12 @@ status: backlog
 phase:
 owner: unassigned
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 source: ["Edwin, 2026-12-16: \"Create the following features: We need to be able to select the layers (including the template layer) used for the panels. This also means that we need to be able to ignore the template layer as well. We need to be able to specify the thickness of the lines (this needs to be standardised across the plugins).\""]
 parent: "[[FEAT-0009-Panel-Edges-From-Several-Layers]]"
 effort: "M"
 due: ""
-depends: []
+depends: ["[[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]]"]
 blocks: ["[[TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order]]", "[[TASK-0076-Panel-Edges-Page-With-Ticks]]"]
 related: ["[[TASK-0043-Stop-At-Chooses-A-Layer]]"]
 tests: ["[[TST-0001-Geometry-Unit-Tests]]"]
@@ -41,4 +41,4 @@ Today "Panel edges" holds one value (`StopAt` in `src/plan.ts`). After this task
 ## Notes
 - The template's line is labelled "Background Layer" (Edwin, 2026-12-16). The value behind it is still the template picture; the summary uses the label, the report sentence keeps "the template".
 - Keep the type small: the template tick is a boolean, not a fake layer with id -1. `pickableLayers` already drops the background layer, and `modifyLayers` fails when id -1 is in a list (RISK-0003).
-- [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] in FEAT-0010 also edits `pageStrokeKind`; whichever lands second rebases.
+- Built after [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] (FEAT-0010), which adds a tag check to `pageStrokeKind`. This task changes the function's layer argument to a set and keeps that check.
