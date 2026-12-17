@@ -49,22 +49,22 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 10
+  FEAT: 11
   ISS: 6
   PHASE: 0
   REQ: 0
-  RISK: 8
+  RISK: 9
   REL: 3
-  TASK: 80
-  TST: 10
+  TASK: 86
+  TST: 11
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0002"
-  task: ""
-  note: "Device session on 1.2.0, 2026-12-17: Edwin runs TST-0003, TST-0004 and TST-0005 from one run sheet, which covers FEAT-0002, FEAT-0003 and FEAT-0004. The run sheet is docs/tests/acceptance/RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0.md."
+  feature: "FEAT-0011"
+  task: "TASK-0081"
+  note: "FEAT-0011 automates the tablet checks TST-0003, TST-0004 and TST-0005: 41 run-sheet steps become Jest tests, 24 run on the tablet by command, 2 stay with Edwin. TASK-0081 (inject one pen stroke on the scratch note) comes first. Until FEAT-0011 is built, the manual session on 1.2.0 still stands: docs/tests/acceptance/RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0.md, covering FEAT-0002, FEAT-0003 and FEAT-0004."
   issue: ""
   release: ""
 
@@ -150,7 +150,42 @@ items:
       owner: "user:edwin"
       tasks: ["TASK-0078", "TASK-0079", "TASK-0080"]
       risks: ["RISK-0003", "RISK-0005"]
+    FEAT-0011:
+      file: "docs/features/automated-device-checks/FEAT-0011-Automated-Device-Checks.md"
+      title: "Tablet checks run by command, so Edwin's run sheet keeps only the steps that need him"
+      status: planned
+      owner: "user:edwin"
+      tasks: ["TASK-0081", "TASK-0082", "TASK-0083", "TASK-0084", "TASK-0085", "TASK-0086"]
+      tests: ["TST-0011"]
+      risks: ["RISK-0009"]
   tasks:
+    TASK-0086:
+      file: docs/features/automated-device-checks/plan/tasks/TASK-0086-Run-Sheet-Keeps-Only-The-Steps-That-Need-Edwin.md
+      status: backlog
+      parent: FEAT-0011
+      depends: [TASK-0082, TASK-0085]
+    TASK-0085:
+      file: docs/features/automated-device-checks/plan/tasks/TASK-0085-Scripted-Run-Of-The-Tablet-Steps.md
+      status: backlog
+      parent: FEAT-0011
+      depends: [TASK-0083, TASK-0084]
+    TASK-0084:
+      file: docs/features/automated-device-checks/plan/tasks/TASK-0084-Device-Check-Script.md
+      status: backlog
+      parent: FEAT-0011
+      depends: [TASK-0081]
+    TASK-0083:
+      file: docs/features/automated-device-checks/plan/tasks/TASK-0083-State-Lines-In-The-Device-Log.md
+      status: backlog
+      parent: FEAT-0011
+    TASK-0082:
+      file: docs/features/automated-device-checks/plan/tasks/TASK-0082-Screen-Tests-With-The-SDK-Mocked.md
+      status: backlog
+      parent: FEAT-0011
+    TASK-0081:
+      file: docs/features/automated-device-checks/plan/tasks/TASK-0081-Probe-A-Pen-Stroke-On-A-Scratch-Note.md
+      status: backlog
+      parent: FEAT-0011
     TASK-0080:
       file: docs/features/line-width/plan/tasks/TASK-0080-Run-Line-Width-On-Device.md
       status: backlog
@@ -510,6 +545,10 @@ items:
       file: "docs/risks/RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow.md"
       title: "The panel found from the page may be wrong or slow"
       status: open
+    RISK-0009:
+      file: "docs/risks/RISK-0009-Driving-The-Supernote-By-Command.md"
+      title: "Driving Edwin's Supernote by command may draw on, tap or photograph the wrong note"
+      status: open
   tests:
     TST-0001:
       file: "docs/features/one-point-prototype/plan/tests/TST-0001-Geometry-Unit-Tests.md"
@@ -550,6 +589,10 @@ items:
     TST-0010:
       file: "docs/tests/acceptance/TST-0010-Line-Width-On-Device.md"
       title: "Line width on a Supernote"
+      status: draft
+    TST-0011:
+      file: "docs/tests/acceptance/TST-0011-Device-Checks-Run-By-Command.md"
+      title: "The tablet checks run by command, and the run sheet keeps only the steps that need Edwin"
       status: draft
   releases:
     REL-0001:
@@ -596,17 +639,17 @@ items:
 
 metrics:
   counts:
-    features_total: 10
+    features_total: 11
     features_done: 4
     phases_total: 1
     phases_done: 0
-    tasks_total: 80
+    tasks_total: 86
     tasks_done: 53
     tests_total: 1
     tests_passing: 0
     tests_failing: 0
     issues_open: 3
     issues_triage: 0
-    risks_open: 8
+    risks_open: 9
     releases_total: 3
     decisions_total: 1

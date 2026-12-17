@@ -32,6 +32,8 @@ after: ["[[TST-0002-Fan-Draws-On-Device]]"]
 ## Purpose
 Shows that straight-line marks give the right vanishing points and panels, and that the straight guides land on a layer of their own that the user can hide or delete in one go. It also records how long each draw takes on the device.
 
+> [!note] Once [[FEAT-0011-Automated-Device-Checks]] is built, its Jest tests and its scripted tablet run replace the manual run of the steps it classes A and B; until then this is run by hand as written.
+
 > **Status is evidence, not intent.** Who writes a test's status, and what a `command:` changes, is stated once in `tools/instructions/STATUSES.md` `[[test]]`; `python3 tools/scripts/run-tests.py --filter TST-####` reproduces an executable test's run locally without writing anything.
 
 ## Setup
