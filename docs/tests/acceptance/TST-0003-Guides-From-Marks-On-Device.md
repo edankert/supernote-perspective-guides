@@ -136,7 +136,7 @@ The person watching over USB records these from `adb logcat -d | rg PGTIME` afte
 - Template panels and lines drawn on the page as panel edges: [[TST-0007-Drawn-Panels-On-Device]].
 - The floor grid and a tilted horizon: [[TST-0008-Floor-Grid-And-Tilted-Uprights-On-Device]].
 - The maths for reading marks, clipping and spreading lines is in the unit tests ([[TST-0001-Geometry-Unit-Tests]]).
-- 3-point with an off-page third point waits on an open question in [[FEAT-0002-Two-And-Three-Point]].
+- 3-point with an off-page third point: decided on 2026-12-10 in [[FEAT-0002-Two-And-Three-Point]], "Points off the page" (a box gives the points). The box steps 16 to 18 check it.
 
 ## Evidence (fill after running)
 

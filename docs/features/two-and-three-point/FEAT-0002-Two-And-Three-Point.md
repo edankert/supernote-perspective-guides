@@ -17,10 +17,10 @@ release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)", "independent-reviewer (claude-opus-5-5, fresh context, reviewer 2)"]
+review_date: 2026-12-17
+review_verdict: changes-requested
+review_round: 1
 related: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0003-Curved-Guides]]", "[[ISS-0007-Guides-Stop-At-A-Lone-Straight-Line-Inside-The-Panel]]"]
 ---
 
@@ -29,7 +29,7 @@ related: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0003-Curved-Guides]]", "[
 ## Goal
 The user places vanishing points on the page and the plugin draws 1-, 2- or 3-point perspective guides from them. The prototype ([[FEAT-0001-One-Point-Prototype]]) proved on a Supernote how a straight line is stored and how fast lines go in; this feature builds on that.
 
-## Proposed direction (not yet confirmed by Edwin)
+## Proposed direction (confirmed by Edwin, 2026-12-09 and 2026-12-10; see Decisions)
 This is the recommendation given to Edwin on 2026-12-09. He has not confirmed it, so the tasks are ordered so that the parts that hold under any choice come first.
 1. **Placing points by drawing marks.** The user draws marks with the device's shape tool, lassos them and taps the plugin's lasso button. A small circle is a point at its centre, on the page only. Two straight lines are a point where they cross, on or off the page. For 2-point, a horizon line plus one receding line per point.
 2. **Off-page points.** The N lines are spread over only the angles that reach the target rectangle, instead of one every 360/N degrees.
@@ -56,17 +56,45 @@ Options discussed with Edwin on 2026-12-09, after the prototype first drew on th
 
 ## Acceptance
 - On a Supernote, lassoing a small X (two short crossing lines) drawn with the shape tool and tapping "Draw guides" draws a one-point fan from the point where the X crosses, plus vertical lines, all ending at the page edges.
-- Lassoing two straight lines that cross off the page and tapping "Draw guides" draws a fan from their crossing point in which every one of the chosen number of lines crosses the page.
+- Lassoing two straight lines that cross off the page and tapping "Draw guides" draws a fan from their crossing point in which every fan line crosses the page: the lines are spread over the angles that reach it. (A point gets about half again the "Number of lines" chosen, `FAN_LINES_FACTOR` in `src/perspective.ts`, so "every one of the chosen number" no longer applies as worded.)
 - Lassoing a horizon line and two lines that cross it draws 2-point guides: the horizon, a fan from each crossing point, and vertical lines.
 - Marks that give three points draw a fan from each of the three points.
 - When the lasso also holds four lines that close into a rectangle, every guide line lies inside that rectangle. With two such frames in the lasso, each gets its own guides from the same points.
 - Lassoing a frame that already holds guides, plus new marks, draws from the new marks only.
 - The guides land on a layer of their own; hiding or deleting that layer in the device's layer panel removes all of them at once.
-- Marks that give no point, parallel lines, or more than three points show a sentence saying what is wrong, and draw nothing.
+- Marks that give no point, or parallel lines, show a sentence saying what is wrong, and draw nothing. Marks that give four or more points draw a fan from every point: Edwin asked on 2026-12-10 why the plugin stops at three, and [[TASK-0015-Any-Number-Of-Points]] removed the limit and its message.
 - `npm test` passes, with unit tests for reading marks, the rectangle clip, the line spreading and each guide set.
 
 ## Verification
-TST-0003 was run on the tablet in the release test of 1.2.0 on 2026-12-17 and is recorded as a fail in `docs/releases/ledgers/WORKING-supernote.json`, because of step 10: the guides stop at the X's crossbar ([[ISS-0007-Guides-Stop-At-A-Lone-Straight-Line-Inside-The-Panel]], open, not fixed for now). Steps 2 to 8, 15 and 19 passed. Edwin accepted the failure and said the feature can be marked done; that is the `verification_waiver` above. Independent review is the next step, run by the main session.
+TST-0003 was run on the tablet in the release test of 1.2.0 on 2026-12-17 and is recorded as a fail in `docs/releases/ledgers/WORKING-supernote.json`, because of step 10: the guides stop at the X's crossbar ([[ISS-0007-Guides-Stop-At-A-Lone-Straight-Line-Inside-The-Panel]], open, not fixed for now). Steps 2 to 8, 15 and 19 passed. Edwin accepted the failure and said the feature can be marked done; that is the `verification_waiver` above. `npm test` on 2026-12-17: 14 suites, 629 tests passed (local; CI run 50039268632 on aa0e26a was green with the same tests).
+
+## Review
+
+Round 1, 2026-12-17: two independent reviewers, each in a fresh context, on packet review-packet-FEAT-0002-r1 (code range e3ed3dc..v1.2.0, about 10,000 lines shared with the features released alongside). Combined verdict: **changes-requested**.
+
+| # | Criterion | Combined verdict | Evidence |
+|---|---|---|---|
+| 1 | One-point fan from a lassoed X | holds (both) | Ledger: TST-0003 step 2 passed on 1.2.0; TST-0013 "TST-0003.2" |
+| 2 | Off-page crossing: every one of the chosen number of lines crosses the page | holds for upright points (reviewer 1); partly checked (reviewer 2) | Breaking `fanOverRect` failed 9 tests. A point gets about 1.5 times "Number of lines" (`FAN_LINES_FACTOR`), so "the chosen number" did not match the code |
+| 3 | 2-point guides from a horizon and two crossing lines | holds; the device fail is waived | TST-0013 "TST-0003.10"; tablet step 10 failed on ISS-0007, under the waiver |
+| 4 | Three points, three fans | holds on the computer (reviewer 2) | TST-0013 "TST-0003.18" |
+| 5 | Guides stay inside one or two drawn frames | holds on the computer (reviewer 2) | TST-0013 "TST-0003.11" to ".13" |
+| 6 | A frame with guides plus new marks draws from the new marks only | holds (both) | Making `isPluginGuide` always false failed 11 and 18 tests |
+| 7 | Guides on their own layer; hiding or deleting it removes them | holds; hiding rests on Edwin's report only | Ledger: step 8 seen by the agent; steps 3 to 7 Edwin's report |
+| 8 | No point, parallel lines or **more than three points** give a sentence and draw nothing | **refuted** for more than three points (both) | `readMarks` on four X marks returns 4 points and draws. [[TASK-0015-Any-Number-Of-Points]] removed that limit at Edwin's request on 2026-12-10, and the criterion was never updated |
+| 9 | `npm test` passes | holds for the suites run (both) | 365 and 416 tests in targeted runs; the note recorded no dated full run |
+| T3 | TST-0003 fails when its behaviour breaks | holds (reviewer 2) | The guard breaks failed device-check tests too |
+
+Fixed after round 1, in the notes only:
+- **Criterion 8** now says four or more points each get a fan, as TASK-0015 built at Edwin's request. TASK-0006's evidence line notes the later change.
+- **Criterion 2** now says every fan line crosses the page, and that a point gets about half again the chosen number.
+- **Verification** records a full `npm test` run: 14 suites, 629 tests, 2026-12-17.
+- **Stale wording:** the "Proposed direction" and "Points off the page" headings now say they were decided, and TST-0003's "Not this check" no longer calls the off-page third point an open question.
+
+Not changed:
+- **The waiver's scope.** QUALITY.md describes a waiver for "a docs-only or config-only change"; this one waives a behaviour fail. It is recorded as the rule asks, and Edwin decided it.
+- **TST-0003's step-to-test table** cites test names with older step numbers, such as "TST-0003.2 (step 6, …)". The names come from the 67-step run sheet; the `TST-0003.N` part matches.
+- **Circles still read as points** in `readMarks`, though the Decisions section says marks are straight lines. That is extra input the plugin accepts, not a criterion.
 
 ## Prior art (searched 2026-12-09)
 - OverDraw (https://github.com/dheerajshenoy/OverDraw, GPL-3.0, created 2026-12-07) is a Supernote plugin with 34 patterns. One is a "Perspective Grid" with fixed points: one at the page centre, or two at the left and right page edges, with lines every 15 degrees. Its points cannot be placed, go off the page or form 3-point perspective. Its README says undo does not remove a pattern, so it advises a spare layer. Its code is GPL-3.0, so none of it is copied here.
@@ -92,7 +120,7 @@ Edwin answered both questions on 2026-12-10: "1. option, template only or all th
 - The panel is the template box that holds the marks. Guides are drawn only inside it, and redrawing one box leaves the guides in other boxes alone.
 - How: the SDK renders the template alone (`PluginFileAPI.generateNoteTemplatePng`) or the whole page (`generateNotePng`) to a PNG file. The plugin reads that picture's pixels and walks outward from the marks to find the box. Whether the plugin can read the file and decode it quickly enough is unknown, so [[TASK-0016-Probe-Page-Pictures]] tests it first; [[TASK-0017-Guides-Stop-At-Template-Lines]] builds it.
 
-## Points off the page (Edwin, 2026-12-10, open)
+## Points off the page (Edwin, 2026-12-10, decided: a box)
 Edwin drew lines to mark points that lie off the page. The plugin answered with five readings to choose from, such as "Horizon 1, line 2 and line 3 meeting it, and lines 4 and 5 meeting each other". Edwin: "I then get this set of questions with numbered lines which do not make sense ... how about the user creates a box and using the box we can identify the different vanishing points? Also consider other options ... how do other applications handle this like CSP?"
 
 The plugin cannot tell which lines belong together. Seven loose lines can be paired in many ways, and the numbers on the screen do not appear on the page.
