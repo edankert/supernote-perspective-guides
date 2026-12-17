@@ -50,7 +50,7 @@ counters:
     last_date: 0
   DES: 0
   FEAT: 11
-  ISS: 7
+  ISS: 8
   PHASE: 0
   REQ: 0
   RISK: 9
@@ -536,6 +536,13 @@ items:
       severity: medium
       component: "src/pixels.ts, src/supernote.ts, App.tsx"
       features: ["FEAT-0006"]
+    ISS-0008:
+      file: "docs/issues/ISS-0008-Sub-Pages-Show-Close-As-Well-As-Back.md"
+      title: "The Layer and Panel edges pages show a ✕ next to the ‹, where only ‹ should show"
+      status: open
+      severity: low
+      component: "App.tsx"
+      features: ["FEAT-0004"]
   requirements: {}
   phases: {}
   risks:
@@ -674,7 +681,7 @@ metrics:
     tests_total: 4
     tests_passing: 0
     tests_failing: 0
-    issues_open: 4
+    issues_open: 5
     issues_triage: 0
     risks_open: 8
     releases_total: 3
