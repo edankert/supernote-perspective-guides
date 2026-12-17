@@ -86,8 +86,13 @@ describe('template boxes', () => {
     }
     // The bar fills as the picture is unpacked and read: it starts nearly empty and ends fuller.
     const filled = (bar: string | undefined) => (bar ?? '').split('■').length - 1;
-    expect(filled(bars[0])).toBeLessThanOrEqual(2);
-    expect(filled(bars[bars.length - 1])).toBeGreaterThan(filled(bars[0]));
+    // How empty the first sampled bar is depends on how fast the machine is (a slow CI runner sampled it at 7 of 10 blocks),
+    // so the test asks only that the bar never goes back and that it ends fuller than it began.
+    const counts = bars.map(filled);
+    for (let i = 1; i < counts.length; i++) {
+      expect(counts[i]).toBeGreaterThanOrEqual(counts[i - 1]);
+    }
+    expect(counts[counts.length - 1]).toBeGreaterThan(counts[0]);
 
     expect(generateCalls()).toBe(1);
     const path = sdk.callsTo('generateNoteTemplatePng')[0].args[2] as string;

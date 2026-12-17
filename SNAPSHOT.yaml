@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 9
   REL: 3
-  TASK: 89
+  TASK: 90
   TST: 14
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -63,8 +63,8 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0011"
-  task: ""
-  note: "Now: TASK-0089 puts the tablet steps of TST-0003, TST-0004 and TST-0005 into a release test Edwin runs in the cockpit's Tests pane, with results going to the ledger. Then: Edwin's tablet session on 1.2.0 from that release test; its results settle TASK-0012, TASK-0024 and TASK-0031 together with the computer tests TST-0012, TST-0013 and TST-0014. FEAT-0011 is at review: its independent review is owed and its packet is written; the reviewers have not been run."
+  task: "TASK-0090"
+  note: "Now: TASK-0090 fixes the one device-check test that failed on CI; then TASK-0089 puts the tablet steps of TST-0003, TST-0004 and TST-0005 into a release test Edwin runs in the cockpit's Tests pane, with results going to the ledger. Then: Edwin's tablet session on 1.2.0 from that release test; its results settle TASK-0012, TASK-0024 and TASK-0031 together with the computer tests TST-0012, TST-0013 and TST-0014. FEAT-0011 is at review: its independent review is owed and its packet is written; the reviewers have not been run."
   issue: ""
   release: ""
 
@@ -155,10 +155,14 @@ items:
       title: "Device checks tested on the computer, so Edwin's tablet session keeps only what the tablet must show"
       status: review
       owner: "user:edwin"
-      tasks: ["TASK-0081", "TASK-0082", "TASK-0083", "TASK-0084", "TASK-0085", "TASK-0086", "TASK-0087", "TASK-0088", "TASK-0089"]
+      tasks: ["TASK-0081", "TASK-0082", "TASK-0083", "TASK-0084", "TASK-0085", "TASK-0086", "TASK-0087", "TASK-0088", "TASK-0089", "TASK-0090"]
       tests: ["TST-0011", "TST-0012", "TST-0013", "TST-0014"]
       risks: ["RISK-0009"]
   tasks:
+    TASK-0090:
+      file: docs/features/automated-device-checks/plan/tasks/TASK-0090-Template-Progress-Test-Not-Tied-To-Machine-Speed.md
+      status: done
+      parent: FEAT-0011
     TASK-0089:
       file: docs/features/automated-device-checks/plan/tasks/TASK-0089-Tablet-Checks-As-A-Cockpit-Release-Test.md
       status: done
@@ -662,8 +666,8 @@ metrics:
     features_done: 4
     phases_total: 1
     phases_done: 0
-    tasks_total: 89
-    tasks_done: 58
+    tasks_total: 90
+    tasks_done: 59
     tests_total: 4
     tests_passing: 0
     tests_failing: 0
