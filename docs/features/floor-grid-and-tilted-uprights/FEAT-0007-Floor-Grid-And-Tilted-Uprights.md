@@ -6,7 +6,7 @@ status: done
 phase:
 owner: user:edwin
 created: 2026-12-12
-updated: "2026-12-16"
+updated: "2026-12-17"
 verification_waiver: "The criterion that a floor grid adds at most about 3 s to a draw at 24 lines was not timed. Edwin, 2026-12-15: \"skip the measurement, the times with the floor grid on does not seem to be excessive.\" Estimate from the tablet log: about 1 to 2 s."
 waiver_expires: 2027-03-15
 source: ["Edwin, 2026-12-12, answering \"Which of the missing perspective features should be filed as features with tasks?\": \"I think we need to be able to create a floor grid in perspective first and fix the tilted up-rights together. Some of the other items are not necessarily guides and might need a different plugin? Can you group these into extra guide functionality and drawing aides?\""]
@@ -210,3 +210,9 @@ Checked: [[FEAT-0002-Two-And-Three-Point]] (`doing`), with [[TASK-0018-Vertical-
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
 > Where should knowledge shared by all your Supernote plugins live (device measurements such as pen sizes in pixels, SDK behaviour such as layers 0 to 3 and the 804 error for recognition notes, layer names like "Guides", tags on lines, the line-width standard)?
 > → Accept — option 1: New shared docs repo: Recommended. A docs-only repo, e.g. ../supernote-plugins-common, with reference notes and shared decisions. Each plugin's notes link to it instead of keeping a copy; replaces the "copy in each repo" rule for the line-width standard.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
+> 2 questions
+> → Accept:
+> 1. FEAT-0005 (the 1.0.0 GitHub release) shipped and its device check passed. The two review rounds only found wording in the note that didn't match what shipped, and that wording is now corrected. Close it as done? → Close it: Recommended. Set FEAT-0005 to done, citing your decision after round 2.
+> 2. What should come next? → Device checks first: Recommended. I update the three old tablet checklists (TST-0003, 0004, 0005) to today's screen. You run them in one session on 1.2.0. That closes FEAT-0002, 0003 and 0004 and 13 tasks.

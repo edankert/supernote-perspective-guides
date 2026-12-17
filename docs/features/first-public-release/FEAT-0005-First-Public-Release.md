@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0005
 title: "First public release: Perspective Guides 1.0.0 on GitHub"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-10
@@ -19,6 +19,7 @@ reviewed_by: ["independent-reviewer (claude-opus-5-5, fresh context, reviewer 1)
 review_date: 2026-12-17
 review_verdict: changes-requested
 review_round: 2
+review_response: "Round 2's one refuted claim (criterion 3 said the v1.0.0 README had no install steps) was accepted and criterion 3 corrected on 2026-12-17 to say the tagged README had four steps and commit 96eb989 later replaced them with an InkHub pointer. Edwin closed the feature on cockpit card d8410d1c0b94."
 related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[FEAT-0003-Curved-Guides]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye]]", "[[TASK-0021-Probe-Curves-From-Straight-Pieces]]", "[[TASK-0013-Bump-Version-Every-Build]]", "[[RISK-0006-Private-Material-In-A-Public-Repo]]", "[[RISK-0007-Rewriting-The-Git-History]]"]
 ---
 
@@ -100,6 +101,8 @@ Fixes made after round 1, all in the notes: criteria 3 and 7 amended to what shi
 Other observations: one reviewer noted that a commit after the release edited [[TASK-0036-Publish-On-GitHub]], a finished task, which the frozen-edit check is meant to flag; not followed up. The reviewers reported a second note declaring ISS-0001; only one such note exists in this repo and the validator is clean, so the collision is inside the test fixture, which copies the repo and adds its own notes.
 
 **Round 2 (2026-12-17, one reviewer, fresh context, claude-opus-5-5): changes-requested.** Claims 7, 9 and 10 fixed in the words; claim 3 not fixed. The no-circle part holds. The install part did not: `git show v1.0.0:README.md` lines 72 to 82 hold four install steps, and the InkHub pointer came in commit 96eb989 after the tag, so "the README does not spell out the install steps" was wrong for v1.0.0. The author accepted the finding without dispute and corrected criterion 3 to say both facts (2026-12-17). Under QUALITY.md there is no round three; whether FEAT-0005 now closes is Edwin's decision.
+
+**Closed by Edwin, 2026-12-17 (cockpit card d8410d1c0b94):** asked "Close it as done?" after round 2, he chose "Close it". The round-2 finding was the README wording, corrected the same day; the shipped release and TST-0006 were not in question.
 
 ## Spec-ambiguity check (2026-12-10)
 - Terms: "the draw-report text" could mean every message after a draw or only the developer read-out; the second reading is taken (Assumptions). "Version set to 1.0.0" clashes with the build's automatic version raise; the reading taken is the built package's version (Assumptions).
