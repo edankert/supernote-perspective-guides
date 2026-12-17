@@ -1,0 +1,782 @@
+/**
+ * The tablet checks whose result is what a draw does to the note, run on the computer with the Supernote SDK replaced by an
+ * in-memory note (FEAT-0011, TASK-0087). Each test is named by its check step and its step in
+ * docs/tests/acceptance/RUN-SHEET-2026-12-17-Device-Checks-On-1.2.0.md; what it checks is that step's row in
+ * docs/features/automated-device-checks/plan/PLAN.md, "Which steps go where". A test whose name ends "computer part" checks
+ * what the plugin asks the SDK to do; the tablet's own screen is still looked at once by hand.
+ *
+ * Every test presses Draw on the rendered screen, then reads the note the stand-in keeps: the layer, pen colour, width and
+ * points of each inserted element, and which elements were deleted. Geometry is compared with a tolerance in page pixels
+ * (test-support/draw.ts), because the plugin rounds every point to a whole pixel.
+ */
+import {DONE_MESSAGE, PDF_LAYER_MESSAGE, progressBar} from '../../src/plan';
+import {BACKGROUND, MAIN, sdk, type Pt} from '../../test-support/sdk';
+import {
+  distance,
+  distanceToLine,
+  isHorizontal,
+  isInside,
+  isStraight,
+  lastDeleted,
+  lastInserted,
+  noteGuides,
+  noteNumbers,
+  passesThrough,
+  putMarksInNote,
+  spansPage,
+  touchesPageEdge,
+  sortGuides,
+  sortedNumbers,
+  type Guide,
+  type RectPx,
+} from '../../test-support/draw';
+import {boxCorner, boxCornerPoints, boxFace, boxFacePoints, convergingLines, frame, handwrittenWord, levelBoxFace, levelBoxPoints, line, xMark} from '../../test-support/shapes';
+import {forgetModules, mountScreen, unmountAll, type Screen} from '../../test-support/screen';
+
+const PAGE = {width: 1920, height: 2560};
+const guidesLayer = {name: 'Guides', layerId: 1, isVisible: true};
+const sketchLayer = {name: 'Sketch', layerId: 2, isVisible: true};
+/** The layer the plugin makes first on a note that has only the Main Layer. */
+const GUIDES_ID = 1;
+/** The time the screen waits, showing a full bar, before it closes after a clean draw (700 ms in App.tsx), and a little more. */
+const CLOSE_WAIT_MS = 760;
+
+/** Opens the guides screen on these marks, as the tablet does when the lasso button is pressed. Closes any earlier screen first. */
+async function open(marks: unknown[], memory: 'fresh' | 'carry' = 'fresh'): Promise<Screen> {
+  unmountAll();
+  sdk.setLasso(marks);
+  const screen = await mountScreen({memory});
+  await screen.pressLasso();
+  return screen;
+}
+
+/** Presses Draw and waits for the screen to close itself, as it does after a clean draw. */
+async function draw(screen: Screen): Promise<void> {
+  await screen.press('Draw');
+  await screen.wait(CLOSE_WAIT_MS);
+}
+
+/** Opens the screen on the marks, lets `choose` press its rows, and draws. */
+async function drawFrom(marks: unknown[], choose: (screen: Screen) => Promise<void> = async () => {}, memory: 'fresh' | 'carry' = 'fresh'): Promise<Screen> {
+  const screen = await open(marks, memory);
+  await choose(screen);
+  await draw(screen);
+  return screen;
+}
+
+/** A note with a Main Layer and the marks lying on it, as the user drew them. */
+function noteWith(marks: unknown[], layers = [MAIN, BACKGROUND]): void {
+  sdk.setNote({layers});
+  putMarksInNote(marks as Parameters<typeof putMarksInNote>[0]);
+}
+
+const rect = (left: number, top: number, right: number, bottom: number): RectPx => ({left, top, right, bottom});
+const at = (x: number, y: number): Pt => ({x, y});
+const offPage = (p: Pt): boolean => p.x < 0 || p.x > PAGE.width || p.y < 0 || p.y > PAGE.height;
+/** The angle of a direction from the horizontal, 0 to 90 degrees. */
+const fromHorizontal = (a: Pt, b: Pt): number => (Math.atan2(Math.abs(b.y - a.y), Math.abs(b.x - a.x)) * 180) / Math.PI;
+/** How many guides pass within `tol` px of the point. */
+const through = (guides: Guide[], p: Pt, tol: number): Guide[] => guides.filter(g => passesThrough(g, p, tol));
+/** The guides that are not the thick horizon. */
+const others = (guides: Guide[]): Guide[] => guides.filter(g => g.width !== 200);
+/** The numbers of the user's elements (everything that is not a guide in the plugin's pen), so a test can see none went missing. */
+const guideNumbers = (): number[] => noteGuides().map(g => g.numInPage as number);
+const userNumbers = (): number[] => noteNumbers().filter(n => !guideNumbers().includes(n));
+
+const X_CENTRE = at(960, 1000);
+const xOnly = xMark(960, 1000);
+const frame1 = rect(480, 300, 1440, 1100);
+const frame2 = rect(480, 1500, 1440, 2300);
+const frame1Marks = [...frame(480, 300, 1440, 1100), ...xMark(960, 700)];
+const frame2Marks = [...frame(480, 1500, 1440, 2300), ...xMark(960, 1900)];
+/** A frame with one X, and the Xs of the curved checks, in the plugin's own page coordinates. */
+const curvedFrame = rect(480, 800, 1440, 1700);
+const curvedMarks = [...frame(480, 800, 1440, 1700), ...xMark(960, 1250)];
+const CURVED_CENTRE = at(960, 1250);
+const levelXs = [at(500, 1250), at(1420, 1250)];
+const levelXsMarks = [...frame(300, 800, 1620, 1700), ...xMark(500, 1250), ...xMark(1420, 1250)];
+const levelXsFrame = rect(300, 800, 1620, 1700);
+
+beforeEach(() => {
+  sdk.reset();
+  forgetModules();
+});
+afterEach(unmountAll);
+
+describe('part 1: straight guides', () => {
+  it('TST-0003.2 (step 6, computer part): Draw fills the bar and closes the screen; the note holds a fan to the page edges, vertical lines and a black horizon', async () => {
+    noteWith(xOnly);
+    const screen = await open(xOnly);
+
+    await screen.press('Draw');
+    expect(screen.has(progressBar(1))).toBe(true);
+    expect(sdk.callsTo('closePluginView')).toHaveLength(0);
+    await screen.wait(CLOSE_WAIT_MS);
+    expect(sdk.callsTo('closePluginView')).toHaveLength(1);
+
+    const inserted = lastInserted();
+    const sorted = sortGuides(inserted, [X_CENTRE], 2);
+    expect(sorted.rest).toEqual([]);
+    // One black, thick horizon, level, across the whole page, through the X.
+    expect(sorted.thick).toHaveLength(1);
+    const horizon = sorted.thick[0];
+    expect(horizon.colour).toBe(0);
+    expect(isHorizontal(horizon)).toBe(true);
+    expect(spansPage(horizon, PAGE)).toBe(true);
+    expect(horizon.points.map(p => p.x)).toEqual([0, PAGE.width]);
+    expect(Math.abs(horizon.points[0].y - 1000)).toBeLessThanOrEqual(1);
+    // The default 24 lines: a fan from the X, each line running out to a page edge, in dark grey.
+    expect(sorted.fans[0].length).toBeGreaterThanOrEqual(24);
+    for (const g of sorted.fans[0]) {
+      expect(g.colour).toBe(157);
+      expect(g.width).toBe(100);
+      expect(touchesPageEdge(g, PAGE)).toBe(true);
+      expect(g.points.some(p => distance(p, X_CENTRE) <= 1)).toBe(true);
+    }
+    // Vertical lines from the top of the page to the bottom.
+    expect(sorted.verticals.length).toBeGreaterThanOrEqual(1);
+    for (const g of sorted.verticals) {
+      expect(spansPage(g, PAGE)).toBe(true);
+      expect(g.points.map(p => p.y)).toEqual([0, PAGE.height]);
+    }
+    expect(sorted.verticals.length + sorted.fans[0].length + sorted.thick.length).toBe(inserted.length);
+  });
+
+  it('TST-0003.3 (step 7, computer part): insertLayer makes "Guides" above "Main Layer", and every inserted element is on it', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly);
+
+    const made = sdk.callsTo('insertLayer');
+    expect(made).toHaveLength(1);
+    expect(made[0].args[2]).toMatchObject({name: 'Guides', layerId: GUIDES_ID, isVisible: true});
+    expect(sdk.note.layers.map(l => l.name)).toEqual(['Guides', 'Main Layer', 'Background Layer']);
+    const guides = noteGuides();
+    expect(guides.length).toBeGreaterThan(0);
+    expect(guides.every(g => g.layerNum === GUIDES_ID)).toBe(true);
+    expect(lastInserted().every(g => g.layerNum === GUIDES_ID)).toBe(true);
+  });
+
+  it('TST-0003.9 (step 13): two converging lines give one point right of the page; every inserted line goes through it or is vertical, and the layer is made', async () => {
+    const vp = at(3000, 500);
+    const marks = convergingLines(vp.x, vp.y, [at(150, 300), at(150, 700)]);
+    noteWith(marks);
+    expect(sdk.note.layers.some(l => l.name === 'Guides')).toBe(false);
+    const screen = await open(marks);
+    expect(screen.has('Found 1 vanishing point.')).toBe(true);
+    await draw(screen);
+
+    expect(sdk.callsTo('insertLayer')).toHaveLength(1);
+    const sorted = sortGuides(lastInserted(), [vp], 3);
+    expect(sorted.rest).toEqual([]);
+    expect(sorted.fans[0].length).toBeGreaterThanOrEqual(24);
+    expect(sorted.verticals.length).toBeGreaterThanOrEqual(1);
+    // The horizon is level at the height of the point, which is off the right edge.
+    expect(sorted.thick).toHaveLength(1);
+    expect(isHorizontal(sorted.thick[0])).toBe(true);
+    expect(Math.abs(sorted.thick[0].points[0].y - vp.y)).toBeLessThanOrEqual(1);
+    expect(offPage(vp)).toBe(true);
+  });
+
+  it('TST-0003.10 (step 14, computer part): drawing again deletes exactly the guides of step 13, and the note then holds a horizon, two fans and vertical lines', async () => {
+    const first = convergingLines(3000, 500, [at(150, 300), at(150, 700)]);
+    noteWith(first);
+    await drawFrom(first);
+    const oldNumbers = noteGuides(GUIDES_ID).map(g => g.numInPage as number);
+    expect(oldNumbers.length).toBeGreaterThan(0);
+    const userBefore = userNumbers();
+
+    // A nearly level line across the bottom quarter and two lines crossing it, far left and far right.
+    const second = [line(100, 2200, 1820, 2200), line(100, 1900, 300, 2500), line(1620, 1900, 1820, 2500)];
+    putMarksInNote(second);
+    const points = [at(200, 2200), at(1720, 2200)];
+    const screen = await open(second);
+    expect(screen.has('Found 2 vanishing points.')).toBe(true);
+    await draw(screen);
+
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(oldNumbers));
+    const remaining = noteGuides(GUIDES_ID);
+    expect(remaining.some(g => oldNumbers.includes(g.numInPage as number))).toBe(false);
+    expect(userBefore.every(n => noteNumbers().includes(n))).toBe(true);
+    const sorted = sortGuides(remaining, points, 3);
+    expect(sorted.rest).toEqual([]);
+    expect(sorted.thick).toHaveLength(1);
+    expect(isHorizontal(sorted.thick[0])).toBe(true);
+    expect(Math.abs(sorted.thick[0].points[0].y - 2200)).toBeLessThanOrEqual(1);
+    expect(sorted.fans[0].length).toBeGreaterThanOrEqual(20);
+    expect(sorted.fans[1].length).toBeGreaterThanOrEqual(20);
+    expect(sorted.verticals.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('TST-0003.11 (step 15): a frame and an X give the panel sentence and no "Panel edges" row, and every inserted point lies inside the frame', async () => {
+    noteWith(frame1Marks);
+    const screen = await open(frame1Marks);
+    expect(screen.hasPart('Found 1 vanishing point. Panel 960 × 800 px')).toBe(true);
+    expect(screen.rows()).not.toContain('Panel edges');
+    await draw(screen);
+
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(24);
+    for (const g of inserted) {
+      expect(isInside(g, frame1, 1)).toBe(true);
+    }
+    // The guides use the whole frame, not a corner of it.
+    expect(Math.min(...inserted.flatMap(g => g.points.map(p => p.x)))).toBeLessThanOrEqual(frame1.left + 1);
+    expect(Math.max(...inserted.flatMap(g => g.points.map(p => p.x)))).toBeGreaterThanOrEqual(frame1.right - 1);
+  });
+
+  it('TST-0003.12 (step 16): a second frame deletes nothing in the first, and every new element lies inside the second', async () => {
+    noteWith(frame1Marks);
+    await drawFrom(frame1Marks);
+    const firstGuides = noteGuides(GUIDES_ID).map(g => g.numInPage as number);
+    expect(firstGuides.length).toBeGreaterThan(0);
+
+    putMarksInNote(frame2Marks);
+    const screen = await open(frame2Marks);
+    expect(screen.hasPart('Panel 960 × 800 px')).toBe(true);
+    await draw(screen);
+
+    expect(sdk.callsTo('deleteElements')).toHaveLength(0);
+    expect(firstGuides.every(n => noteNumbers().includes(n))).toBe(true);
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(24);
+    for (const g of inserted) {
+      expect(isInside(g, frame2, 1)).toBe(true);
+    }
+    expect(noteGuides(GUIDES_ID).length).toBe(firstGuides.length + inserted.length);
+  });
+
+  it('TST-0003.13 (step 17): 48 lines in the first frame delete exactly its old guides; the second frame\'s elements stay', async () => {
+    noteWith(frame1Marks);
+    await drawFrom(frame1Marks);
+    putMarksInNote(frame2Marks);
+    await drawFrom(frame2Marks);
+    const before = noteGuides(GUIDES_ID);
+    const oldFirst = before.filter(g => isInside(g, frame1, 5)).map(g => g.numInPage as number);
+    const secondFrame = before.filter(g => isInside(g, frame2, 5)).map(g => g.numInPage as number);
+    expect(oldFirst.length).toBeGreaterThan(0);
+    expect(secondFrame.length).toBeGreaterThan(0);
+    expect(oldFirst.length + secondFrame.length).toBe(before.length);
+    const userBefore = userNumbers();
+
+    const screen = await open(frame1Marks);
+    for (let i = 0; i < 6; i++) {
+      await screen.press('More lines');
+    }
+    expect(screen.lineCount()).toBe(48);
+    await draw(screen);
+
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(oldFirst));
+    expect(secondFrame.every(n => noteNumbers().includes(n))).toBe(true);
+    expect(oldFirst.some(n => noteNumbers().includes(n))).toBe(false);
+    expect(userBefore.every(n => noteNumbers().includes(n))).toBe(true);
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(oldFirst.length);
+    for (const g of inserted) {
+      expect(isInside(g, frame1, 1)).toBe(true);
+    }
+  });
+
+  it('TST-0003.15 (step 19, computer part): in a PDF the screen says so, shows no layer rows, and the lines go through insertPageElements', async () => {
+    sdk.setNote({filePath: '/sdcard/DOCUMENT/Sketches.pdf', layers: []});
+    putMarksInNote(xOnly);
+    const screen = await open(xOnly);
+
+    expect(screen.has(PDF_LAYER_MESSAGE)).toBe(true);
+    expect(screen.rows()).not.toContain('Old guides');
+    expect(screen.rows()).not.toContain('Panel edges');
+    expect(screen.rows()).not.toContain('Layer');
+    await draw(screen);
+
+    expect(sdk.callsTo('insertPageElements')).toHaveLength(1);
+    for (const name of ['insertElements', 'insertLayer', 'getLayers', 'deleteElements', 'clearLayerElements']) {
+      expect(sdk.callsTo(name)).toHaveLength(0);
+    }
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(24);
+    expect(inserted.every(g => g.layerNum === undefined)).toBe(true);
+    expect(sortGuides(inserted, [X_CENTRE], 2).rest).toEqual([]);
+    expect(sdk.callsTo('closePluginView')).toHaveLength(1);
+  });
+
+  it('TST-0003.17 (step 21): a box face gives fans from both box points, one of them off the page, and vertical lines', async () => {
+    const marks = boxFace();
+    const points = boxFacePoints();
+    noteWith(marks);
+    const screen = await open(marks);
+    expect(screen.has('A box: 2 vanishing points, both off the page.')).toBe(true);
+    await draw(screen);
+
+    expect(points.some(offPage)).toBe(true);
+    const sorted = sortGuides(lastInserted(), points, 3);
+    expect(sorted.rest).toEqual([]);
+    expect(sorted.fans[0].length).toBeGreaterThanOrEqual(20);
+    expect(sorted.fans[1].length).toBeGreaterThanOrEqual(20);
+    expect(sorted.verticals.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('TST-0003.18 (step 22): a box corner showing three faces gives fans from three points and no separate vertical lines', async () => {
+    const marks = boxCorner();
+    const points = boxCornerPoints();
+    noteWith(marks);
+    const screen = await open(marks);
+    expect(screen.has('A box: 3 vanishing points, all off the page.')).toBe(true);
+    await draw(screen);
+
+    const sorted = sortGuides(lastInserted(), points, 4);
+    expect(sorted.verticals).toEqual([]);
+    expect(sorted.rest).toEqual([]);
+    for (const fan of sorted.fans) {
+      expect(fan.length).toBeGreaterThanOrEqual(20);
+    }
+  });
+
+  it('TST-0003.19 (step 23, computer part): a lasso with a box face and a handwritten word draws from the box alone, and no delete touches the word', async () => {
+    const box = boxFace();
+    const word = handwrittenWord();
+    const marks = [...box, ...word];
+    const [, , , , wordElement] = putMarksInNote(marks as Parameters<typeof putMarksInNote>[0]).slice(0, 5);
+    const wordNumber = wordElement.numInPage as number;
+    const screen = await open(marks);
+    expect(screen.has('A box: 2 vanishing points, both off the page.')).toBe(true);
+    await draw(screen);
+    const sorted = sortGuides(lastInserted(), boxFacePoints(), 3);
+    expect(sorted.rest).toEqual([]);
+    expect(sorted.fans[0].length).toBeGreaterThanOrEqual(20);
+
+    // Draw again, so old guides are deleted: the word is not among them.
+    const again = await open(marks);
+    await draw(again);
+    const deleted = lastDeleted() as number[];
+    expect(deleted.length).toBeGreaterThan(0);
+    expect(deleted).not.toContain(wordNumber);
+    expect(noteNumbers()).toContain(wordNumber);
+    expect(sdk.note.elements.find(e => e.numInPage === wordNumber)?.stroke).toBeTruthy();
+  });
+});
+
+describe('part 2: curved guides', () => {
+  it('TST-0004.2 (step 25): curved guides give spokes closer together near the horizon, two sets of arcs inside the frame, and a black, thick horizon', async () => {
+    noteWith(curvedMarks);
+    await drawFrom(curvedMarks, s => s.press('Curved'));
+
+    const inserted = lastInserted();
+    const horizon = inserted.filter(g => g.width === 200);
+    expect(horizon).toHaveLength(1);
+    expect(horizon[0].colour).toBe(0);
+    expect(isHorizontal(horizon[0])).toBe(true);
+    expect(Math.abs(horizon[0].points[0].y - CURVED_CENTRE.y)).toBeLessThanOrEqual(1);
+    for (const g of inserted) {
+      expect(isInside(g, curvedFrame, 1)).toBe(true);
+    }
+
+    // Spokes: straight guides from the X. Their angle from the horizon grows by larger steps away from it.
+    const spokes = others(inserted).filter(g => isStraight(g) && passesThrough(g, CURVED_CENTRE, 1));
+    const angles = [...new Set(spokes.map(g => Math.round(fromHorizontal(CURVED_CENTRE, g.points.find(p => distance(p, CURVED_CENTRE) > 1) as Pt) * 10) / 10))].sort((a, b) => a - b);
+    const nearHorizon = angles.filter(a => a < 85);
+    const steps = nearHorizon.map((a, i) => a - (i === 0 ? 0 : nearHorizon[i - 1]));
+    expect(nearHorizon.length).toBeGreaterThanOrEqual(6);
+    for (let i = 1; i < steps.length; i++) {
+      expect(steps[i]).toBeGreaterThan(steps[i - 1]);
+    }
+    // Arcs: curves with many points. One set runs side to side, the other top to bottom.
+    const arcs = others(inserted).filter(g => !isStraight(g));
+    const across = arcs.filter(g => Math.abs(g.points[g.points.length - 1].x - g.points[0].x) > Math.abs(g.points[g.points.length - 1].y - g.points[0].y));
+    const down = arcs.filter(g => !across.includes(g));
+    expect(across.length).toBeGreaterThanOrEqual(6);
+    expect(down.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('TST-0004.4 (step 27): Bent spokes delete the old curves, and the spokes halfway between the horizon and the upright bend the most, away from the horizon', async () => {
+    noteWith(curvedMarks);
+    await drawFrom(curvedMarks, s => s.press('Curved'));
+    const old = noteGuides(GUIDES_ID).map(g => g.numInPage as number);
+    expect(old.length).toBeGreaterThan(0);
+
+    await drawFrom(curvedMarks, async s => {
+      await s.press('Curved');
+      await s.press('Bent', 'Spokes');
+    });
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(old));
+    expect(old.some(n => noteNumbers().includes(n))).toBe(false);
+
+    // A bent spoke starts at the X as a curve. How far it turns is the difference between its direction at the end and at the start.
+    const bent = others(lastInserted()).filter(g => !isStraight(g) && distance(g.points[0], CURVED_CENTRE) < 2);
+    expect(bent.length).toBeGreaterThanOrEqual(16);
+    const turns = bent.map(g => {
+      const n = g.points.length;
+      const start = fromHorizontal(g.points[0], g.points[1]);
+      const end = fromHorizontal(g.points[n - 2], g.points[n - 1]);
+      const chord = fromHorizontal(g.points[0], g.points[n - 1]);
+      return {chord, turn: end - start};
+    });
+    // Every spoke turns away from the horizon, toward the upright.
+    for (const t of turns) {
+      expect(t.turn).toBeGreaterThan(0);
+    }
+    const biggest = turns.reduce((a, b) => (b.turn > a.turn ? b : a));
+    expect(biggest.chord).toBeGreaterThan(30);
+    expect(biggest.chord).toBeLessThan(60);
+    const nearHorizon = Math.max(...turns.filter(t => t.chord < 10).map(t => t.turn));
+    const nearUpright = Math.max(...turns.filter(t => t.chord > 80).map(t => t.turn));
+    expect(biggest.turn).toBeGreaterThan(2 * nearHorizon);
+    expect(biggest.turn).toBeGreaterThan(1.5 * nearUpright);
+  });
+
+  it('TST-0004.7 (step 30): 4-point curves pass through both Xs and bow above and below the middle; the horizon is straight and black', async () => {
+    noteWith(levelXsMarks);
+    await drawFrom(levelXsMarks, async s => {
+      await s.press('Curved');
+      await s.press('4-point', 'Type');
+    });
+
+    const inserted = lastInserted();
+    const horizon = inserted.filter(g => g.width === 200);
+    expect(horizon).toHaveLength(1);
+    expect(horizon[0].colour).toBe(0);
+    expect(isStraight(horizon[0])).toBe(true);
+    expect(isHorizontal(horizon[0])).toBe(true);
+    expect(Math.abs(horizon[0].points[0].y - 1250)).toBeLessThanOrEqual(1);
+    const arcs = others(inserted);
+    const both = arcs.filter(g => levelXs.every(p => passesThrough(g, p, 1.5)));
+    expect(both.length).toBeGreaterThanOrEqual(8);
+    const reach = (g: Guide) => g.points.map(p => p.y - 1250);
+    expect(both.filter(g => Math.max(...reach(g)) > 100).length).toBeGreaterThanOrEqual(3);
+    expect(both.filter(g => Math.min(...reach(g)) < -100).length).toBeGreaterThanOrEqual(3);
+    for (const g of inserted) {
+      expect(isInside(g, levelXsFrame, 1)).toBe(true);
+    }
+  });
+
+  it('TST-0004.8 (step 31): with the right X higher, the horizon has the slope between the Xs and the grid turns with it', async () => {
+    const xs = [at(500, 1250), at(1420, 1150)];
+    const marks = [...frame(300, 800, 1620, 1700), ...xMark(500, 1250), ...xMark(1420, 1150)];
+    noteWith(marks);
+    await drawFrom(marks, s => s.press('Curved'));
+
+    const inserted = lastInserted();
+    const horizon = inserted.filter(g => g.width === 200);
+    expect(horizon).toHaveLength(1);
+    expect(isHorizontal(horizon[0], 5)).toBe(false);
+    for (const x of xs) {
+      expect(distanceToLine(x, horizon[0].points[0], horizon[0].points[1])).toBeLessThanOrEqual(1);
+    }
+    const slope = (horizon[0].points[1].y - horizon[0].points[0].y) / (horizon[0].points[1].x - horizon[0].points[0].x);
+    expect(slope).toBeCloseTo((1150 - 1250) / (1420 - 500), 2);
+    // The curves still meet at both Xs: the grid is drawn about the tilted horizon, not about a level one.
+    for (const x of xs) {
+      expect(through(others(inserted), x, 1.5).length).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it('TST-0004.9 (step 32): 2-point deletes the old curves, and the new curves meet at the two Xs', async () => {
+    noteWith(levelXsMarks);
+    await drawFrom(levelXsMarks, async s => {
+      await s.press('Curved');
+      await s.press('4-point', 'Type');
+    });
+    const old = noteGuides(GUIDES_ID).map(g => g.numInPage as number);
+    expect(old.length).toBeGreaterThan(0);
+
+    await drawFrom(levelXsMarks, async s => {
+      await s.press('Curved');
+      await s.press('2-point', 'Type');
+    });
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(old));
+    expect(old.some(n => noteNumbers().includes(n))).toBe(false);
+    const inserted = others(lastInserted());
+    for (const x of levelXs) {
+      expect(through(inserted, x, 1.5).length).toBeGreaterThanOrEqual(10);
+    }
+    // Two sets, one through each X: no curve belongs to both.
+    expect(inserted.filter(g => levelXs.every(x => passesThrough(g, x, 1.5)))).toEqual([]);
+  });
+
+  it('TST-0004.12 (step 35, curves): three Xs in a wide, flat triangle give curves that meet at the three Xs, not the square-box sentence', async () => {
+    const xs = [at(300, 1450), at(1600, 1400), at(950, 1250)];
+    const marks = [...frame(200, 800, 1720, 1700), ...xMark(300, 1450), ...xMark(1600, 1400), ...xMark(950, 1250)];
+    noteWith(marks);
+    const screen = await open(marks);
+    await screen.press('Curved');
+    expect(screen.hasPart('square box')).toBe(false);
+    await draw(screen);
+
+    expect(sdk.callsTo('insertElements')).toHaveLength(1);
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(24);
+    for (const x of xs) {
+      expect(through(others(inserted), x, 1.5).length).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it('TST-0004.14 (step 37): a level box face, 2-point curved, gives sets that meet at each box point and a darker horizon through both', async () => {
+    const points = levelBoxPoints(960, 1000, 600);
+    const marks = levelBoxFace(960, 1000, 600, 0.5);
+    noteWith(marks);
+    await drawFrom(marks, async s => {
+      await s.press('Curved');
+      await s.press('2-point', 'Type');
+    });
+
+    const inserted = lastInserted();
+    const horizon = inserted.filter(g => g.width === 200);
+    expect(horizon).toHaveLength(1);
+    expect(horizon[0].colour).toBe(0);
+    expect(others(inserted).every(g => g.colour === 157)).toBe(true);
+    for (const p of points) {
+      expect(distanceToLine(p, horizon[0].points[0], horizon[0].points[1])).toBeLessThanOrEqual(1);
+      expect(through(others(inserted), p, 1.5).length).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it('TST-0004.15 (step 38): the 4-point grid from the box passes through both box points', async () => {
+    const points = levelBoxPoints(960, 1000, 600);
+    const marks = levelBoxFace(960, 1000, 600, 0.5);
+    noteWith(marks);
+    await drawFrom(marks, async s => {
+      await s.press('Curved');
+      await s.press('4-point', 'Type');
+    });
+
+    const arcs = others(lastInserted());
+    const both = arcs.filter(g => points.every(p => passesThrough(g, p, 1.5)));
+    expect(both.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('TST-0004.16 (step 39): a box corner showing three faces, curved, gives three sets that meet at the three box points', async () => {
+    const points = boxCornerPoints(960, 1300, 0.3);
+    const marks = boxCorner(960, 1300, 0.3);
+    noteWith(marks);
+    const screen = await open(marks);
+    expect(screen.has('A box: 3 vanishing points, all on the page.')).toBe(true);
+    await screen.press('Curved');
+    await draw(screen);
+
+    const inserted = others(lastInserted());
+    for (const p of points) {
+      expect(through(inserted, p, 2).length).toBeGreaterThanOrEqual(10);
+    }
+  });
+});
+
+describe('part 3: the guides screen, the fan screen and the layers', () => {
+  it('TST-0005.6 (step 41): Black closes the screen and every inserted element has colour 0', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly, s => s.press('Black'));
+
+    expect(sdk.callsTo('closePluginView')).toHaveLength(1);
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(24);
+    expect(inserted.every(g => g.colour === 0)).toBe(true);
+  });
+
+  it('TST-0005.7 (step 42, computer part): Light grey makes guides of colour 201 and a thicker horizon of colour 157, and deletes the black guides', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly, s => s.press('Black'));
+    const black = noteGuides(GUIDES_ID).map(g => g.numInPage as number);
+    expect(black.length).toBeGreaterThan(24);
+
+    await drawFrom(xOnly, s => s.press('Light grey'));
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(black));
+    const inserted = lastInserted();
+    const horizon = inserted.filter(g => g.width === 200);
+    expect(horizon).toHaveLength(1);
+    expect(horizon[0].colour).toBe(157);
+    expect(horizon[0].width).toBeGreaterThan(others(inserted)[0].width);
+    expect(others(inserted).length).toBeGreaterThan(24);
+    expect(others(inserted).every(g => g.colour === 201 && g.width === 100)).toBe(true);
+    expect(noteGuides(GUIDES_ID).length).toBe(inserted.length);
+    expect(black.some(n => noteNumbers().includes(n))).toBe(false);
+  });
+
+  it('TST-0005.8 (step 43): Horizon Thin with light grey gives a horizon as thin as the guides, in colour 157', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly, async s => {
+      await s.press('Thin', 'Horizon');
+      await s.press('Light grey');
+    });
+
+    const inserted = lastInserted();
+    expect(inserted.every(g => g.width === 100)).toBe(true);
+    const horizon = inserted.filter(g => isHorizontal(g) && Math.abs(g.points[0].y - 1000) <= 1);
+    expect(horizon).toHaveLength(1);
+    expect(horizon[0].colour).toBe(157);
+    expect(others(inserted).filter(g => g !== horizon[0]).every(g => g.colour === 201)).toBe(true);
+  });
+
+  it('TST-0005.15 (step 49): Old guides Keep makes no delete, leaves the screen open and says "Done. Kept … old guides … Close this screen to see the lines."', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly);
+    const calls = sdk.calls.length;
+
+    const screen = await open(xOnly);
+    await screen.press('Keep', 'Old guides');
+    await screen.press('Draw');
+    await screen.wait(CLOSE_WAIT_MS);
+
+    const after = sdk.calls.slice(calls);
+    expect(after.some(c => c.name === 'deleteElements' || c.name === 'clearLayerElements')).toBe(false);
+    expect(after.some(c => c.name === 'closePluginView')).toBe(false);
+    const sentence = screen.sentence('Done. Kept');
+    expect(sentence).toMatch(/^Done\. Kept .*old guides.* Close this screen to see the lines\.$/);
+    expect(screen.hasButton('Draw')).toBe(true);
+  });
+
+  it('TST-0005.16 (step 50): "Keep" is still chosen when the screen opens again, and the layer holds the old guides and the new ones', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly);
+    const once = noteGuides(GUIDES_ID).length;
+    await drawFrom(xOnly, s => s.press('Keep', 'Old guides'));
+    unmountAll();
+
+    const screen = await open(xOnly, 'carry');
+    expect(screen.isChosen('Keep', 'Old guides')).toBe(true);
+    expect(screen.isChosen('Replace', 'Old guides')).toBe(false);
+    expect(noteGuides(GUIDES_ID).length).toBe(2 * once);
+    expect(sdk.callsTo('deleteElements')).toHaveLength(0);
+  });
+
+  it('TST-0005.17 (step 51): Replace after Keep closes the screen and removes every guide on the page in one call', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly);
+    await drawFrom(xOnly, s => s.press('Keep', 'Old guides'));
+    const both = noteGuides(GUIDES_ID);
+    const oneSet = both.length / 2;
+    expect(oneSet).toBeGreaterThan(24);
+    const userBefore = userNumbers();
+    const closed = sdk.callsTo('closePluginView').length;
+
+    await drawFrom(xOnly, s => s.press('Replace', 'Old guides'));
+    expect(sdk.callsTo('closePluginView')).toHaveLength(closed + 1);
+    const deletes = sdk.callsTo('deleteElements');
+    expect(deletes).toHaveLength(1);
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(both.map(g => g.numInPage as number)));
+    expect(noteGuides(GUIDES_ID)).toHaveLength(oneSet);
+    expect(userBefore.every(n => noteNumbers().includes(n))).toBe(true);
+  });
+
+  it('TST-0005.20 (step 54): choosing Sketch puts the elements on Sketch\'s layer number and leaves its strokes and the guides on "Guides" as they were', async () => {
+    noteWith(xOnly, [sketchLayer, guidesLayer, MAIN, BACKGROUND]);
+    const strokes = putMarksInNote(handwrittenWord(200, 400), sketchLayer.layerId);
+    await drawFrom(xOnly);
+    const onGuides = noteGuides(GUIDES_ID).map(g => g.numInPage as number);
+    expect(onGuides.length).toBeGreaterThan(24);
+    const before = noteNumbers();
+
+    const screen = await open(xOnly);
+    await screen.press('Layer');
+    await screen.press('Sketch');
+    expect(screen.rowValue('Layer')).toBe('Sketch');
+    await draw(screen);
+
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(24);
+    expect(inserted.every(g => g.layerNum === sketchLayer.layerId)).toBe(true);
+    expect(sdk.callsTo('insertLayer')).toHaveLength(0);
+    // Nothing was deleted: the Sketch layer had no guides, and "Guides" is not touched.
+    expect(sdk.callsTo('deleteElements')).toHaveLength(0);
+    expect(before.every(n => noteNumbers().includes(n))).toBe(true);
+    expect(noteGuides(GUIDES_ID).map(g => g.numInPage)).toEqual(onGuides);
+    expect(strokes.every(s => sdk.note.elements.some(e => e.numInPage === s.numInPage && e.layerNum === sketchLayer.layerId))).toBe(true);
+  });
+
+  it('TST-0005.25 (step 59): a typed layer name goes to insertLayer, and the elements carry the new layer\'s number', async () => {
+    noteWith(xOnly, [guidesLayer, MAIN, BACKGROUND]);
+    const screen = await open(xOnly);
+    await screen.press('Layer');
+    await screen.press('+ New layer');
+    await screen.typeName('Perspective 1');
+    await screen.press('Back');
+    await draw(screen);
+
+    const made = sdk.callsTo('insertLayer');
+    expect(made).toHaveLength(1);
+    expect(made[0].args[2]).toMatchObject({name: 'Perspective 1', isVisible: true});
+    const id = (made[0].args[2] as {layerId: number}).layerId;
+    expect(id).toBe(2);
+    expect(sdk.note.layers[0]).toMatchObject({name: 'Perspective 1', layerId: id});
+    expect(lastInserted().length).toBeGreaterThan(24);
+    expect(lastInserted().every(g => g.layerNum === id)).toBe(true);
+  });
+
+  it('TST-0005.26 (step 60): a typed name that is Sketch makes no second layer, and the elements go to Sketch\'s layer number', async () => {
+    noteWith(xOnly, [sketchLayer, guidesLayer, MAIN, BACKGROUND]);
+    const screen = await open(xOnly);
+    await screen.press('Layer');
+    await screen.press('+ New layer');
+    await screen.typeName('Sketch');
+    await screen.press('Back');
+    await draw(screen);
+
+    expect(sdk.callsTo('insertLayer')).toHaveLength(0);
+    expect(sdk.note.layers.filter(l => l.name === 'Sketch')).toHaveLength(1);
+    expect(lastInserted().length).toBeGreaterThan(24);
+    expect(lastInserted().every(g => g.layerNum === sketchLayer.layerId)).toBe(true);
+  });
+
+  it('TST-0005.28 (step 62, computer part): when insertLayer fails, nothing is drawn and the screen shows the error sentence', async () => {
+    noteWith(xOnly, [guidesLayer, MAIN, BACKGROUND]);
+    const before = noteNumbers();
+    // The tablet's own limit and its code are not known; any failing answer must be reported the same way.
+    sdk.fail('PluginFileAPI', 'insertLayer', 1599, 'too many layers');
+    const screen = await open(xOnly);
+    await screen.press('Layer');
+    await screen.press('+ New layer');
+    await screen.typeName('Too many');
+    await screen.press('Back');
+    await draw(screen);
+
+    expect(sdk.callsTo('insertLayer')).toHaveLength(1);
+    expect(sdk.callsTo('insertElements')).toHaveLength(0);
+    expect(noteNumbers()).toEqual(before);
+    expect(sdk.note.layers.map(l => l.name)).toEqual(['Guides', 'Main Layer', 'Background Layer']);
+    expect(screen.has('insertLayer failed: too many layers (code 1599)')).toBe(true);
+    expect(sdk.callsTo('closePluginView')).toHaveLength(0);
+    expect(screen.isDisabled('Draw')).toBe(false);
+  });
+
+  it('TST-0005.30 (step 64): Draw fan leaves the screen open with "Done. Close this screen to see the lines."', async () => {
+    sdk.setNote({layers: [MAIN, BACKGROUND]});
+    const screen = await mountScreen();
+    await screen.pressFan();
+    await screen.press('Draw fan');
+    await screen.wait(CLOSE_WAIT_MS);
+
+    expect(screen.has(DONE_MESSAGE)).toBe(true);
+    expect(sdk.callsTo('closePluginView')).toHaveLength(0);
+    expect(sdk.callsTo('insertElements')).toHaveLength(1);
+    expect(lastInserted().length).toBeGreaterThan(24);
+  });
+
+  it('TST-0005.31 (step 65, computer part): the fan screen clears the "Guides" layer, and the note keeps only the fan, which meets near (960, 1024)', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly);
+    const earlier = noteGuides(GUIDES_ID).map(g => g.numInPage as number);
+    expect(earlier.length).toBeGreaterThan(24);
+    const userBefore = userNumbers();
+    unmountAll();
+
+    sdk.setLasso([]);
+    const screen = await mountScreen();
+    await screen.pressFan();
+    await screen.press('Draw fan');
+    await screen.wait(CLOSE_WAIT_MS);
+
+    const cleared = sdk.callsTo('clearLayerElements');
+    expect(cleared).toHaveLength(1);
+    expect(cleared[0].args[2]).toBe(GUIDES_ID);
+    const remaining = noteGuides();
+    expect(remaining.some(g => earlier.includes(g.numInPage as number))).toBe(false);
+    expect(remaining.length).toBe(lastInserted().length);
+    expect(remaining.every(g => g.layerNum === GUIDES_ID)).toBe(true);
+    expect(userBefore.every(n => noteNumbers().includes(n))).toBe(true);
+    // Every fan line passes near (960, 1024), 40% of the way down the page; the horizon is level at that height.
+    const vp = at(960, 1024);
+    const sorted = sortGuides(remaining, [vp], 2);
+    expect(sorted.rest).toEqual([]);
+    expect(sorted.verticals).toEqual([]);
+    expect(sorted.fans[0].length).toBeGreaterThanOrEqual(24);
+    expect(sorted.thick).toHaveLength(1);
+    expect(isHorizontal(sorted.thick[0])).toBe(true);
+    expect(Math.abs(sorted.thick[0].points[0].y - vp.y)).toBeLessThanOrEqual(1);
+  });
+});
