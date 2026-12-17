@@ -56,7 +56,7 @@ counters:
   RISK: 9
   REL: 3
   TASK: 88
-  TST: 11
+  TST: 12
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
 # Current focus (set when something is actively being worked).
@@ -156,7 +156,7 @@ items:
       status: planned
       owner: "user:edwin"
       tasks: ["TASK-0081", "TASK-0082", "TASK-0083", "TASK-0084", "TASK-0085", "TASK-0086", "TASK-0087", "TASK-0088"]
-      tests: ["TST-0011"]
+      tests: ["TST-0011", "TST-0012"]
       risks: ["RISK-0009"]
   tasks:
     TASK-0088:
@@ -190,7 +190,7 @@ items:
       parent: FEAT-0011
     TASK-0082:
       file: docs/features/automated-device-checks/plan/tasks/TASK-0082-Screen-Tests-With-The-SDK-Mocked.md
-      status: backlog
+      status: done
       parent: FEAT-0011
     TASK-0081:
       file: docs/features/automated-device-checks/plan/tasks/TASK-0081-Probe-A-Pen-Stroke-On-A-Scratch-Note.md
@@ -604,6 +604,10 @@ items:
       file: "docs/tests/acceptance/TST-0011-Device-Checks-Run-By-Command.md"
       title: "The computer tests cover every step they can, and the short run sheet keeps only the tablet steps"
       status: draft
+    TST-0012:
+      file: "docs/features/automated-device-checks/plan/tests/TST-0012-Screen-Tests-With-The-SDK-Mocked.md"
+      title: "The plugin's screen, with the Supernote SDK mocked: 22 tablet steps run on the computer"
+      status: active
   releases:
     REL-0001:
       file: "docs/releases/REL-0001-v1.0.0.md"
@@ -654,8 +658,8 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 88
-    tasks_done: 53
-    tests_total: 1
+    tasks_done: 54
+    tests_total: 2
     tests_passing: 0
     tests_failing: 0
     issues_open: 3

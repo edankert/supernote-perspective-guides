@@ -81,7 +81,7 @@ Out of scope:
 - The plugin's source is unchanged by this feature.
 
 ## Verification
-Not built yet. [[TST-0011-Device-Checks-Run-By-Command]] is the acceptance check. [[TASK-0082-Screen-Tests-With-The-SDK-Mocked]], [[TASK-0087-Draw-Tests-Against-An-In-Memory-Note]] and [[TASK-0088-Template-Tests-On-A-Built-Template-Picture]] each add a test note with a command once their tests exist.
+Building. [[TST-0011-Device-Checks-Run-By-Command]] is the acceptance check. [[TST-0012-Screen-Tests-With-The-SDK-Mocked]] runs the 22 screen steps (TASK-0082). [[TASK-0082-Screen-Tests-With-The-SDK-Mocked]], [[TASK-0087-Draw-Tests-Against-An-In-Memory-Note]] and [[TASK-0088-Template-Tests-On-A-Built-Template-Picture]] each add a test note with a command once their tests exist.
 
 ## Spec-ambiguity check (2026-12-17)
 - **Terms.** "The manual tests" means the steps whose result shows only on the tablet. "On the computer" means Jest in `npm test`, run locally and in CI, with no tablet attached.
