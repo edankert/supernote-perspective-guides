@@ -6,7 +6,7 @@ status: backlog
 phase:
 owner: user:edwin
 created: 2026-12-09
-updated: 2026-12-17
+updated: "2026-12-17"
 source: ["Edwin, 2026-12-09: \"Mark it as done, I have reviewed. Next steps\""]
 parent: "[[FEAT-0002-Two-And-Three-Point]]"
 effort: "S"
@@ -35,3 +35,9 @@ Move [[TST-0003-Guides-From-Marks-On-Device]] from `draft` to `active` when the 
   - (2) Answer cockpit card 27a79af35fd5: push `main` now so CI runs the tests, or wait for 1.3.0.
 - **Next:** write Edwin's results into TST-0003's Evidence, then tick both boxes. Anything that failed becomes a fix or an open question under FEAT-0002.
 - **Set aside:** driving the tablet by command (FEAT-0011 TASK-0081, 0083 to 0085, cancelled). Edwin: "I can do the manual tests on the supernote, the ask is for you to automate as much as possible on the computer."
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-17 (user:edwin)
+> The automated tests (FEAT-0011) pass locally (629 tests) but CI hasn't run them, because main is 31 commits ahead of GitHub and pushes normally go with a release. The commits change only tests and notes, not the plugin. Push main now so CI can check them?
+> → Accept — option 1: Push now: Recommended. Push main without a release; I wait for CI to go green, then FEAT-0011 can close after a short round-2 review.
