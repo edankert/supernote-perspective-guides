@@ -448,10 +448,6 @@ items:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0018-Vertical-Lines-On-Off.md
       status: done
       parent: FEAT-0002
-    TASK-0017:
-      file: docs/features/two-and-three-point/plan/tasks/TASK-0017-Guides-Stop-At-Template-Lines.md
-      status: doing
-      parent: FEAT-0002
     TASK-0015:
       file: docs/features/two-and-three-point/plan/tasks/TASK-0015-Any-Number-Of-Points.md
       status: done
@@ -674,7 +670,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 90
-    tasks_done: 66
+    tasks_done: 67
     tests_total: 4
     tests_passing: 0
     tests_failing: 0
