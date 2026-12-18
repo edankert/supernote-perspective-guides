@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0008
 title: "Guides in real-time recognition notes, drawn as in a PDF"
-status: planned
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-15

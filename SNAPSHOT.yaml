@@ -62,8 +62,8 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0013"
-  task: "TASK-0111"
+  feature: "FEAT-0008"
+  task: "TASK-0104"
   note: "Next: 1.3.0 in the build order of FEAT-0013's plan. On 2026-12-18 Edwin added FEAT-0008 (guides in recognition notes), FEAT-0015 (undo a drawing with one tap), ISS-0004 (TASK-0111) and ISS-0011 (in TASK-0093). 1.3.0 now holds seven features and 13 open tasks; next are steps 5 (TASK-0111) and 6 (TASK-0104). Edwin chose one tablet sitting at the end (TASK-0096, cockpit card 54e942c19747), so the early tries TASK-0105 and TASK-0109 are cancelled. ISS-0001, ISS-0003, ISS-0005 and ISS-0006 are fixed."
   issue: ""
   release: ""
@@ -133,7 +133,7 @@ items:
     FEAT-0008:
       file: "docs/features/guides-in-recognition-notes/FEAT-0008-Guides-In-Real-Time-Recognition-Notes.md"
       title: "Guides in real-time recognition notes, drawn as in a PDF"
-      status: planned
+      status: doing
       owner: "user:edwin"
       tasks: ["TASK-0104", "TASK-0105", "TASK-0106"]
       tests: ["TST-0016"]
@@ -231,7 +231,7 @@ items:
       depends: [TASK-0104]
     TASK-0104:
       file: docs/features/guides-in-recognition-notes/plan/tasks/TASK-0104-A-Recognition-Note-Draws-Guides-As-A-PDF-Does.md
-      status: backlog
+      status: doing
       parent: FEAT-0008
       depends: [TASK-0095]
     TASK-0103:

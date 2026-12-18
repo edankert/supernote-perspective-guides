@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0104
 title: "A real-time recognition note draws guides the way a PDF does, instead of refusing"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-18
