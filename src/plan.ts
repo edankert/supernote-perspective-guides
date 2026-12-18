@@ -344,6 +344,68 @@ export function guideElementsToRemove(
   return elementsInsideRects(guides, layerId, rects, tolerance, region);
 }
 
+/** The part of a lasso element this module reads (`getLassoElements`); `type` 700 is a straight line or other shape. */
+export type LassoElement = {type?: number; userData?: unknown; geometry?: MarkShape | null};
+
+/** The element type of a shape such as a straight line; a freehand stroke is type 0. */
+export const SHAPE_ELEMENT_TYPE = 700;
+
+/** Two points this close (page pixels, on each axis) count as the same point when a geometry is matched to its element. */
+const SAME_POINT_PX = 0.5;
+
+function sameShape(a: MarkShape, b: MarkShape): boolean {
+  if (a?.type !== b?.type) {
+    return false;
+  }
+  const near = (p: Point, q: Point) => Math.abs(p.x - q.x) <= SAME_POINT_PX && Math.abs(p.y - q.y) <= SAME_POINT_PX;
+  const pa = Array.isArray(a.points) ? a.points : [];
+  const pb = Array.isArray(b.points) ? b.points : [];
+  if (pa.length > 0 || pb.length > 0) {
+    return pa.length === pb.length && pa.every((p, i) => near(p, pb[i]));
+  }
+  return !!a.ellipseCenterPoint && !!b.ellipseCenterPoint && near(a.ellipseCenterPoint, b.ellipseCenterPoint);
+}
+
+/** How a lasso's marks were found: `how` is the device log's words for it. */
+export type LassoMarks = {shapes: MarkShape[]; tagged: number; how: string};
+
+/**
+ * The shapes of a lasso without this plugin's own guides (TASK-0078). `getLassoGeometries` gives shapes with no tag, and
+ * `getLassoElements` gives tags with the shapes, so each element that carries a `pg1` tag takes out the first geometry that
+ * is the same shape, at any pen width. When a tagged element matches no geometry, the shapes come from the untagged
+ * type 700 elements instead. A line with another plugin's tag has no `pg1` tag, so it stays a mark. With no elements
+ * (`getLassoElements` failed, or `null`) the geometries are used as they are and the pen rule in `readMarks` applies.
+ * With no geometries (`null`, `getLassoGeometries` failed) the shapes come from the untagged type 700 elements.
+ */
+export function lassoMarks(geometries: MarkShape[] | null, elements: LassoElement[] | null): LassoMarks {
+  if (!elements) {
+    return {shapes: geometries ?? [], tagged: 0, how: 'the geometries alone'};
+  }
+  const taggedEls = elements.filter(el => readTag(el?.userData) !== null);
+  const untaggedShapes = elements.filter(el => readTag(el?.userData) === null && el?.type === SHAPE_ELEMENT_TYPE && el.geometry).map(el => el.geometry as MarkShape);
+  if (!geometries) {
+    return {shapes: untaggedShapes, tagged: taggedEls.length, how: 'the type 700 elements'};
+  }
+  const taken = new Set<number>();
+  let unmatched = 0;
+  for (const el of taggedEls) {
+    if (el.type !== SHAPE_ELEMENT_TYPE) {
+      continue;
+    }
+    const geo = el.geometry;
+    const i = geo ? geometries.findIndex((g, j) => !taken.has(j) && sameShape(g, geo)) : -1;
+    if (i < 0) {
+      unmatched++;
+    } else {
+      taken.add(i);
+    }
+  }
+  if (unmatched > 0) {
+    return {shapes: untaggedShapes, tagged: taggedEls.length, how: unmatched + ' tagged shapes matching no geometry, so the type 700 elements'};
+  }
+  return {shapes: geometries.filter((_, j) => !taken.has(j)), tagged: taggedEls.length, how: 'the geometries without the tagged ones'};
+}
+
 /** How many of the elements numbered `nums` carry this plugin's tag; the device log says it after a draw with Replace. */
 export function taggedAmong(elements: LayerElement[], nums: number[]): number {
   const wanted = new Set(nums);
@@ -698,11 +760,11 @@ export const WHITE_PEN = 254;
  * What one page element does to the panel walls (FEAT-0006): `'line'` for a straight line that adds a wall (dark) or
  * clears one (white), `'white-stroke'` for a white freehand stroke that clears walls, `'skip'` for everything else.
  * Skipped: elements on another layer than the chosen one, anything on the plugin's guides layer, the plugin's own
- * guides wherever they are, the lassoed marks, and dark freehand strokes (whose points are then never read, as each read
+ * guides wherever they are (by their `pg1` tag at any width, else by the guide pen), the lassoed marks, and dark freehand strokes (whose points are then never read, as each read
  * is a slow device call).
  */
 export function pageStrokeKind(
-  el: {layerNum?: number; geometry?: {type?: string; points?: unknown; penWidth?: number; penColor?: number} | null; stroke?: {penColor?: number} | null} | null | undefined,
+  el: {layerNum?: number; userData?: unknown; geometry?: {type?: string; points?: unknown; penWidth?: number; penColor?: number} | null; stroke?: {penColor?: number} | null} | null | undefined,
   layerId: number,
   guidesLayerId: number | null,
   marks: {points?: Point[] | null}[],
@@ -711,7 +773,11 @@ export function pageStrokeKind(
     return 'skip';
   }
   const geo = el.geometry;
-  if (geo && isPluginGuide({type: geo.type ?? '', penWidth: geo.penWidth, penColor: geo.penColor} as MarkShape)) {
+  // A line with this plugin's tag is a guide at any pen width; a line with another plugin's tag is read like the user's.
+  if (readTag(el.userData)) {
+    return 'skip';
+  }
+  if (!isOtherPluginTag(el.userData) && geo && isPluginGuide({type: geo.type ?? '', penWidth: geo.penWidth, penColor: geo.penColor} as MarkShape)) {
     return 'skip';
   }
   if (geo && Array.isArray(geo.points) && geo.points.length >= 2) {

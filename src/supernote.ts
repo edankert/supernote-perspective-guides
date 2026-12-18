@@ -6,7 +6,7 @@ import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, fillInkIslands, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
-import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, PAGE_FULL_MESSAGE, guideElementsToRemove, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
+import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 import {newDrawingId, writeTag} from './tag';
 
@@ -679,14 +679,54 @@ export async function prepareTemplateRegion(
 }
 
 
-/** Reads the lasso-selected geometries as parsed shapes. */
+/** Frees the device's copy of each lasso element: recycle() where an element has it, else recycleElement with its uuid. Changes nothing in the note. */
+async function releaseLassoElements(elements: Record<string, any>[]): Promise<void> {
+  for (const el of elements) {
+    try {
+      if (typeof el?.recycle === 'function') {
+        await el.recycle();
+      } else if (typeof el?.uuid === 'string' && el.uuid !== '') {
+        PluginCommAPI.recycleElement(el.uuid);
+      }
+    } catch {
+      // a copy that cannot be freed does no harm to the note
+    }
+  }
+}
+
+/**
+ * Reads the lasso as marks, without the plugin's own guides (TASK-0078). The shapes come from getLassoGeometries and the
+ * tags from getLassoElements (`lassoMarks`, in plan.ts, does the matching). When getLassoElements fails the geometries are
+ * used alone, so only guides in the guide pen are left out, and the device log says so. When getLassoGeometries fails and
+ * getLassoElements works, the shapes come from the type 700 elements. When both fail, the read stops with an error.
+ * Every lasso element is released afterwards. The device log gets the time getLassoElements took.
+ */
 export async function readLassoShapes(): Promise<MarkShape[]> {
   await ensurePermission(FILE_READ);
-  const res = (await PluginCommAPI.getLassoGeometries()) as ApiResponse<MarkShape[]>;
-  if (!res?.success) {
-    throw new Error('getLassoGeometries failed: ' + describeError(res));
+  const geo = (await PluginCommAPI.getLassoGeometries()) as ApiResponse<MarkShape[]>;
+  const geometries = geo?.success ? (Array.isArray(geo.result) ? geo.result : []) : null;
+  const t0 = Date.now();
+  let res: ApiResponse<Record<string, any>[]> | null = null;
+  try {
+    res = (await PluginCommAPI.getLassoElements()) as ApiResponse<Record<string, any>[]>;
+  } catch (e) {
+    console.log('PGLOG lasso: getLassoElements threw: ' + (e instanceof Error ? e.message : String(e)));
   }
-  return res.result ?? [];
+  const elements = res?.success && Array.isArray(res.result) ? res.result : null;
+  if (!elements) {
+    console.log('PGLOG lasso: getLassoElements failed (' + (res ? describeError(res) : 'no response') + '), so the marks come from the geometries alone');
+    if (!geometries) {
+      throw new Error('getLassoGeometries failed: ' + describeError(geo));
+    }
+    return geometries;
+  }
+  try {
+    const found = lassoMarks(geometries, elements);
+    console.log('PGLOG lasso: ' + elements.length + ' elements in ' + (Date.now() - t0) + ' ms, ' + found.tagged + ' with the pg1 tag left out; ' + found.shapes.length + ' shapes from ' + found.how);
+    return found.shapes;
+  } finally {
+    await releaseLassoElements(elements);
+  }
 }
 
 /** A real-time recognition note has no layers; the device refuses getLayers on it with code 804. */

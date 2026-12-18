@@ -346,7 +346,7 @@ items:
       depends: [TASK-0073, TASK-0078, TASK-0095]
     TASK-0078:
       file: docs/features/line-width/plan/tasks/TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides.md
-      status: doing
+      status: done
       parent: FEAT-0010
       depends: [TASK-0073]
     TASK-0077:
@@ -843,7 +843,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 111
-    tasks_done: 88
+    tasks_done: 89
     tests_total: 4
     tests_passing: 0
     tests_failing: 0

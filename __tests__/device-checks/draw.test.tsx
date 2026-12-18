@@ -1010,6 +1010,42 @@ describe('a panel from the template that holds ink which closes nothing off', ()
   });
 });
 
+describe('the lasso skips the plugin\'s tagged guides at any width (TASK-0078)', () => {
+  const lineAt = (a: Pt, b: Pt, penWidth = 100) => ({type: 'straightLine', points: [a, b], penWidth, penColor: 0});
+  const asElement = (g: ReturnType<typeof lineAt>, userData?: string) => ({type: 700, geometry: g, ...(userData ? {userData} : {})});
+  // Two lines that cross make one vanishing point, and a third line the marks cannot use would change the message.
+  const crossing = [lineAt(at(300, 1200), at(700, 1000)), lineAt(at(1500, 1200), at(1100, 1000)), lineAt(at(400, 500), at(800, 520))];
+  const wide = lineAt(at(200, 2000), at(1700, 2100), 2304);
+
+  it('a lasso of three marks and a tagged guide at 2304 units reads the three marks', async () => {
+    const baseline = (await open(crossing)).texts();
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      sdk.setLassoElements([...crossing.map(g => asElement(g)), asElement(wide, 'pg1|k3x9a2|guide')]);
+      const screen = await open([...crossing, wide]);
+      expect(screen.texts()).toEqual(baseline);
+      const logged = log.mock.calls.map(c => String(c[0]));
+      expect(logged.some(l => l.startsWith('PGLOG lasso: 4 elements in ') && l.includes('1 with the pg1 tag left out; 3 shapes'))).toBe(true);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('a lasso whose getLassoElements fails still reads the marks from the geometries, and the log says so', async () => {
+    const baseline = (await open(crossing)).texts();
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      sdk.setLassoElements(null);
+      const screen = await open(crossing);
+      expect(screen.texts()).toEqual(baseline);
+      const logged = log.mock.calls.map(c => String(c[0]));
+      expect(logged.some(l => l.includes('getLassoElements failed') && l.includes('the geometries alone'))).toBe(true);
+    } finally {
+      log.mockRestore();
+    }
+  });
+});
+
 describe('every guide line carries the pg1 tag (TASK-0073)', () => {
   type Tagged = {numInPage?: number; layerNum?: number; userData?: unknown; geometry?: {points?: Pt[]; penWidth?: number} | null};
   /** The tags of the guides in the note's elements now, as [drawing id, part]. */

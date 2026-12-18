@@ -86,6 +86,8 @@ function makeNote(setup: NoteSetup = {}): Note {
 export function createSdk() {
   let note: Note = makeNote();
   let lasso: unknown[] = [];
+  /** What getLassoElements returns; null makes it fail, as it does on a device that cannot read the lasso's elements. */
+  let lassoElements: unknown[] | null = null;
   let calls: Call[] = [];
   let failures = new Map<string, Failure>();
   let listeners: ButtonListener[] = [];
@@ -130,6 +132,10 @@ export function createSdk() {
     /** Sets what the lasso returns. */
     setLasso(shapes: unknown[]): void {
       lasso = shapes;
+    },
+    /** Sets what getLassoElements returns (the lasso's elements, with their tags); null, the default, makes the call fail. */
+    setLassoElements(elements: unknown[] | null): void {
+      lassoElements = elements;
     },
     /** 1 or 2 grants the permission, 0 or -1 refuses it. */
     setPermission(value: number): void {
@@ -181,6 +187,7 @@ export function createSdk() {
     reset(): void {
       note = makeNote();
       lasso = [];
+      lassoElements = null;
       calls = [];
       failures = new Map();
       listeners = [];
@@ -217,6 +224,11 @@ export function createSdk() {
       getCurrentFilePath: (...args: unknown[]) => call('PluginCommAPI', 'getCurrentFilePath', args, () => ok(note.filePath)),
       getCurrentPageNum: (...args: unknown[]) => call('PluginCommAPI', 'getCurrentPageNum', args, () => ok(note.page)),
       getLassoGeometries: (...args: unknown[]) => call('PluginCommAPI', 'getLassoGeometries', args, () => ok(clone(lasso))),
+      getLassoElements: (...args: unknown[]) =>
+        call('PluginCommAPI', 'getLassoElements', args, () =>
+          lassoElements === null ? {success: false, error: {code: 500, message: 'no lasso elements'}} : ok(clone(lassoElements)),
+        ),
+      recycleElement: (...args: unknown[]) => call('PluginCommAPI', 'recycleElement', args, () => true),
       /** A blank element, as the device makes one; the plugin fills in the layer, page and geometry. */
       createElement: (...args: unknown[]) => call('PluginCommAPI', 'createElement', args, () => ok({type: args[0] as number})),
       reloadFile: (...args: unknown[]) => call('PluginCommAPI', 'reloadFile', args, () => ok(true)),

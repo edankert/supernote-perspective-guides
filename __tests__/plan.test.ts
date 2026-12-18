@@ -1,5 +1,5 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, cutGuideLines, cutCurvedLines, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freeLayerId, canMakeLayer, fanPicksLayer, PAGE_FULL_MESSAGE, freshLayerName, guideElementsToRemove, taggedAmong, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, cutGuideLines, cutCurvedLines, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freeLayerId, canMakeLayer, fanPicksLayer, PAGE_FULL_MESSAGE, freshLayerName, guideElementsToRemove, lassoMarks, taggedAmong, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
 import * as plan from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {guideLines} from '../src/guides';
@@ -739,6 +739,57 @@ describe('pageStrokeKind: which page elements shape the panel (FEAT-0006, TASK-0
   });
   it('skips a missing element', () => {
     expect(pageStrokeKind(null, MAIN, GUIDES, [])).toBe('skip');
+  });
+  // TASK-0078: a pg1 tag marks the plugin's own guide at any pen width.
+  const tagged = (width: number, userData: string, colour = 0) => ({...line(MAIN, colour, undefined, width), userData});
+  it('skips a line with a pg1 tag at 144 (0.075) and at 2304 (2.0), in any colour', () => {
+    expect(pageStrokeKind(tagged(144, 'pg1|k3x9a2|guide'), MAIN, GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(tagged(2304, 'pg1|k3x9a2|guide'), MAIN, GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(tagged(2304, 'pg1|k3x9a2|horizon', 254), MAIN, GUIDES, [])).toBe('skip');
+  });
+  it('still reads a wide line with no tag as a wall', () => {
+    expect(pageStrokeKind(line(MAIN, 0, undefined, 2304), MAIN, GUIDES, [])).toBe('line');
+  });
+  it('reads a line with another plugin\'s tag like the user\'s, even in the guide pen', () => {
+    expect(pageStrokeKind(tagged(2304, 'fg1|k3x9a2|ball'), MAIN, GUIDES, [])).toBe('line');
+    expect(pageStrokeKind(tagged(GUIDE_WIDTH, 'tf1|k3x9a2|ball', LINE_COLOURS[0].penColor), MAIN, GUIDES, [])).toBe('line');
+  });
+});
+
+describe('lassoMarks: the lasso without the plugin\'s tagged guides (TASK-0078)', () => {
+  const geo = (x: number, y: number, penWidth = 100) => ({type: 'straightLine', points: [{x, y}, {x: x + 100, y: y + 50}], penWidth, penColor: 0});
+  const el = (g: ReturnType<typeof geo>, userData?: string) => ({type: 700, geometry: g, ...(userData ? {userData} : {})});
+  const marksA = [geo(100, 100), geo(300, 100), geo(500, 100)];
+  it('leaves out a tagged guide at 2304 units and keeps the three marks', () => {
+    const guide = geo(700, 700, 2304);
+    const got = lassoMarks([...marksA, guide], [...marksA.map(g => el(g)), el(guide, 'pg1|k3x9a2|guide')]);
+    expect(got.shapes).toEqual(marksA);
+    expect(got.tagged).toBe(1);
+  });
+  it('matches by the shape, whatever the order of the two lists', () => {
+    const guide = geo(700, 700, 144);
+    const got = lassoMarks([guide, ...marksA], [el(guide, 'pg1|k3x9a2|guide'), ...marksA.map(g => el(g))]);
+    expect(got.shapes).toEqual(marksA);
+  });
+  it('keeps a line with another plugin\'s tag as a mark', () => {
+    const figure = geo(700, 700, 100);
+    const got = lassoMarks([...marksA, figure], [...marksA.map(g => el(g)), el(figure, 'fg1|k3x9a2|ball')]);
+    expect(got.shapes).toHaveLength(4);
+    expect(got.tagged).toBe(0);
+  });
+  it('takes the shapes from the untagged type 700 elements when a tagged element matches no geometry', () => {
+    const guide = geo(700, 700, 2304);
+    const got = lassoMarks(marksA, [...marksA.map(g => el(g)), el(guide, 'pg1|k3x9a2|guide')]);
+    expect(got.shapes).toEqual(marksA);
+    expect(got.how).toContain('type 700');
+  });
+  it('uses the geometries as they are with no elements', () => {
+    expect(lassoMarks(marksA, null)).toEqual({shapes: marksA, tagged: 0, how: 'the geometries alone'});
+  });
+  it('uses the untagged type 700 elements with no geometries, and ignores strokes', () => {
+    const guide = geo(700, 700, 2304);
+    const got = lassoMarks(null, [...marksA.map(g => el(g)), el(guide, 'pg1|k3x9a2|guide'), {type: 0, geometry: null}]);
+    expect(got.shapes).toEqual(marksA);
   });
 });
 
