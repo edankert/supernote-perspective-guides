@@ -1,0 +1,36 @@
+---
+type: "[[task]]"
+id: TASK-0099
+title: "Use the native decode for good, and carry it to Composition Guides and Comic Panels"
+status: backlog
+phase:
+owner: user:edwin
+created: 2026-12-18
+updated: 2026-12-18
+source: ["Edwin, 2026-12-18, answering the proposal on cockpit card 8507d776400e to probe native PNG decoding: \"Make it so.\""]
+parent: "[[FEAT-0016-Panel-Found-In-About-A-Second]]"
+effort: "S"
+due: ""
+depends: ["[[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]"]
+blocks: []
+related: ["[[RISK-0004-Png-Decoding-Dependency]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]"]
+tests: ["[[TST-0015-Panel-Found-In-About-A-Second-On-Device]]"]
+---
+
+# Use the native decode for good, and carry it to Composition Guides and Comic Panels
+
+Only if [[TASK-0098-Run-The-Native-Decode-On-The-Tablet]] passes. The plugin stops running the JavaScript decode beside the native one, and the other panel plugins get the same module.
+
+## Definition of Done
+- [ ] The debug comparison (decoding both ways on the first read) is removed. The JavaScript decode stays only as the fallback when the native module is missing or fails.
+- [ ] A shared note in `supernote-plugins-common` describes the module: the method, the ink rule, the bitset format, the `ReactPackage` registration, and the build check (`app.npk` and `nativeCodePackage`). It links `/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0012-Picking-A-Panel.md`, which holds the shared panel rules. That note is written in that repo by a session working there; this repo only links it.
+- [ ] [[RISK-0004-Png-Decoding-Dependency]] is closed or rewritten to the native decode, and [[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]'s speed section is updated.
+- [ ] `npm test` passes and `npm run build:plugin` succeeds.
+
+## Steps
+- [ ] Remove the comparison code from `src/supernote.ts`.
+- [ ] Ask for the shared note in `supernote-plugins-common` (a step for a session in that repo), and link it here and in the feature note.
+- [ ] Update the risks.
+
+## Notes
+Composition Guides and Comic Panels each get their own task in their own repo when Edwin asks; this task only makes the shared note exist.

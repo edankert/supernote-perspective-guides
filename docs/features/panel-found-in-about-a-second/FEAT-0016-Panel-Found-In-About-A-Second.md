@@ -1,0 +1,103 @@
+---
+type: "[[feature]]"
+id: FEAT-0016
+title: "The panel is found in about a second: the template picture is decoded natively"
+status: planned
+phase:
+owner: user:edwin
+created: 2026-12-18
+updated: 2026-12-18
+source: ["Edwin, 2026-12-18, answering the proposal on cockpit card 8507d776400e to probe native PNG decoding: \"Make it so.\"", "Edwin, 2026-12-18, his reason: \"The reason why I think this is currently not fast enough is because it seems to be extremely fast to paint the page + panels on the composition guides settings screen (this must have read the data and then have taken that data and parsed it and displayed it on this page) but really slow to then parse it again and identify the panels. So, yes we need to find a faster way to parse this data, do we need this javascript utility for this can we not just write this ourselves?\""]
+goal: "The first draw on a template page after the plugin starts takes about a second to read the template, not 26 seconds, because Android decodes the template picture natively and the plugin no longer unpacks it in JavaScript."
+requirements: []
+tasks: ["[[TASK-0097-Probe-Native-Template-Decoding]]", "[[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]", "[[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]"]
+release: ""
+acceptance_exception: ""
+acceptance: ""
+design: ""
+reviewed_by: ""
+review_date: ""
+review_verdict: ""
+review_round: ""
+related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0004-Png-Decoding-Dependency]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]", "[[RISK-0002-Line-Insert-Speed]]", "[[TASK-0016-Probe-Page-Pictures]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[TASK-0046-Show-Progress-While-Drawing]]", "[[FEAT-0009-Panel-Edges-From-Several-Layers]]"]
+---
+
+# The panel is found in about a second: the template picture is decoded natively
+
+## Goal
+The first draw on a template page after the plugin starts spends about 26 seconds reading the template. This feature brings that down to about a second by letting Android decode the template picture in native code, instead of the plugin decoding it byte by byte in JavaScript. It starts with a probe: a small native module, built with `npm run build:plugin`, that Edwin runs on the tablet. Only if the probe passes does the plugin switch for good.
+
+No release is set. If the probe works, the feature is a candidate for 1.3.0; Edwin decides.
+
+> [!quote] As requested (Edwin, 2026-12-18)
+> Make it so.
+
+> [!quote] Edwin's reason (2026-12-18)
+> The reason why I think this is currently not fast enough is because it seems to be extremely fast to paint the page + panels on the composition guides settings screen (this must have read the data and then have taken that data and parsed it and displayed it on this page) but really slow to then parse it again and identify the panels. So, yes we need to find a faster way to parse this data, do we need this javascript utility for this can we not just write this ourselves?
+
+"Make it so" answers the proposal on cockpit card 8507d776400e: plan a probe of native PNG decoding to replace the 26-second JavaScript decode of the template picture.
+
+## Findings (checked 2026-12-18)
+- **Where the 26 seconds go.** The 1.2.0 release test log shows "PGTIME panel: template 26270 ms", made of "template unpack 12019 ms, unfilter 13446 ms". Everything else in a draw is small next to it: a cached template read takes 0 to 24 ms, `getElements` 30 ms to 2.2 s, the flood fill about 590 ms, and cutting the guides 255 to 308 ms.
+- **When it happens.** The template is read on the first draw per template after each plugin start. The result is kept in `inkMaps` in `src/supernote.ts`, which is module memory, so a restart loses it.
+- **The picture.** The SDK renders the template to a 1920 × 2560 RGBA PNG, about 20 MB once unpacked.
+- **Writing our own JavaScript decoder would not help.** Edwin asked whether the plugin could do without the JavaScript library. Only half of the time is the library: `pako` unpacks the data in 12 s. The other half, the row unfilter (13.5 s, `inkMapRows` in `src/pixels.ts`), is already the plugin's own code, and it is just as slow. The cause is the tablet's JavaScript engine running loops over 20 million bytes, whoever writes the loop.
+- **Why Composition Guides is fast.** Its settings screen shows the same kind of picture at once with React Native's `<Image source={{uri}}>` (`src/PanelPicker.tsx` line 179 in that repo). Android decodes that picture in native code; no JavaScript touches the pixels. This feature uses the same native decoder, and reads the pixels back from it.
+- **Supernote's build supports native code.** `buildPlugin.sh` finds Kotlin or Java `ReactPackage` classes in `android/app/src/main/java` that are registered in `MainApplication`. It builds them with the gradle task `buildCustomApkDebug`, puts the APK into the `.snplg` as `app.npk`, and sets `"nativeCodePackage": "/app.npk"` in the generated `PluginConfig.json`. The Mac has JDK 21 and the Android SDK at `/Users/edwin/Library/Android/sdk`.
+- **Not yet proven.** None of Edwin's plugins has shipped native code. Nobody has tried the native build here, and nobody knows yet whether PluginHost on the tablet loads the native package. `docs/ARCHITECTURE.md` (line 41) says `android/` is unused unless native modules are added.
+
+## Scope
+In scope:
+1. **A native module with one method** ([[TASK-0097-Probe-Native-Template-Decoding]]). It takes the PNG path and the cell size, decodes the picture with Android's `BitmapFactory`, applies the plugin's ink rule to each pixel, pools the pixels into 4 × 4 cells, and returns the cells with the width, the height and the time it took.
+2. **The JavaScript decode stays as the fallback.** When the native module is missing or fails, the plugin decodes in JavaScript as today, and the device log says why.
+3. **The build makes and ships the native package** with `npm run build:plugin`.
+4. **A tablet run** ([[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]) measures the native decode and checks that it finds the same panel as the JavaScript decode.
+5. **Afterwards, only if the probe passes** ([[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]): the plugin uses the native decode for good, and Composition Guides and Comic Panels get the same module through a shared note in `supernote-plugins-common`.
+
+Out of scope:
+- Keeping the ink map in a file across plugin restarts, and the other parked speed ideas in [[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]. They stay parked; with a one-second read, the file cache may no longer be worth building.
+- Any change to which pixels count as ink, how the panel is found, or what the report says.
+- The device calls of a draw (inserting, fetching and deleting lines; [[RISK-0002-Line-Insert-Speed]]).
+
+## Assumptions
+These are the readings the request most directly supports. The implementer builds them unless Edwin says otherwise.
+- **The ink rule stays exactly the same.** A pixel is ink when its alpha is above 128 and `299r + 587g + 114b` is below 128000 (`isInkPixel` in `src/pixels.ts`). The native code repeats this rule, so the panel does not change.
+- **The progress bar shows one step.** The native call is a single call, so "Reading the template" fills at once rather than in blocks. At about a second, nobody needs the blocks.
+- **The probe ships inside the normal build.** It is not a separate test build. If the native package does not load, the plugin falls back and behaves as today, so the build is safe to install.
+
+## Acceptance
+- After a plugin restart, the first draw on a template page logs "PGTIME panel: native decode N ms" with N under 2000.
+- That draw finds the same panel as the JavaScript decode: the same panel sentence on the screen, and the same count of ink cells in the device log.
+- When the native module is not there, the draw still works through the JavaScript decode and logs "PGTIME panel: native decode unavailable: …".
+- `npm run build:plugin` makes a `.snplg` that holds `app.npk`, and its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"`.
+
+## Verification
+Not built yet. [[TST-0015-Panel-Found-In-About-A-Second-On-Device]] is the acceptance check, run in [[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]. [[TST-0001-Geometry-Unit-Tests]] (`npm test`) gets a computer test that the native result unpacks to the same cell grid as `inkMapFromRaw`. The decode itself runs only on Android, so only the tablet can test it.
+
+## Spec-ambiguity check (2026-12-18)
+- Terms: "decode natively" means Android's own image decoder, called from a Kotlin module inside the plugin. "The template picture" is the PNG that `generateNoteTemplatePng` writes, as in [[FEAT-0006-Panels-Drawn-On-The-Page]].
+- Observable: each acceptance line names a log line, a time or a file in the package.
+- Bounded: the probe changes how the picture is decoded, not what counts as ink or how the panel is found. Carrying the module to the other plugins is a separate backlog task.
+- Verifiable: [[TST-0015-Panel-Found-In-About-A-Second-On-Device]] is written.
+- Conflicts: no `REQ-*` exists in this project. The one `ADR-*` is about line widths. Tensions are under Impact.
+- No requirement note is made, as in the other features of this project: the acceptance lines above are the criteria.
+- Sibling search: no earlier issue about template decoding speed (searched `docs/issues/` for "template", "decode", "slow", "26 s"). [[ISS-0003-A-Draw-Stops-While-The-Tablet-Sleeps]] mentions the 26-second decode only because a sleeping tablet pauses it; a one-second native call makes that pause much less likely. The earlier work is in [[RISK-0004-Png-Decoding-Dependency]] and the tasks it links.
+
+## Impact
+Checked: [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`), [[TASK-0016-Probe-Page-Pictures]] and [[TASK-0017-Guides-Stop-At-Template-Lines]] (the JavaScript decode), [[TASK-0044-One-Page-Read-Per-Draw]], [[TASK-0046-Show-Progress-While-Drawing]], [[FEAT-0009-Panel-Edges-From-Several-Layers]] (`planned`, 1.3.0), [[RISK-0004-Png-Decoding-Dependency]], [[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]], `docs/ARCHITECTURE.md`. Tensions:
+- **The progress bar of TASK-0046 shows fewer steps.** The "Reading the template" step fills in one go on the native path. The JavaScript path keeps its blocks.
+- **FEAT-0009 changes the same function.** Its [[TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order]] changes `prepareTemplateRegion`, which calls `readTemplateInkMap`. This feature changes only the decode inside `readTemplateInkMap` (`decodeTemplate`), so the two meet at one call and do not overlap. Whichever lands second rebases on the first.
+- **"Device calls stay in one file" (`docs/ARCHITECTURE.md`).** The native module is reached through `NativeModules`, which counts as a device call, so the wrapper lives in `src/supernote.ts`. The Kotlin code is a new place for logic; ARCHITECTURE.md gets a line for it.
+- **Phases.** The project uses no active phase; nothing here depends on parked work in PHASE-999.
+
+## Risks
+- [[RISK-0004-Png-Decoding-Dependency]] is the risk this feature answers. It gains the new hazards: a native build step that may fail on the Mac, a longer build, and a native package PluginHost may refuse to load. [[TASK-0097-Probe-Native-Template-Decoding]] updates it with what the build and the tablet show.
+- [[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]: its parked speed follow-ups now point here.
+- Risk scan: two triggers apply. A new build step (gradle builds an APK inside `npm run build:plugin`, which also makes each build slower) and a new artifact in the package (`app.npk`, and `nativeCodePackage` in `PluginConfig.json`). No new environment variable is needed beyond the Android SDK the Mac already has. No new licence exposure: `BitmapFactory` is part of Android. No new permission: the plugin already writes and reads the PNG in its own folder.
+
+## Links
+- Plan: `docs/features/panel-found-in-about-a-second/plan/PLAN.md`
+- Tasks: [[TASK-0097-Probe-Native-Template-Decoding]], [[TASK-0098-Run-The-Native-Decode-On-The-Tablet]], [[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]
+- Tests: [[TST-0015-Panel-Found-In-About-A-Second-On-Device]], [[TST-0001-Geometry-Unit-Tests]]
+- Code: `src/supernote.ts` (`readTemplateInkMap`, `decodeTemplate`, `inkMaps`), `src/pixels.ts` (`isInkPixel`, `inkMapRows`, `inkMapFromRaw`, `CellGrid`, `CELL`), `android/app/src/main/java/com/perspectiveguides/MainApplication.kt`, `buildPlugin.sh`
+- Shared panel rules for Composition Guides and Comic Panels: `/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0012-Picking-A-Panel.md`

@@ -5,12 +5,12 @@ title: "Reading page pictures needs a PNG decoder and may be slow on the device"
 status: open
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-18
 source: ["Edwin, 2026-12-10: \"1. option, template only or all the layers underneath. 2. yes\""]
 likelihood: medium
 impact: medium
-mitigation: ["[[TASK-0016-Probe-Page-Pictures]]"]
-related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]"]
+mitigation: ["[[TASK-0016-Probe-Page-Pictures]]", "[[TASK-0097-Probe-Native-Template-Decoding]]"]
+related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[FEAT-0016-Panel-Found-In-About-A-Second]]"]
 ---
 
 # Reading page pictures needs a PNG decoder and may be slow on the device
@@ -20,6 +20,9 @@ To stop guides at template lines, the plugin must read the pixels of a PNG the S
 
 ## What the device showed (2026-12-10)
 Reading the file works (`fetch('file://…')`, under 0.4 s for the template). Decoding with `upng-js` takes about 26 s for a full 1920 × 2560 page, so it cannot run on every draw. The plan is to decode each template once and keep a small ink map, keyed by the template's md5 ([[TASK-0016-Probe-Page-Pictures]]).
+
+## Native decoding is planned (2026-12-18)
+The decode still takes about 26 s on the device with `pako` and the plugin's own unfilter: the 1.2.0 release test logged "template unpack 12019 ms, unfilter 13446 ms". Both halves are JavaScript loops over about 20 MB, so a hand-written JavaScript decoder would be as slow. [[FEAT-0016-Panel-Found-In-About-A-Second]] plans a native Android module that decodes the picture with `BitmapFactory`, with the JavaScript decode kept as the fallback. Its probe, [[TASK-0097-Probe-Native-Template-Decoding]], updates this note with the build result, the build time and whether the tablet loads the native package.
 
 ## Mitigation
 - Measure reading and decoding on the device before building ([[TASK-0016-Probe-Page-Pictures]]).

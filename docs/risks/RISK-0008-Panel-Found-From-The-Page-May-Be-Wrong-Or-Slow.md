@@ -5,12 +5,12 @@ title: "The panel found from the page may be wrong or slow"
 status: open
 owner: user:edwin
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-18
 source: ["Edwin, 2026-12-11: how comic pages are made today (quoted under Goal)", "Edwin, 2026-12-11, asked whether the added lines are straight lines: \"I am not sure if I used straight lines but could do from now on if really required but ideally not, I used white pen to cover the lines.\"", "Edwin, 2026-12-11, correcting the earlier answer: \"Sorry, the panel lines are always using straight lines, I am not sure about the white pen covering the template lines though.\"", "Agreed with Edwin, 2026-12-11: fix it inside Perspective Guides first; the panel is found from the page as it looks"]
 likelihood: medium
 impact: medium
 mitigation: ["[[TASK-0040-Panel-Edges-From-The-Page]]", "[[TASK-0041-Run-Drawn-Panels-On-Device]]"]
-related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0002-Line-Insert-Speed]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]"]
+related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0002-Line-Insert-Speed]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[FEAT-0016-Panel-Found-In-About-A-Second]]"]
 ---
 
 # The panel found from the page may be wrong or slow
@@ -33,6 +33,8 @@ related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0002-Line-Insert-Spe
 Edwin's test page, 11 strokes, 2026-12-11. A draw after the template was read took about 27 s on 1.0.6 and 18.8 s on 1.0.8 ([[TASK-0044-One-Page-Read-Per-Draw]]). What is left is device calls: insert 8 s, fetch 6 s, delete 3 s. The first draw after the plugin starts also reads the template, about 24 s.
 
 ## Follow-ups on speed
+The slow first template read is now [[FEAT-0016-Panel-Found-In-About-A-Second]]: Edwin said "Make it so" on 2026-12-18 to a probe that decodes the template picture natively, which should cut the 26 s read to about a second. The three ideas below stay parked.
+
 Parked. Edwin, 2026-12-11, after the 1.0.10 timings: "Let's park the template saving for now, this works satisfactory." The three ideas below wait until Edwin asks for them.
 - Keep the template's ink map in a file, so a restart does not cost the 24 s template read.
 - Try `batchUpdatePageElements` to delete and insert in one call.

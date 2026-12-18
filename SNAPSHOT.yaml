@@ -49,22 +49,22 @@ counters:
   CHG:
     last_date: 0
   DES: 0
-  FEAT: 14
+  FEAT: 16
   ISS: 11
   PHASE: 0
   REQ: 0
   RISK: 9
   REL: 3
-  TASK: 96
-  TST: 14
+  TASK: 99
+  TST: 15
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0013"
-  task: ""
-  note: "Now: 1.3.0 is planned and nothing is started until Edwin says to build. It holds the four fixes of FEAT-0013 (Edwin answered its questions on card 99d4db789a1d), FEAT-0012 (the guide tag), FEAT-0010 (line width) and FEAT-0009 (panel edges from several layers). The build order across all four features is in FEAT-0013's plan: TASK-0092, 0093, 0094, 0095, then 0073, 0078, 0079, then 0074, 0075, 0076, then one tablet session (TASK-0096 with TASK-0080 and TASK-0077). One question is open for Edwin on FEAT-0013: whether the fan screen's Layer row shows only on a full page or always."
+  feature: "FEAT-0016"
+  task: "TASK-0097"
+  note: "Now: Edwin said \"Make it so\" on 2026-12-18 (cockpit card 8507d776400e) to a probe of native template decoding, FEAT-0016. TASK-0097 builds a Kotlin module that decodes the template picture natively, to cut the 26 s first template read to about a second; TASK-0098 is Edwin's tablet run. 1.3.0 (FEAT-0013, FEAT-0012, FEAT-0010, FEAT-0009) stays planned in the order in FEAT-0013's plan; FEAT-0016 has no release and is a candidate for 1.3.0 if the probe passes."
   issue: ""
   release: ""
 
@@ -148,6 +148,13 @@ items:
       status: backlog
       phase: PHASE-999
       owner: "user:edwin"
+    FEAT-0016:
+      file: "docs/features/panel-found-in-about-a-second/FEAT-0016-Panel-Found-In-About-A-Second.md"
+      title: "The panel is found in about a second: the template picture is decoded natively"
+      status: planned
+      owner: "user:edwin"
+      tasks: ["TASK-0097", "TASK-0098", "TASK-0099"]
+      risks: ["RISK-0004", "RISK-0008"]
     FEAT-0009:
       file: "docs/features/panel-edges-from-several-layers/FEAT-0009-Panel-Edges-From-Several-Layers.md"
       title: "Panel edges from several layers, with the template as one choice that can be left out"
@@ -180,6 +187,18 @@ items:
       fixes: ["ISS-0007", "ISS-0008", "ISS-0009", "ISS-0010"]
       risks: ["RISK-0008"]
   tasks:
+    TASK-0097:
+      file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0097-Probe-Native-Template-Decoding.md
+      status: backlog
+      parent: FEAT-0016
+    TASK-0098:
+      file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0098-Run-The-Native-Decode-On-The-Tablet.md
+      status: backlog
+      parent: FEAT-0016
+    TASK-0099:
+      file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0099-Native-Decoding-In-Every-Panel-Plugin.md
+      status: backlog
+      parent: FEAT-0016
     TASK-0096:
       file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0096-Run-The-Fixes-On-The-Tablet.md
       status: backlog
@@ -740,11 +759,11 @@ items:
 
 metrics:
   counts:
-    features_total: 14
+    features_total: 15
     features_done: 8
     phases_total: 1
     phases_done: 0
-    tasks_total: 96
+    tasks_total: 99
     tasks_done: 77
     tests_total: 4
     tests_passing: 0
