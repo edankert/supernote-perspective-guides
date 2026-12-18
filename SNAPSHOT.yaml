@@ -62,8 +62,8 @@ counters:
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0013"
-  task: "TASK-0095"
+  feature: "FEAT-0012"
+  task: "TASK-0073"
   note: "Next: 1.3.0 in the build order of FEAT-0013's plan. On 2026-12-18 Edwin added FEAT-0008 (guides in recognition notes), FEAT-0015 (undo a drawing with one tap), ISS-0004 (TASK-0111) and ISS-0011 (in TASK-0093). 1.3.0 now holds seven features and 21 open tasks, with an early tablet sitting (TASK-0105, TASK-0109) before FEAT-0009 and the final one (TASK-0096). ISS-0001, ISS-0003, ISS-0005 and ISS-0006 are fixed."
   issue: ""
   release: ""
@@ -140,7 +140,7 @@ items:
     FEAT-0012:
       file: "docs/features/guide-line-tags/FEAT-0012-Guide-Lines-Carry-A-Tag.md"
       title: "Every guide line carries a tag that names its drawing and its part"
-      status: planned
+      status: doing
       owner: "user:edwin"
       tasks: ["TASK-0073"]
     FEAT-0014:
@@ -371,7 +371,7 @@ items:
       depends: [TASK-0078]
     TASK-0073:
       file: docs/features/guide-line-tags/plan/tasks/TASK-0073-Guide-Lines-Carry-A-Tag.md
-      status: backlog
+      status: doing
       parent: FEAT-0012
     TASK-0071:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0071-No-Tilt-Sentence-When-The-Tilt-Is-Not-Drawn.md

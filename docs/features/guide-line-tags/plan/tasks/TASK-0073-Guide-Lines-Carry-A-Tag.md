@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0073
 title: "Every guide line carries a tag that names its drawing and its part"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-16

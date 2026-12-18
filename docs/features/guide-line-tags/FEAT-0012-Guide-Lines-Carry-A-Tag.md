@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0012
 title: "Every guide line carries a tag that names its drawing and its part"
-status: planned
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-17
