@@ -54,3 +54,8 @@ Test stand-in: `test-support/sdk.ts` gained `lassoElements` (open layer only by 
 Readings chosen: the fan screen's layer is cleared by lasso only when every element on it is a tagged guide; when the old way runs because of a user's stroke or an untagged guide, the same sentence as TASK-0107's is shown, although undo still takes the new guides away.
 
 The task stays `doing`: TST-0017 has no tablet verdict yet (TASK-0096).
+
+## Handoff (2026-12-18)
+- **Done:** built in 1.2.16 (commit 7c2215e); every box is ticked. The status stays `doing` because the validator refuses `done` while [[TST-0017-Undo-A-Drawing-On-Device]] has no tablet verdict; [[TASK-0110-Run-Undo-Of-A-Drawing-On-Device]] runs it in [[TASK-0096-Run-The-Fixes-On-The-Tablet]].
+- **Next in the 1.3.0 order:** steps 12 to 14 (FEAT-0009). Another session's uncommitted edit to the FEAT-0009 note says it should use the shared panel picker (supernote-plugins-common REF-0012), which is not finished. Edwin decides on cockpit card d3f206582ddb: move FEAT-0009 to 1.3.1, build it as planned, or wait.
+- **Edwin's words:** "start building 1.3.0 in the planned order".
