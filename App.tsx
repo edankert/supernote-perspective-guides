@@ -352,6 +352,19 @@ function App(): React.JSX.Element {
     return () => sub.remove();
   }, []);
 
+  /** A clean draw closes the screen; a failure or a note to read keeps it open with one plain sentence. */
+  const finishDraw = useCallback(async (drawn: DrawReport) => {
+    if (closesAfterDraw(drawn)) {
+      // Show the bar full for a moment, so the draw visibly ends before the screen closes (Edwin: "the last block never filled").
+      drawRun.current.full = true;
+      setTick(t => t + 1);
+      await new Promise<void>(resolve => setTimeout(resolve, 700));
+      closeScreen();
+      return;
+    }
+    setMessage(afterDrawMessage(drawn));
+  }, []);
+
   const draw = useCallback(async () => {
     if (!page) {
       return;
@@ -377,13 +390,13 @@ function App(): React.JSX.Element {
           {widths: painted.map(p => p.penWidth), oldGuides},
         ),
       );
-      setMessage(afterDrawMessage(drawn, true));
+      await finishDraw(drawn);
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
       setBusy(false);
     }
-  }, [page, count, shade, horizon, oldGuides]);
+  }, [page, count, shade, horizon, oldGuides, finishDraw]);
 
   /** The layer the guides screen draws on, as chosen in the layer row. */
   const layerChoice: LayerChoice = useMemo(
@@ -399,19 +412,6 @@ function App(): React.JSX.Element {
     [layers, layerTarget?.exists, layerTarget?.layerId],
   );
   const stopAt = useMemo(() => resolveStopAt(stopChoices, stopAtPick), [stopChoices, stopAtPick]);
-
-  /** A clean draw closes the screen; a failure or a note to read keeps it open with one plain sentence. */
-  const finishDraw = async (drawn: DrawReport) => {
-    if (closesAfterDraw(drawn)) {
-      // Show the bar full for a moment, so the draw visibly ends before the screen closes (Edwin: "the last block never filled").
-      drawRun.current.full = true;
-      setTick(t => t + 1);
-      await new Promise<void>(resolve => setTimeout(resolve, 700));
-      closeScreen();
-      return;
-    }
-    setMessage(afterDrawMessage(drawn));
-  };
 
   /**
    * "Lines: Curved": fish-eye for one point, four-point for two level points; each curve is one element. `tilt` is the
@@ -465,7 +465,7 @@ function App(): React.JSX.Element {
       {widths: painted.map(c => c.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
     );
     await finishDraw(drawn);
-  }, [count, spokes, bend, twoPoints, grid, shade, horizon, lasso, stopAt, layerChoice, oldGuides]);
+  }, [count, spokes, bend, twoPoints, grid, shade, horizon, lasso, stopAt, layerChoice, oldGuides, finishDraw]);
 
   const drawGuides = useCallback(async () => {
     const input = marks ? guidesInput(marks, linesChoice) : null;
@@ -532,7 +532,7 @@ function App(): React.JSX.Element {
     } finally {
       setBusy(false);
     }
-  }, [page, marks, count, shade, horizon, lasso, stopAt, verticals, grid, linesChoice, drawCurved, layerChoice, oldGuides]);
+  }, [page, marks, count, shade, horizon, lasso, stopAt, verticals, grid, linesChoice, drawCurved, layerChoice, oldGuides, finishDraw]);
 
   const input = marks ? guidesInput(marks, linesChoice) : null;
   const screen = input

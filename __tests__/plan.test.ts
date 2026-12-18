@@ -1,5 +1,5 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, DONE_MESSAGE, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
 import * as plan from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {guideLines} from '../src/guides';
@@ -866,7 +866,7 @@ describe('the line after a draw that kept the old guides', () => {
     expect(closesAfterDraw({...ok, kept: true})).toBe(false);
     expect(closesAfterDraw({...ok, kept: false})).toBe(true);
     expect(afterDrawMessage({...ok, kept: true})).toBe('Done. Kept 57 old guides in this panel. Close this screen to see the lines.');
-    expect(afterDrawMessage({...ok, note: 'Kept the old guides on this layer.', kept: true}, true)).toBe(
+    expect(afterDrawMessage({...ok, note: 'Kept the old guides on this layer.', kept: true})).toBe(
       'Done. Kept the old guides on this layer. Close this screen to see the lines.',
     );
     const unreloaded = 'Kept the old guides in this panel. Could not reload the note; close and reopen it to see the lines.';
@@ -875,7 +875,7 @@ describe('the line after a draw that kept the old guides', () => {
   it('says what it said before for a Replace draw and for a failure', () => {
     const ok = {requested: 10, inserted: 10, failed: 0, note: 'Removed the old guides in this panel. Could not reload the note; close and reopen it to see the lines.'};
     expect(afterDrawMessage(ok)).toBe(ok.note);
-    expect(afterDrawMessage({...ok, kept: false}, true)).toBe(DONE_MESSAGE);
+    expect(afterDrawMessage({...ok, kept: false})).toBe(ok.note);
     const failed = {...ok, inserted: 0, failed: 10, firstError: 'x', kept: true};
     expect(afterDrawMessage(failed)).toBe(drawFailure({requested: 10, failed: 10, firstError: 'x'}));
   });

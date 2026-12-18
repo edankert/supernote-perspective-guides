@@ -77,7 +77,7 @@ Shows that the guides screen looks like a Supernote settings page and that every
 28. In the Layers panel, add layers until the panel does not let you add another. Then lasso the X, tap the "Layer" row, tap "+ New layer", type "Too many", tap ‹, and tap "Draw".
 29. Delete the layers added in step 28. Tap the "Perspective" button in the toolbar.
 30. Tap "Draw fan".
-31. Close the screen with ✕ and look at the page.
+31. Look at the page.
 32. Open the real-time recognition note. Draw a small X, lasso it and tap "Draw guides".
 33. Say whether the guides screen looks right.
 
@@ -111,7 +111,7 @@ Shows that the guides screen looks like a Supernote settings page and that every
 - The "Layer" row shows "Guides" again.
 - Write down what the screen says and which layer, if any, got the guides.
 - The fan screen has the same black bar, titled "One-point perspective". It shows the page number and size, then the rows "Old guides", "Number of lines", "Line colour" and "Horizon" in the same style, with the same stepper and colour squares. A full-width "Draw fan" button sits at the bottom.
-- The screen stays open and says "Done. Close this screen to see the lines."
+- The bar fills, then the screen closes by itself.
 - One fan runs from a point a little above the middle of the page, with a horizon. The earlier guides on "Guides" are gone.
 - The screen says "This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them. Use a standard note instead." No rows show, and the Draw button is greyed out.
 - Your own words on whether the guides screen looks right, written as the result's comment.
@@ -154,7 +154,7 @@ Of 33 steps, 25 are computer only, 4 are both, and 4 are tablet only.
 | 27 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.27 (step 61): opened again, the "Layer" row shows "Guides" again" | None |
 | 28 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.28 (step 62, computer part): when insertLayer fails, nothing is drawn and the screen shows the error sentence" | Line 16 |
 | 29 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.29 (step 63): the toolbar button opens "One-point perspective" with the page size, four rows and "Draw fan"" | None |
-| 30 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.30 (step 64): Draw fan leaves the screen open with "Done. Close this screen to see the lines."" | None |
+| 30 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.30 (step 64): Draw fan closes the screen by itself after a good draw, and the note holds the fan" | None |
 | 31 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.31 (step 65, computer part): the fan screen clears the "Guides" layer, and the note keeps only the fan, which meets near (960, 1024)" | Line 18 |
 | 32 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.32 (step 66): a note whose getLayers fails with code 804 shows the recognition-note sentence, no rows, and a greyed-out Draw" | None |
 | 33 | None | Line 24 |

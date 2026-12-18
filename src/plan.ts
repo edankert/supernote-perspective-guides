@@ -139,15 +139,11 @@ export function closesAfterDraw(report: {requested: number; inserted: number; fa
   return report.requested > 0 && report.failed === 0 && report.inserted === report.requested && !/could not/i.test(report.note) && !report.kept;
 }
 
-/** What the fan screen says after a draw that went well. */
-export const DONE_MESSAGE = 'Done. Close this screen to see the lines.';
-
 /**
  * The line under the screen after a draw that left it open: the failure when lines were not drawn; for a draw that kept
- * the old guides, "Done." with the sentence saying so (TASK-0064); otherwise the guides screen shows the report's note
- * and the fan screen (`fan`) shows `DONE_MESSAGE`.
+ * the old guides, "Done." with the sentence saying so (TASK-0064); otherwise the report's note.
  */
-export function afterDrawMessage(report: {requested: number; failed: number; firstError?: string | null; note: string; kept?: boolean}, fan: boolean = false): string {
+export function afterDrawMessage(report: {requested: number; failed: number; firstError?: string | null; note: string; kept?: boolean}): string {
   const failure = drawFailure(report);
   if (failure) {
     return failure;
@@ -155,7 +151,7 @@ export function afterDrawMessage(report: {requested: number; failed: number; fir
   if (report.kept) {
     return /could not/i.test(report.note) ? `Done. ${report.note}` : `Done. ${report.note} Close this screen to see the lines.`;
   }
-  return fan ? DONE_MESSAGE : report.note;
+  return report.note;
 }
 
 /** One plain sentence for a draw that put in fewer lines than asked (no times, no ids); null when every line went in. */

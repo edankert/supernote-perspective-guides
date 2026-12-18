@@ -9,7 +9,7 @@
  * points of each inserted element, and which elements were deleted. Geometry is compared with a tolerance in page pixels
  * (test-support/draw.ts), because the plugin rounds every point to a whole pixel.
  */
-import {DONE_MESSAGE, PDF_LAYER_MESSAGE, progressBar} from '../../src/plan';
+import {PDF_LAYER_MESSAGE, progressBar} from '../../src/plan';
 import {BACKGROUND, MAIN, installFileFetch, sdk, type Pt} from '../../test-support/sdk';
 import {encodePng} from '../../test-support/template';
 import {
@@ -735,17 +735,46 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     expect(screen.isDisabled('Draw')).toBe(false);
   });
 
-  it('TST-0005.30 (step 64): Draw fan leaves the screen open with "Done. Close this screen to see the lines."', async () => {
+  it('TST-0005.30 (step 64): Draw fan closes the screen by itself after a good draw, and the note holds the fan', async () => {
     sdk.setNote({layers: [MAIN, BACKGROUND]});
     const screen = await mountScreen();
     await screen.pressFan();
     await screen.press('Draw fan');
     await screen.wait(CLOSE_WAIT_MS);
 
-    expect(screen.has(DONE_MESSAGE)).toBe(true);
-    expect(sdk.callsTo('closePluginView')).toHaveLength(0);
+    expect(sdk.callsTo('closePluginView')).toHaveLength(1);
     expect(sdk.callsTo('insertElements')).toHaveLength(1);
     expect(lastInserted().length).toBeGreaterThan(24);
+    expect(noteGuides().length).toBe(lastInserted().length);
+  });
+
+  it('TST-0005.30 (step 64): a fan draw with "Old guides: Keep" stays open and says "Done. Kept …"', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly);
+    unmountAll();
+    const closes = sdk.callsTo('closePluginView').length;
+
+    const screen = await mountScreen();
+    await screen.pressFan();
+    await screen.press('Keep', 'Old guides');
+    await screen.press('Draw fan');
+    await screen.wait(CLOSE_WAIT_MS);
+
+    expect(sdk.callsTo('closePluginView')).toHaveLength(closes);
+    expect(screen.sentence('Done. Kept')).toMatch(/^Done\. Kept .*Close this screen to see the lines\.$/);
+  });
+
+  it('TST-0005.30 (step 64): a failed fan draw stays open and says what failed', async () => {
+    sdk.setNote({layers: [MAIN, BACKGROUND]});
+    sdk.fail('PluginFileAPI', 'insertElements', 1, 'no room');
+    const screen = await mountScreen();
+    await screen.pressFan();
+    await screen.press('Draw fan');
+    await screen.wait(CLOSE_WAIT_MS);
+
+    expect(sdk.callsTo('closePluginView')).toHaveLength(0);
+    expect(screen.sentence('lines were not drawn')).toMatch(/^\d+ of \d+ lines were not drawn\./);
+    expect(screen.isDisabled('Draw fan')).toBe(false);
   });
 
   it('TST-0005.31 (step 65, computer part): the fan screen clears the "Guides" layer, and the note keeps only the fan, which meets near (960, 1024)', async () => {
