@@ -246,12 +246,18 @@ describe('fillInkIslands', () => {
     expect(ascii(fillInkIslands(flooded, walls))).toBe(ascii(flooded));
   });
   it('leaves out a closed square inside the box, and its inside', () => {
-    const rows = ['#########', '#.......#', '#..###..#', '#..#.#..#', '#..###..#', '#.......#', '#########'];
+    // The inside holds 9 empty cells; the shared rule (WEDGE_CELLS, TASK-0074) fills a patch with up to 4, so a square of one cell inside no longer counts as closed.
+    const rows = ['###########', '#.........#', '#..#####..#', '#..#...#..#', '#..#...#..#', '#..#...#..#', '#..#####..#', '#.........#', '###########'];
     const {walls, flooded} = panelOf(rows);
     const result = fillInkIslands(flooded, walls);
     expect(ascii(result)).toBe(ascii(flooded));
+    expect(result.cells[4 * walls.cols + 5]).toBe(0);
     expect(result.cells[3 * walls.cols + 4]).toBe(0);
-    expect(result.cells[2 * walls.cols + 3]).toBe(0);
+  });
+  it('fills a closed square whose inside holds no more than the wedge size (shared rule)', () => {
+    const rows = ['#########', '#.......#', '#..###..#', '#..#.#..#', '#..###..#', '#.......#', '#########'];
+    const {walls, flooded} = panelOf(rows);
+    expect(ascii(fillInkIslands(flooded, walls))).toBe('000000000/011111110/011111110/011111110/011111110/011111110/000000000');
   });
   it('adds a diagonal line whole', () => {
     const rows = ['##########', '#........#', '#.#......#', '#..#.....#', '#...#....#', '#........#', '##########'];
@@ -349,7 +355,8 @@ describe('cutSegment', () => {
   it('does not cross into the next box', () => {
     const two = floodFill(grid(['#########', '#...#...#', '#...#...#', '#########']), {col: 1, row: 1});
     const cut = cutSegment({a: {x: 0, y: 15}, b: {x: 90, y: 15}}, two, null, [{x: -400, y: 15}]);
-    expect(cut!.b.x).toBeLessThan(40);
+    // The shared cut keeps a point on the far edge of the last column (cutColumn, TASK-0074), so the end is at 40 and no further.
+    expect(cut!.b.x).toBeLessThanOrEqual(40);
   });
   it('does not slip through the corner between two cells that touch only at a point', () => {
     const l = floodFill(grid(['..', '.#']), {col: 0, row: 0});

@@ -1165,12 +1165,13 @@ describe('a panel from the template that holds ink which closes nothing off', ()
     expect(inserted.every(g => isInside(g, BOX, 2))).toBe(true);
   });
 
-  it('TST-0013 (Edwin 2026-12-17, b): with "Panel edges: Template only", a closed square on Main Layer lets the guides through', async () => {
+  it('TST-0013 (Edwin 2026-12-17, b): with "Panel edges: the Background Layer only", a closed square on Main Layer lets the guides through', async () => {
     boxNote();
     putMarksInNote(frame(SQUARE.left, SQUARE.top, SQUARE.right, SQUARE.bottom));
     const screen = await open(lowMarks);
     await screen.press('Panel edges');
-    await screen.press('Template only');
+    await screen.press('Main Layer');
+    await screen.press('Back');
     await draw(screen);
     const inserted = lastInserted();
     const inner = rect(SQUARE.left + 20, SQUARE.top + 20, SQUARE.right - 20, SQUARE.bottom - 20);

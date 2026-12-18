@@ -5,8 +5,9 @@ import {Inflate} from 'pako';
 import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
-import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, fillInkIslands, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
-import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, LEFT_ON_LAYER_MESSAGE, MAKE_SECONDS_PER_GUIDE, MISPLACED_MESSAGE, PLACE_SECONDS, RECOGNITION_UNDO_WARNING, UNDO_LOST_MESSAGE, boundsOf, lassoVerdict, oldGuidesLasso, type OldGuidesLasso, boxFor, lassoBox, sameBox, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, pickableLayers, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
+import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, emptyGrid, fillInkIslands, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
+import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, LEFT_ON_LAYER_MESSAGE, MAKE_SECONDS_PER_GUIDE, MISPLACED_MESSAGE, PLACE_SECONDS, RECOGNITION_UNDO_WARNING, UNDO_LOST_MESSAGE, boundsOf, lassoVerdict, oldGuidesLasso, type OldGuidesLasso, boxFor, lassoBox, sameBox, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, pickableLayers, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice} from './plan';
+import type {PanelSources} from './panels';
 import type {Point, Rect, Segment, Size} from './perspective';
 import {newDrawingId, writeTag} from './tag';
 
@@ -859,17 +860,18 @@ function strokeWidthPx(el: Record<string, any>): number | undefined {
  * pen colour (white is 254) and its drawing order (`numInPage`; the array position when it is missing). Other layers add
  * nothing: Edwin keeps his panel lines and white covers on the Main Layer and draws his marks elsewhere.
  */
-async function readPageStrokes(page: PageInfo, marks: MarkShape[], layerId: number): Promise<{lines: PageStroke[]; listed: LayerElement[]}> {
+async function readPageStrokes(page: PageInfo, marks: MarkShape[], layerIds: number[]): Promise<{lines: PageStroke[]; listed: LayerElement[]}> {
   const layersRes = (await timed('panel: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
   const guides = layersRes?.success && Array.isArray(layersRes.result) ? chooseGuidesLayer(layersRes.result) : {layerId: -2, exists: false};
   const listed = (await timed('panel: getElements', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<Record<string, any>[]>;
   if (!listed?.success || !Array.isArray(listed.result)) {
     throw new Error('getElements failed: ' + describeError(listed));
   }
+  const ticked = new Set(layerIds);
   const lines: PageStroke[] = [];
   for (const [index, el] of listed.result.entries()) {
     const order = typeof el?.numInPage === 'number' ? el.numInPage : index;
-    const kind = pageStrokeKind(el, layerId, guides.exists ? guides.layerId : null, marks as {points?: Point[] | null}[]);
+    const kind = pageStrokeKind(el, ticked, guides.exists ? guides.layerId : null, marks as {points?: Point[] | null}[]);
     if (kind === 'skip') {
       continue;
     }
@@ -899,11 +901,11 @@ export async function prepareTemplateRegion(
   page: PageInfo,
   centre: Point | null,
   marks: MarkShape[],
-  stopAt: StopAt,
+  sources: PanelSources,
   onReading?: () => void,
 ): Promise<{target: RegionTarget | null; timings: TemplateTimings | null; notes: string[]; listed?: LayerElement[]}> {
-  if (stopAt.kind === 'none') {
-    // "None": the template is not read, and the guides fill the page.
+  if (!sources.template && sources.layers.length === 0) {
+    // Nothing ticked: the template is not read, and the guides fill the page.
     return {target: null, timings: null, notes: []};
   }
   if (!isNoteFile(page.filePath)) {
@@ -913,16 +915,23 @@ export async function prepareTemplateRegion(
     return {target: null, timings: null, notes: ['No marks to start from, so the guides cover the page.']};
   }
   const notes: string[] = [];
-  let timings: TemplateTimings;
-  let map: InkMap;
+  let timings: TemplateTimings | null = null;
+  let map: CellGrid;
   try {
     await timed('panel: save note', () => saveNote());
-    ({map, timings} = await timed('panel: template', () => readTemplateInkMap(page, onReading)));
+    if (sources.template) {
+      const read = await timed('panel: template', () => readTemplateInkMap(page, onReading));
+      timings = read.timings;
+      if (Math.abs(read.map.width - page.size.width) > 1 || Math.abs(read.map.height - page.size.height) > 1) {
+        return {target: null, timings, notes: ['The template picture is not the size of the page, so the guides cover the page.']};
+      }
+      map = read.map;
+    } else {
+      // The template is not ticked: the walls come from the ticked layers alone, on a page with no ink.
+      map = emptyGrid(page.size, CELL);
+    }
   } catch (e) {
     return {target: null, timings: null, notes: ['Could not read the template, so the guides cover the page. ' + (e as Error).message]};
-  }
-  if (Math.abs(map.width - page.size.width) > 1 || Math.abs(map.height - page.size.height) > 1) {
-    return {target: null, timings, notes: ['The template picture is not the size of the page, so the guides cover the page.']};
   }
   // The page as it looks: the template's ink, then the strokes in drawing order (dark adds walls, white clears them).
   let walls: CellGrid = map;
@@ -931,16 +940,18 @@ export async function prepareTemplateRegion(
   let listed: LayerElement[] | undefined;
   const t = Date.now();
   try {
-    if (stopAt.kind === 'layer') {
-      say('strokes', 'Reading the strokes on ' + stopAt.name, undefined, 6.5);
-      const read = await timed('panel: read strokes', () => readPageStrokes(page, marks, stopAt.layerId));
+    if (sources.layers.length > 0) {
+      say('strokes', 'Reading the strokes on ' + sources.layers.map(l => l.name).join(', '), undefined, 6.5);
+      const read = await timed('panel: read strokes', () => readPageStrokes(page, marks, sources.layers.map(l => l.layerId)));
       const strokes = read.lines;
       listed = read.listed;
       darkCount = strokes.filter(s => !s.white && s.straight).length;
       whiteCount = strokes.filter(s => s.white).length;
       say('panel', 'Finding the panel', undefined, 1);
       ({walls} = await timed('panel: apply strokes', async () => applyPageStrokes(map, strokes)));
-      timings = {...timings, strokesMs: Date.now() - t, strokeCount: strokes.length};
+      if (timings) {
+        timings = {...timings, strokesMs: Date.now() - t, strokeCount: strokes.length};
+      }
     }
   } catch (e) {
     notes.push('Could not read the strokes on the page, so the panel comes from the template alone. ' + (e as Error).message);
@@ -957,7 +968,7 @@ export async function prepareTemplateRegion(
   if (!bounds || touchesAllEdges(region)) {
     return {target: null, timings, notes: [...notes, 'No panel around the marks, so the guides cover the page.'], listed};
   }
-  notes.push(panelSentence(bounds, darkCount, whiteCount, stopAt.kind === 'layer' ? stopAt.name : null));
+  notes.push(panelSentence(bounds, darkCount, whiteCount, sources));
   return {target: {region, bounds}, timings, notes, listed};
 }
 

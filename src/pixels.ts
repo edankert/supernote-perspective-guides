@@ -1,10 +1,10 @@
 /* eslint-disable no-bitwise -- PNG headers and row filters are defined in bytes and bit operations */
 /**
- * Reading a picture of the page: PNG to an ink map, regions, and cutting guide lines against them. Pure; nothing here
+ * Reading a picture of the page: PNG to an ink map, regions, and cutting lines against them. Pure; nothing here
  * imports sn-plugin-lib or a PNG library (the caller passes the inflate function, so tests need no zlib).
  * A cell grid divides the page into square cells of `cell` pixels; each cell holds 0 or 1.
  */
-import type {Point, Rect, Segment} from './perspective';
+import type {Point, Rect, Segment} from './geometry';
 
 export type CellGrid = {cols: number; rows: number; cell: number; cells: Uint8Array};
 
@@ -164,8 +164,8 @@ export function inkMapFromPng(
 // ---- Native decode result -----------------------------------------------------------------------------------
 
 /**
- * Turns the native decoder's answer (android/app/src/main/java/com/perspectiveguides/TemplateDecoderModule.kt) into a
- * cell grid. `bits` is base64: cell i = row * cols + col is bit (i % 8) of byte (i / 8), from the lowest bit.
+ * Turns the native decoder's answer (TemplateDecoderModule.kt under android/app/src/main/java/) into a cell grid.
+ * `bits` is base64: cell i = row * cols + col is bit (i % 8) of byte (i / 8), from the lowest bit.
  */
 export function unpackInkBits(bits: string, cols: number, rows: number, cell: number): CellGrid {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -245,93 +245,58 @@ export function nearestEmptyCell(
   return null;
 }
 
-/** Every empty cell reachable from the start without crossing ink (4-way). The result holds 1 for cells in the region. */
+/**
+ * Every empty cell reachable from the start without crossing ink (4-way). The result holds 1 for cells in the region.
+ * The fill works a row at a time: it fills the whole run of empty cells around a cell at once, then looks for empty runs
+ * in the rows above and below it. Finding a run's ends with the arrays' own `indexOf` is what makes it fast on the
+ * tablet, whose JavaScript engine has no JIT: a fill of one cell at a time took 15 times as long.
+ */
 export function floodFill(grid: CellGrid, start: {col: number; row: number}): CellGrid {
-  const region = new Uint8Array(grid.cells.length);
-  const begin = start.row * grid.cols + start.col;
-  if (grid.cells[begin] !== 0) {
+  const {cols, rows} = grid;
+  const walls = grid.cells;
+  const region = new Uint8Array(walls.length);
+  const begin = start.row * cols + start.col;
+  if (walls[begin] !== 0) {
     return {...grid, cells: region};
   }
-  const stack = new Int32Array(grid.cells.length);
+  // A cell is put on the stack only while its run is not yet filled, once for each filled run next to it, so the stack
+  // never holds more entries than there are cells.
+  const stack = new Int32Array(walls.length + 1);
   let top = 0;
   stack[top++] = begin;
-  region[begin] = 1;
   while (top > 0) {
     const at = stack[--top];
-    const c = at % grid.cols;
-    const r = (at - c) / grid.cols;
-    if (c > 0 && grid.cells[at - 1] === 0 && region[at - 1] === 0) {
-      region[at - 1] = 1;
-      stack[top++] = at - 1;
+    if (region[at] === 1) {
+      continue;
     }
-    if (c < grid.cols - 1 && grid.cells[at + 1] === 0 && region[at + 1] === 0) {
-      region[at + 1] = 1;
-      stack[top++] = at + 1;
-    }
-    if (r > 0 && grid.cells[at - grid.cols] === 0 && region[at - grid.cols] === 0) {
-      region[at - grid.cols] = 1;
-      stack[top++] = at - grid.cols;
-    }
-    if (r < grid.rows - 1 && grid.cells[at + grid.cols] === 0 && region[at + grid.cols] === 0) {
-      region[at + grid.cols] = 1;
-      stack[top++] = at + grid.cols;
+    const c = at % cols;
+    const base = at - c;
+    const r = base / cols;
+    const row = walls.subarray(base, base + cols);
+    const left = row.lastIndexOf(1, c) + 1;
+    const wall = row.indexOf(1, c);
+    const right = wall < 0 ? cols - 1 : wall - 1;
+    region.fill(1, base + left, base + right + 1);
+    for (let nr = r - 1; nr <= r + 1; nr += 2) {
+      if (nr < 0 || nr >= rows) {
+        continue;
+      }
+      const nbase = nr * cols;
+      const next = walls.subarray(nbase, nbase + cols);
+      let x = next.indexOf(0, left);
+      while (x >= 0 && x <= right) {
+        if (region[nbase + x] === 0) {
+          stack[top++] = nbase + x;
+        }
+        const w = next.indexOf(1, x);
+        if (w < 0) {
+          break;
+        }
+        x = next.indexOf(0, w);
+      }
     }
   }
   return {...grid, cells: region};
-}
-
-/**
- * Adds to the panel every patch of ink inside it that closes nothing off, so a lone line or an X drawn in a panel no longer
- * cuts the guides (ISS-0007). The cells outside the region are grouped into patches, joined at corners as well as sides, so a
- * diagonal line is one patch. A patch is added when it holds only ink and does not touch the page's edge. A patch with an
- * empty cell encloses an area (a window, an inset panel) and stays out; a patch at the page's edge is the outside of the
- * panel; a line that touches the panel's wall joins the wall's patch and stays out with it. Gives a new grid.
- */
-export function fillInkIslands(region: CellGrid, walls: CellGrid): CellGrid {
-  const {cols, rows} = region;
-  const out = new Uint8Array(region.cells);
-  const seen = new Uint8Array(region.cells.length);
-  const stack = new Int32Array(region.cells.length);
-  const patch = new Int32Array(region.cells.length);
-  for (let start = 0; start < region.cells.length; start++) {
-    if (region.cells[start] === 1 || seen[start] === 1) {
-      continue;
-    }
-    let top = 0;
-    let size = 0;
-    let fillable = true;
-    stack[top++] = start;
-    seen[start] = 1;
-    while (top > 0) {
-      const at = stack[--top];
-      patch[size++] = at;
-      const c = at % cols;
-      const r = (at - c) / cols;
-      if (walls.cells[at] === 0 || c === 0 || r === 0 || c === cols - 1 || r === rows - 1) {
-        fillable = false;
-      }
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          const nc = c + dc;
-          const nr = r + dr;
-          if ((dc === 0 && dr === 0) || nc < 0 || nr < 0 || nc >= cols || nr >= rows) {
-            continue;
-          }
-          const n = nr * cols + nc;
-          if (region.cells[n] === 0 && seen[n] === 0) {
-            seen[n] = 1;
-            stack[top++] = n;
-          }
-        }
-      }
-    }
-    if (fillable) {
-      for (let i = 0; i < size; i++) {
-        out[patch[i]] = 1;
-      }
-    }
-  }
-  return {...region, cells: out};
 }
 
 /** True when the region reaches all four edges of the page, as the whole of a blank template does: there is no box. */
@@ -351,26 +316,36 @@ export function touchesAllEdges(region: CellGrid): boolean {
   return top && bottom && left && right;
 }
 
-/** The smallest rectangle, in page pixels, that holds every cell of the region; null for an empty region. */
-export function regionBounds(region: CellGrid): Rect | null {
-  let minC = Infinity;
-  let maxC = -1;
-  let minR = Infinity;
-  let maxR = -1;
-  for (let i = 0; i < region.cells.length; i++) {
-    if (region.cells[i] === 1) {
-      const c = i % region.cols;
-      const r = (i - c) / region.cols;
-      minC = Math.min(minC, c);
-      maxC = Math.max(maxC, c);
-      minR = Math.min(minR, r);
-      maxR = Math.max(maxR, r);
-    }
-  }
-  if (maxC < 0) {
+/** The first and last column and row that hold a cell of the region; null for an empty region. */
+function cellBounds(region: CellGrid): {minC: number; maxC: number; minR: number; maxR: number} | null {
+  const {cols, cells} = region;
+  const first = cells.indexOf(1);
+  if (first < 0) {
     return null;
   }
-  return {left: minC * region.cell, top: minR * region.cell, right: (maxC + 1) * region.cell, bottom: (maxR + 1) * region.cell};
+  const minR = Math.floor(first / cols);
+  const maxR = Math.floor(cells.lastIndexOf(1) / cols);
+  let minC = cols;
+  let maxC = -1;
+  for (let r = minR; r <= maxR; r++) {
+    const row = cells.subarray(r * cols, r * cols + cols);
+    const a = row.indexOf(1);
+    if (a < 0) {
+      continue;
+    }
+    minC = Math.min(minC, a);
+    maxC = Math.max(maxC, row.lastIndexOf(1));
+  }
+  return {minC, maxC, minR, maxR};
+}
+
+/** The smallest rectangle, in page pixels, that holds every cell of the region; null for an empty region. */
+export function regionBounds(region: CellGrid): Rect | null {
+  const b = cellBounds(region);
+  if (!b) {
+    return null;
+  }
+  return {left: b.minC * region.cell, top: b.minR * region.cell, right: (b.maxC + 1) * region.cell, bottom: (b.maxR + 1) * region.cell};
 }
 
 // ---- Obstacles and cutting -------------------------------------------------------------------------------------
@@ -407,11 +382,12 @@ export function rasterisePolylines(lines: Point[][], cols: number, rows: number,
  * One stroke or straight line on the page: its points, whether it is white (colour 254), and its drawing order. `straight` is true for a straight line (a geometry element), false for a freehand stroke.
  * `widthPx` is the stroke's drawn width in page pixels, when known (from the element's `thickness`, see PEN_UNITS_PER_PX).
  */
-export type PageStroke = {points: Point[]; white: boolean; order: number; straight: boolean; widthPx?: number};
+/** `layer` is the stack position of the stroke's layer, bottom first (0 is the bottom layer); strokes on lower layers are applied first. */
+export type PageStroke = {points: Point[]; white: boolean; order: number; straight: boolean; widthPx?: number; layer?: number};
 
 /**
- * An element's `thickness` divided by this gives its drawn width in page pixels. Measured on the device on 2026-12-11
- * (TASK-0040): thickness 1200 drew 13 px, 2400 cut a 25 px gap; the template's lines were 8 px.
+ * An element's `thickness` divided by this gives its drawn width in page pixels. Measured on the device on 2026-12-11:
+ * thickness 1200 drew 13 px, 2400 cut a 25 px gap; the template's lines were 8 px.
  */
 export const PEN_UNITS_PER_PX = 96;
 
@@ -419,7 +395,7 @@ export const PEN_UNITS_PER_PX = 96;
 export const WHITE_GROW_CELLS = 1;
 /**
  * A dark stroke is widened by at least this many cells each side, so a divider that stops a cell short of a template line
- * still closes the panel (FEAT-0006, open question 2, option a). A wider stroke covers half its width each side, rounded up.
+ * still closes the panel. A wider stroke covers half its width each side, rounded up.
  */
 export const DARK_GROW_CELLS = 1;
 
@@ -460,7 +436,7 @@ export function growCells(cells: Uint8Array, cols: number, rows: number, n: numb
 /**
  * The page as it looks, as walls. Starts from the template's ink, then applies the strokes in the order they were drawn
  * (`order`, the element's numInPage; ties keep the given order). A dark straight line adds a wall; a dark freehand stroke
- * never does, because panel lines are always straight lines (Edwin, 2026-12-11) and a drawing inside a panel must not cut
+ * never does, because panel lines are always straight lines and a drawing inside a panel must not cut
  * it short. A white stroke, freehand or straight, clears every cell it covers, whether template ink or an earlier dark
  * stroke. `walls` is the result. The template grid is not changed.
  */
@@ -472,9 +448,9 @@ export function applyPageStrokes(
   const walls = new Uint8Array(template.cells);
   const {cols, rows, cell} = template;
   // Each stroke paints only the cells near its own path: building a whole-page grid per stroke took 2.4 s on the
-  // device for Edwin's page (TASK-0044). `seen` stops a cell on the path being painted twice for one stroke.
+  // device for a busy page. `seen` stops a cell on the path being painted twice for one stroke.
   const seen = new Int32Array(cols * rows);
-  const ordered = strokes.map((s, i) => ({s, i})).sort((a, b) => a.s.order - b.s.order || a.i - b.i);
+  const ordered = strokes.map((s, i) => ({s, i})).sort((a, b) => (a.s.layer ?? 0) - (b.s.layer ?? 0) || a.s.order - b.s.order || a.i - b.i);
   let stamp = 0;
   for (const {s} of ordered) {
     if (!s.white && !s.straight) {
@@ -514,7 +490,7 @@ export function applyPageStrokes(
   return {walls: {...template, cells: walls}};
 }
 
-/** True when the page point, or a cell next to it, lies in the region. Used to decide which old guides belong to the panel. */
+/** True when the page point, or a cell next to it, lies in the region. Used to tell whether a point lies in the panel. */
 export function pointInRegion(region: CellGrid, p: Point): boolean {
   const at = cellOf(region, p);
   if (!at) {
@@ -575,8 +551,8 @@ export function cutPolyline(line: Point[], region: CellGrid, blocked: Uint8Array
     const steps = Math.max(1, Math.ceil(Math.hypot(e.x - s.x, e.y - s.y)));
     for (let j = i === 0 ? 0 : 1; j <= steps; j++) {
       const p = {x: s.x + ((e.x - s.x) * j) / steps, y: s.y + ((e.y - s.y) * j) / steps};
-      const c = Math.floor(p.x / region.cell);
-      const r = Math.floor(p.y / region.cell);
+      const c = cutColumn(region, p.x);
+      const r = cutRow(region, p.y);
       const ok = free(c, r) && (pc < 0 || c === pc || r === pr || (free(c, pr) && free(pc, r)));
       if (ok) {
         if (!run) {
@@ -611,8 +587,8 @@ export function cutPolyline(line: Point[], region: CellGrid, blocked: Uint8Array
 }
 
 /**
- * Cuts one guide line to the part inside the region. The line is walked from the end nearer to `from` (a vanishing
- * point): it starts where it first enters the region and stops at the first cell that is outside the region, or that
+ * Cuts one line to the part inside the region. The line is walked from the end nearer to a point in `from` (from end
+ * a when `from` is empty): it starts where it first enters the region and stops at the first cell that is outside the region, or that
  * is in `blocked` (a stroke), or at a corner where both cells beside the step are not free. Returns null when it never
  * enters the region. Ends are rounded to whole pixels.
  */
@@ -629,8 +605,8 @@ export function cutSegment(seg: Segment, region: CellGrid, blocked: Uint8Array |
   let pr = -1;
   for (let i = 0; i <= steps; i++) {
     const p = {x: s.x + ((e.x - s.x) * i) / steps, y: s.y + ((e.y - s.y) * i) / steps};
-    const c = Math.floor(p.x / region.cell);
-    const r = Math.floor(p.y / region.cell);
+    const c = cutColumn(region, p.x);
+    const r = cutRow(region, p.y);
     const ok = free(c, r) && (pc < 0 || c === pc || r === pr || (free(c, pr) && free(pc, r)));
     if (ok) {
       first = first ?? p;
@@ -648,4 +624,174 @@ export function cutSegment(seg: Segment, region: CellGrid, blocked: Uint8Array |
   const a = round(first);
   const b = round(last);
   return a.x === b.x && a.y === b.y ? null : {a, b};
+}
+
+// ---- Cutting at the panel's far edges --------------------------------------------------------------------------------
+
+const lastCellCache = new WeakMap<CellGrid, {col: number; row: number}>();
+
+/**
+ * The last cell column and row of a region, from its bounds (cached per region). A region's bounds end on cell lines, so a
+ * point on its right or bottom edge is the bounds' own edge, not a cell beyond it.
+ */
+function lastCell(region: CellGrid): {col: number; row: number} {
+  let last = lastCellCache.get(region);
+  if (!last) {
+    const b = regionBounds(region);
+    last = b ? {col: Math.round(b.right / region.cell) - 1, row: Math.round(b.bottom / region.cell) - 1} : {col: -1, row: -1};
+    lastCellCache.set(region, last);
+  }
+  return last;
+}
+
+/**
+ * The column a point is judged in when a line is cut. It is the cell the point lies in, except that a point exactly on the
+ * right edge of the region's last column is judged in that column. Before this, a curve that touched the right edge of the
+ * panel was cut there, and the spiral came out in pieces with gaps of 2 or 3 px.
+ */
+export function cutColumn(region: CellGrid, x: number): number {
+  const last = lastCell(region);
+  return Math.abs(x - (last.col + 1) * region.cell) < 1e-6 ? last.col : Math.floor(x / region.cell);
+}
+
+/** The row a point is judged in when a line is cut; the same rule as `cutColumn`, for the bottom edge. */
+export function cutRow(region: CellGrid, y: number): number {
+  const last = lastCell(region);
+  return Math.abs(y - (last.row + 1) * region.cell) < 1e-6 ? last.row : Math.floor(y / region.cell);
+}
+
+// ---- Ink that closes nothing off --------------------------------------------------------------------------------------
+
+/**
+ * How many empty cells a patch of ink outside the panel may hold and still be filled into the panel. A thin wedge of empty
+ * cells can be cut off next to a crossing at a shallow angle; a closed shape encloses more than this.
+ */
+export const WEDGE_CELLS = 4;
+
+/**
+ * Fills into the panel every patch of cells outside it that holds no more than `wedge` empty cells, touches no edge of the
+ * page, and so closes nothing off. Patches are joined across corners (8 ways). A lone line or an X inside the panel is
+ * one such patch and stops nothing, so guides run across it. A closed shape encloses empty cells and stays out, and so
+ * does a line that touches the panel's edge, because its patch reaches the page's edge through the outside of the panel.
+ * Returns a new region; `region` and `walls` are not changed.
+ *
+ * Only cells inside the region's bounds are walked. A patch that reaches past the bounds reaches the page's edge too,
+ * because every cell past the bounds is outside the region and those cells join up with the page's edge; so such a patch
+ * is never filled, and the walk stops at the bounds. Before this, the walk went over the whole page outside the panel.
+ */
+export function fillInkIslands(region: CellGrid, walls: CellGrid, wedge: number = WEDGE_CELLS): CellGrid {
+  const {cols, rows} = region;
+  const cells = new Uint8Array(region.cells);
+  const b = cellBounds(region);
+  if (!b) {
+    return {...region, cells};
+  }
+  const {minC, maxC, minR, maxR} = b;
+  const total = cols * rows;
+  const seen = new Uint8Array(total);
+  const stack = new Int32Array(total);
+  const members = new Int32Array(total);
+  for (let row = minR; row <= maxR; row++) {
+    const base = row * cols;
+    const line = region.cells.subarray(base, base + cols);
+    for (let col = line.indexOf(0, minC); col >= 0 && col <= maxC; col = line.indexOf(0, col + 1)) {
+      const start = base + col;
+      if (seen[start] === 1) {
+        continue;
+      }
+      let top = 0;
+      let count = 0;
+      stack[top++] = start;
+      seen[start] = 1;
+      let empty = 0;
+      let edge = false;
+      while (top > 0) {
+        const at = stack[--top];
+        members[count++] = at;
+        const c = at % cols;
+        const r = (at - c) / cols;
+        if (walls.cells[at] === 0) {
+          empty++;
+        }
+        if (c === 0 || r === 0 || c === cols - 1 || r === rows - 1) {
+          edge = true;
+        }
+        for (let rr = r - 1; rr <= r + 1; rr++) {
+          for (let cc = c - 1; cc <= c + 1; cc++) {
+            if (cc < 0 || rr < 0 || cc >= cols || rr >= rows || (rr === r && cc === c)) {
+              continue;
+            }
+            if (cc < minC || cc > maxC || rr < minR || rr > maxR) {
+              edge = true; // Past the bounds: this patch reaches the page's edge.
+              continue;
+            }
+            const n = rr * cols + cc;
+            if (region.cells[n] === 1 || seen[n] === 1) {
+              continue;
+            }
+            seen[n] = 1;
+            stack[top++] = n;
+          }
+        }
+      }
+      if (!edge && empty <= wedge) {
+        for (let i = 0; i < count; i++) {
+          cells[members[i]] = 1;
+        }
+      }
+    }
+  }
+  return {...region, cells};
+}
+
+/** True when the page point's own cell lies in the region. Unlike `pointInRegion`, the cells beside it do not count. */
+export function cellIn(region: CellGrid, p: Point): boolean {
+  const at = cellOf(region, p);
+  return !!at && region.cells[at.row * region.cols + at.col] === 1;
+}
+
+/** An empty grid for a page of this size, with cells of `cell` pixels. */
+export function emptyGrid(size: {width: number; height: number}, cell: number = CELL): CellGrid {
+  const cols = Math.ceil(size.width / cell);
+  const rows = Math.ceil(size.height / cell);
+  return {cols, rows, cell, cells: new Uint8Array(cols * rows)};
+}
+
+/**
+ * The cells of a region as a few rectangles in page pixels, for shading. Each row's runs of cells are found; a run that
+ * repeats in the rows below it grows into one rectangle, so a panel with a straight side is a few rectangles, not one per
+ * cell row. Only the rows inside the region's bounds are read, and each run's ends are found with `indexOf`.
+ */
+export function regionRectangles(region: CellGrid): Rect[] {
+  const out: Rect[] = [];
+  const b = cellBounds(region);
+  if (!b) {
+    return out;
+  }
+  const {cols, cell} = region;
+  // A run's key is its first and last column, as one number.
+  let active = new Map<number, number>();
+  for (let r = b.minR; r <= b.maxR + 1; r++) {
+    const next = new Map<number, number>();
+    if (r <= b.maxR) {
+      const row = region.cells.subarray(r * cols, r * cols + cols);
+      let c = row.indexOf(1, b.minC);
+      while (c >= 0) {
+        const gap = row.indexOf(0, c);
+        const end = gap < 0 ? cols : gap;
+        const key = c * cols + (end - 1);
+        next.set(key, active.get(key) ?? r);
+        c = gap < 0 ? -1 : row.indexOf(1, gap);
+      }
+    }
+    for (const [key, top] of active) {
+      if (!next.has(key)) {
+        const c1 = key % cols;
+        const c0 = (key - c1) / cols;
+        out.push({left: c0 * cell, top: top * cell, right: (c1 + 1) * cell, bottom: r * cell});
+      }
+    }
+    active = next;
+  }
+  return out;
 }

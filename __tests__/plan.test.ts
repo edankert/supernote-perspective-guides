@@ -1,5 +1,6 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, cutGuideLines, cutCurvedLines, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, RECOGNITION_NOTE_MESSAGE, RECOGNITION_UNDO_WARNING, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freeLayerId, canMakeLayer, fanPicksLayer, PAGE_FULL_MESSAGE, freshLayerName, guideElementsToRemove, lassoMarks, taggedAmong, horizonColour, horizonWidth, PEN_SIZES, LINE_WIDTH_DEFAULT, penSizeLabel, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, cutGuideLines, cutCurvedLines, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, RECOGNITION_NOTE_MESSAGE, RECOGNITION_UNDO_WARNING, READING_TEMPLATE_MESSAGE, elementOnLayer, hiddenPanelLayers, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freeLayerId, canMakeLayer, fanPicksLayer, PAGE_FULL_MESSAGE, freshLayerName, guideElementsToRemove, lassoMarks, taggedAmong, horizonColour, horizonWidth, PEN_SIZES, LINE_WIDTH_DEFAULT, penSizeLabel, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import {choiceKey, choiceLabel, isTicked, panelChoices, sourcesAfterRemember, sourcesSummary, startingSources, toggleChoice, type PanelSources} from '../src/panels';
 import * as plan from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {guideLines} from '../src/guides';
@@ -603,7 +604,7 @@ describe('row descriptions', () => {
       type: '2-point: curves meet at your two points. 4-point: two more points, above and below.',
       verticals: 'Adds vertical lines for walls and posts. On a tilted horizon they lean with it.',
       grid: 'Adds lines across the floor, closer together toward the horizon, like floor tiles.',
-      stopAt: 'The guides stay inside one panel. Tap to choose which lines count as panel edges.',
+      stopAt: 'The guides stay in one panel. Tick the layers and template that make its edges.',
       layer: 'The guides go on this layer. Hide it in the Layers panel to see only your drawing.',
     });
   });
@@ -661,47 +662,73 @@ describe('drawFailure', () => {
 
 describe('panelSentence', () => {
   const bounds = {left: 168, top: 700, right: 1824, bottom: 980};
-  it('names the layer when it gave lines or white covers', () => {
-    expect(panelSentence(bounds, 2, 0, 'Main Layer')).toBe('Panel: the box around your marks, from the template and Main Layer, x 168 to 1824, y 700 to 980.');
-    expect(panelSentence(bounds, 0, 1, 'Main Layer')).toContain('from the template and Main Layer');
+  const main: PanelSources = {template: true, layers: [{name: 'Main Layer', layerId: 0}]};
+  const two: PanelSources = {template: true, layers: [{name: 'Main Layer', layerId: 0}, {name: 'Sketch', layerId: 2}]};
+  it('names the layers when they gave lines or white covers', () => {
+    expect(panelSentence(bounds, 2, 0, main)).toBe('Panel: the box around your marks, from the template and Main Layer, x 168 to 1824, y 700 to 980.');
+    expect(panelSentence(bounds, 0, 1, main)).toContain('from the template and Main Layer');
+    expect(panelSentence(bounds, 2, 0, two)).toContain('from the template and Main Layer, Sketch, x 168');
   });
-  it('names the template alone when the layer gave nothing, or no layer was chosen', () => {
-    expect(panelSentence(bounds, 0, 0, 'Main Layer')).toContain('from the template, x 168');
+  it('names the layers alone when the template is not ticked', () => {
+    expect(panelSentence(bounds, 2, 0, {template: false, layers: two.layers})).toContain('from Main Layer, Sketch, x 168');
+  });
+  it('names the template alone when the layers gave nothing, or none were ticked', () => {
+    expect(panelSentence(bounds, 0, 0, two)).toContain('from the template, x 168');
     expect(panelSentence(bounds, 0, 0)).toContain('from the template, x 168');
-    expect(panelSentence(bounds, 3, 0)).toContain('from the template, x 168');
+    expect(panelSentence(bounds, 3, 0, {template: true, layers: []})).toContain('from the template, x 168');
   });
 });
 
-describe('Panel edges choices', () => {
+describe('Panel edges choices (the shared list, with this plugin\'s hidden layers)', () => {
   const layers = [
     {name: 'Layer 2', layerId: 2},
     {name: 'Guides', layerId: 3},
     {name: 'Main Layer', layerId: 0},
     {name: 'Background', layerId: BACKGROUND_LAYER_ID},
   ];
-  const labels = (cs: {label: string}[]) => cs.map(c => c.label);
-  it('lists each layer top first, then Template only, then None; the guides layer and the background are left out', () => {
-    expect(labels(stopAtChoices(layers, null))).toEqual(['Layer 2', 'Main Layer', 'Template only', 'None']);
-    expect(labels(stopAtChoices(layers, 2))).toEqual(['Main Layer', 'Template only', 'None']);
-    expect(labels(stopAtChoices([], null))).toEqual(['Template only', 'None']);
-    expect(stopAtChoices(layers, null).map(c => c.value.kind)).toEqual(['layer', 'layer', 'template', 'none']);
+  const labels = (cs: ReturnType<typeof panelChoices>) => cs.map(choiceLabel);
+  it('lists each layer top first, then the Background Layer; the guides layer and the background are left out', () => {
+    expect(labels(panelChoices(layers, hiddenPanelLayers(null)))).toEqual(['Layer 2', 'Main Layer', 'Background Layer']);
+    expect(labels(panelChoices(layers, hiddenPanelLayers(2)))).toEqual(['Main Layer', 'Background Layer']);
+    expect(labels(panelChoices([], hiddenPanelLayers(null)))).toEqual(['Background Layer']);
   });
-  it('defaults to the layer named Main Layer, else layer id 0, else Template', () => {
-    expect(defaultStopAt(stopAtChoices(layers, null))).toEqual({kind: 'layer', name: 'Main Layer', layerId: 0});
-    expect(defaultStopAt(stopAtChoices([{name: 'Sketch', layerId: 0}, {name: 'Other', layerId: 1}], null))).toEqual({kind: 'layer', name: 'Sketch', layerId: 0});
-    expect(defaultStopAt(stopAtChoices([{name: 'Sketch', layerId: 4}], null))).toEqual({kind: 'template'});
-    // Main Layer is the layer the guides go on, so it is not offered: fall back to id 0 or Template.
-    expect(defaultStopAt(stopAtChoices(layers, 0))).toEqual({kind: 'template'});
+  it('leaves out a layer named Guides and the layer the guides go on', () => {
+    expect(hiddenPanelLayers(5)).toEqual({layerIds: [5], names: ['Guides']});
+    expect(hiddenPanelLayers(null)).toEqual({layerIds: [], names: ['Guides']});
   });
-  it('remembers a layer by name, with this page\'s id, and falls back to the default when the name is missing', () => {
-    const choices = stopAtChoices(layers, null);
-    const remembered: StopAt = {kind: 'layer', name: 'Layer 2', layerId: 99};
-    expect(resolveStopAt(choices, remembered)).toEqual({kind: 'layer', name: 'Layer 2', layerId: 2});
-    expect(resolveStopAt(choices, {kind: 'layer', name: 'Gone', layerId: 1})).toEqual({kind: 'layer', name: 'Main Layer', layerId: 0});
-    expect(resolveStopAt(choices, {kind: 'none'})).toEqual({kind: 'none'});
-    expect(resolveStopAt(choices, {kind: 'template'})).toEqual({kind: 'template'});
-    expect(resolveStopAt(choices, null)).toEqual({kind: 'layer', name: 'Main Layer', layerId: 0});
-    expect(sameStopAt({kind: 'none'}, {kind: 'template'})).toBe(false);
+  it('starts with the template and the layer named Main Layer, else layer id 0, else the template alone', () => {
+    expect(startingSources(panelChoices(layers, hiddenPanelLayers(null)))).toEqual({template: true, layers: [{name: 'Main Layer', layerId: 0}]});
+    expect(startingSources(panelChoices([{name: 'Sketch', layerId: 0}, {name: 'Other', layerId: 1}], hiddenPanelLayers(null)))).toEqual({template: true, layers: [{name: 'Sketch', layerId: 0}]});
+    expect(startingSources(panelChoices([{name: 'Sketch', layerId: 4}], hiddenPanelLayers(null)))).toEqual({template: true, layers: []});
+    expect(startingSources(panelChoices(layers, hiddenPanelLayers(0)))).toEqual({template: true, layers: []});
+  });
+  it('starts with a layer called Panels ticked as well (the shared rule)', () => {
+    const withPanels = [{name: 'Panels', layerId: 1}, {name: 'Main Layer', layerId: 0}];
+    expect(startingSources(panelChoices(withPanels, hiddenPanelLayers(null))).layers.map(l => l.name)).toEqual(['Panels', 'Main Layer']);
+  });
+  it('ticks and unticks rows, keeping the layers in list order', () => {
+    const choices = panelChoices(layers, hiddenPanelLayers(null));
+    const start = startingSources(choices);
+    const both = toggleChoice(start, choices[0], choices);
+    expect(both.layers.map(l => l.name)).toEqual(['Layer 2', 'Main Layer']);
+    expect(isTicked(both, choices[0])).toBe(true);
+    expect(toggleChoice(both, choices[0], choices)).toEqual(start);
+    const noTemplate = toggleChoice(start, choices[2], choices);
+    expect(noTemplate.template).toBe(false);
+    expect(isTicked(noTemplate, choices[2])).toBe(false);
+    expect(choices.map(choiceKey)).toEqual(['layer:2', 'layer:0', 'template']);
+  });
+  it('remembers layers by name, with this page\'s ids, and falls back to the start when none of them is left', () => {
+    const choices = panelChoices(layers, hiddenPanelLayers(null));
+    const start = startingSources(choices);
+    expect(sourcesAfterRemember(choices, {template: false, layers: [{name: 'Layer 2', layerId: 99}]}, start)).toEqual({template: false, layers: [{name: 'Layer 2', layerId: 2}]});
+    expect(sourcesAfterRemember(choices, {template: false, layers: [{name: 'Gone', layerId: 1}]}, start)).toEqual(start);
+    expect(sourcesAfterRemember(choices, {template: false, layers: []}, start)).toEqual({template: false, layers: []});
+    expect(sourcesAfterRemember(choices, null, start)).toEqual(start);
+  });
+  it('summarises the ticks', () => {
+    expect(sourcesSummary({template: false, layers: []})).toBe('None');
+    expect(sourcesSummary({template: true, layers: [{name: 'Main Layer', layerId: 0}]})).toBe('Background Layer, Main Layer');
   });
   it('reads strokes of the chosen layer only', () => {
     expect(elementOnLayer({layerNum: 0}, 0)).toBe(true);
@@ -743,48 +770,68 @@ describe('isMarkLine', () => {
 describe('pageStrokeKind: which page elements shape the panel (FEAT-0006, TASK-0050)', () => {
   const MAIN = 1;
   const GUIDES = 3;
+  const SKETCH = 2;
   const mark = {points: [{x: 600, y: 860}, {x: 700, y: 861}]};
   const line = (layerNum: number, penColor: number, points = [{x: 0, y: 500}, {x: 1000, y: 500}], penWidth = 400) => ({layerNum, geometry: {type: 'straightLine', points, penColor, penWidth}});
+  const ticked = (...ids: number[]) => new Set(ids);
   const stroke = (layerNum: number, penColor: number) => ({layerNum, stroke: {penColor}});
   it('counts dark and white straight lines on the chosen layer', () => {
-    expect(pageStrokeKind(line(MAIN, 0), MAIN, GUIDES, [mark])).toBe('line');
-    expect(pageStrokeKind(line(MAIN, 254), MAIN, GUIDES, [mark])).toBe('line');
+    expect(pageStrokeKind(line(MAIN, 0), ticked(MAIN), GUIDES, [mark])).toBe('line');
+    expect(pageStrokeKind(line(MAIN, 254), ticked(MAIN), GUIDES, [mark])).toBe('line');
   });
   it('counts white freehand strokes, and skips dark ones', () => {
-    expect(pageStrokeKind(stroke(MAIN, 254), MAIN, GUIDES, [])).toBe('white-stroke');
-    expect(pageStrokeKind(stroke(MAIN, 0), MAIN, GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(stroke(MAIN, 254), ticked(MAIN), GUIDES, [])).toBe('white-stroke');
+    expect(pageStrokeKind(stroke(MAIN, 0), ticked(MAIN), GUIDES, [])).toBe('skip');
   });
-  it('skips everything on another layer', () => {
-    expect(pageStrokeKind(line(2, 0), MAIN, GUIDES, [])).toBe('skip');
-    expect(pageStrokeKind(stroke(2, 254), MAIN, GUIDES, [])).toBe('skip');
+  it('skips everything on a layer that is not ticked', () => {
+    expect(pageStrokeKind(line(SKETCH, 0), ticked(MAIN), GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(stroke(SKETCH, 254), ticked(MAIN), GUIDES, [])).toBe('skip');
+  });
+  it('counts a line on a second ticked layer, and skips one on a layer that is not ticked', () => {
+    expect(pageStrokeKind(line(SKETCH, 0), new Set([MAIN, SKETCH]), GUIDES, [])).toBe('line');
+    expect(pageStrokeKind(stroke(SKETCH, 254), new Set([MAIN, SKETCH]), GUIDES, [])).toBe('white-stroke');
+    expect(pageStrokeKind(line(SKETCH, 0), new Set([MAIN]), GUIDES, [])).toBe('skip');
   });
   it('skips the guides layer, even when it is the chosen layer', () => {
-    expect(pageStrokeKind(line(GUIDES, 0), GUIDES, GUIDES, [])).toBe('skip');
-    expect(pageStrokeKind(line(GUIDES, 0), GUIDES, null, [])).toBe('line');
+    expect(pageStrokeKind(line(GUIDES, 0), ticked(GUIDES), GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(line(GUIDES, 0), ticked(GUIDES), null, [])).toBe('line');
   });
   it("skips the plugin's own guides on any layer", () => {
-    expect(pageStrokeKind(line(MAIN, LINE_COLOURS[0].penColor, undefined, GUIDE_WIDTH), MAIN, GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(line(MAIN, LINE_COLOURS[0].penColor, undefined, GUIDE_WIDTH), ticked(MAIN), GUIDES, [])).toBe('skip');
   });
   it('skips the lassoed marks', () => {
-    expect(pageStrokeKind(line(MAIN, 0, mark.points), MAIN, GUIDES, [mark])).toBe('skip');
-    expect(pageStrokeKind(line(MAIN, 0, mark.points), MAIN, GUIDES, [])).toBe('line');
+    expect(pageStrokeKind(line(MAIN, 0, mark.points), ticked(MAIN), GUIDES, [mark])).toBe('skip');
+    expect(pageStrokeKind(line(MAIN, 0, mark.points), ticked(MAIN), GUIDES, [])).toBe('line');
   });
   it('skips a missing element', () => {
-    expect(pageStrokeKind(null, MAIN, GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(null, ticked(MAIN), GUIDES, [])).toBe('skip');
   });
   // TASK-0078: a pg1 tag marks the plugin's own guide at any pen width.
   const tagged = (width: number, userData: string, colour = 0) => ({...line(MAIN, colour, undefined, width), userData});
   it('skips a line with a pg1 tag at 144 (0.075) and at 2304 (2.0), in any colour', () => {
-    expect(pageStrokeKind(tagged(144, 'pg1|k3x9a2|guide'), MAIN, GUIDES, [])).toBe('skip');
-    expect(pageStrokeKind(tagged(2304, 'pg1|k3x9a2|guide'), MAIN, GUIDES, [])).toBe('skip');
-    expect(pageStrokeKind(tagged(2304, 'pg1|k3x9a2|horizon', 254), MAIN, GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(tagged(144, 'pg1|k3x9a2|guide'), ticked(MAIN), GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(tagged(2304, 'pg1|k3x9a2|guide'), ticked(MAIN), GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(tagged(2304, 'pg1|k3x9a2|horizon', 254), ticked(MAIN), GUIDES, [])).toBe('skip');
   });
   it('still reads a wide line with no tag as a wall', () => {
-    expect(pageStrokeKind(line(MAIN, 0, undefined, 2304), MAIN, GUIDES, [])).toBe('line');
+    expect(pageStrokeKind(line(MAIN, 0, undefined, 2304), ticked(MAIN), GUIDES, [])).toBe('line');
   });
-  it('reads a line with another plugin\'s tag like the user\'s, even in the guide pen', () => {
-    expect(pageStrokeKind(tagged(2304, 'fg1|k3x9a2|ball'), MAIN, GUIDES, [])).toBe('line');
-    expect(pageStrokeKind(tagged(GUIDE_WIDTH, 'tf1|k3x9a2|ball', LINE_COLOURS[0].penColor), MAIN, GUIDES, [])).toBe('line');
+  // TASK-0074: the shared rule replaces TASK-0078's "another plugin's tagged line counts as the user's own line".
+  it("never reads a line with another plugin's guide tag as a wall, in any pen", () => {
+    expect(pageStrokeKind(tagged(2304, 'fg1|k3x9a2|ball'), ticked(MAIN), GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(tagged(GUIDE_WIDTH, 'tf1|k3x9a2|ball', LINE_COLOURS[0].penColor), ticked(MAIN), GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind(tagged(400, 'cg1|k3x9a2|guide'), ticked(MAIN), GUIDES, [])).toBe('skip');
+    expect(pageStrokeKind({...line(MAIN, 0), userData: 'tone-fill'}, ticked(MAIN), GUIDES, [])).toBe('skip');
+  });
+  it('reads a Comic Panels border (cp and digits) as a wall', () => {
+    expect(pageStrokeKind(tagged(400, 'cp1|k3x9a2|border'), ticked(MAIN), GUIDES, [])).toBe('line');
+  });
+  it('skips a lassoed mark even when it carries a border tag', () => {
+    const border = {...line(MAIN, 0, mark.points), userData: 'cp1|k3x9a2|border'};
+    expect(pageStrokeKind(border, ticked(MAIN), GUIDES, [mark])).toBe('skip');
+  });
+  it('skips an untagged line in the guide pen, from before the tag', () => {
+    expect(pageStrokeKind(line(MAIN, LINE_COLOURS[0].penColor, undefined, GUIDE_WIDTH), ticked(MAIN), GUIDES, [])).toBe('skip');
   });
 });
 

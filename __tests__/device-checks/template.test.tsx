@@ -152,11 +152,13 @@ describe('template boxes', () => {
     expect(readingShown(seen)).toBe(true);
   });
 
-  it('TST-0005.12 (step 46): with "Panel edges" on "None", no template is read and the guides cross the box lines and span the page', async () => {
+  it('TST-0005.12 (step 46): with nothing ticked in "Panel edges", no template is read and the guides cross the box lines and span the page', async () => {
     const marks = noteWithX();
     const screen = await open(marks);
     await screen.press('Panel edges');
-    await screen.press('None');
+    await screen.press('Main Layer');
+    await screen.press('Background Layer');
+    await screen.press('Back');
     expect(screen.rowValue('Panel edges')).toBe('None');
 
     const seen = await screen.pressWatching('Draw');

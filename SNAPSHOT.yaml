@@ -366,7 +366,7 @@ items:
       depends: [TASK-0074, TASK-0092]
     TASK-0074:
       file: docs/features/panel-edges-from-several-layers/plan/tasks/TASK-0074-Panel-Edge-Choices-Become-A-Set.md
-      status: doing
+      status: done
       parent: FEAT-0009
       depends: [TASK-0078]
     TASK-0073:
@@ -847,7 +847,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 111
-    tasks_done: 90
+    tasks_done: 91
     tests_total: 4
     tests_passing: 0
     tests_failing: 0

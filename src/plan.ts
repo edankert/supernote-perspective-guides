@@ -5,6 +5,7 @@ import {isPluginGuide, type MarkShape, type MarksResult} from './marks';
 import {cutPolyline, cutSegment, pointInRegion, type CellGrid} from './pixels';
 import {fitView, floorGridApplies, isVerticalPoint, partsOfOthers, type BendDirection, type CurvedLines, type GuideLines, type TwoPointsChoice} from './guides';
 import {isOtherPluginTag, readTag, type GuidePart, type Tag} from './tag';
+import {WHITE_PEN, tagMarkOf, wallKind, type PanelSources} from './panels';
 import {pageRect, type Point, type Rect, type Segment, type Size} from './perspective';
 
 /** The layer the plugin draws on. */
@@ -562,13 +563,17 @@ export function isNoteFile(filePath: string): boolean {
 }
 
 /**
- * The report sentence naming the panel's extent and where it came from (FEAT-0006), for example
- * "Panel: the box around your marks, from the template and Main Layer, x 168 to 1824, y 700 to 980."
- * `layerName` is the layer chosen in "Panel edges" (null for "Template only"); `lineCount` is the dark straight lines and
- * `whiteCount` the white strokes read from that layer. The layer is named only when it gave lines or white covers.
+ * The report sentence naming the panel's extent and where it came from (FEAT-0006, FEAT-0009), for example
+ * "Panel: the box around your marks, from the template and Main Layer, Sketch, x 168 to 1824, y 700 to 980."
+ * `sources` are the ticks of "Panel edges"; `lineCount` is the dark straight lines and `whiteCount` the white strokes read from
+ * the ticked layers. The layers are named only when they gave lines or white covers. The words are "the template", "the
+ * template and A, B", or "A, B" when the template is not ticked.
  */
-export function panelSentence(bounds: Rect, lineCount: number, whiteCount: number, layerName: string | null = null): string {
-  const source = layerName && lineCount + whiteCount > 0 ? `the template and ${layerName}` : 'the template';
+export function panelSentence(bounds: Rect, lineCount: number, whiteCount: number, sources: PanelSources | null = null): string {
+  const names = sources && lineCount + whiteCount > 0 ? sources.layers.map(l => l.name) : [];
+  const withTemplate = !sources || sources.template || names.length === 0;
+  const list = names.join(', ');
+  const source = withTemplate ? (names.length > 0 ? `the template and ${list}` : 'the template') : list;
   const r = (n: number) => Math.round(n);
   return `Panel: the box around your marks, from ${source}, x ${r(bounds.left)} to ${r(bounds.right)}, y ${r(bounds.top)} to ${r(bounds.bottom)}.`;
 }
@@ -579,45 +584,11 @@ export function elementOnLayer(el: {layerNum?: number} | null | undefined, layer
 }
 
 /**
- * What the "Panel edges" setting means: where the panel's lines come from. "template": the template's box alone. "layer": the
- * template plus the dark straight lines on one layer, minus that layer's white strokes. "none": the guides cross the page.
- * A layer is remembered by its name, because layer ids can differ from page to page.
+ * The layers the "Panel edges" list leaves out: the layer the guides go on (`guidesLayerId`, when it exists on the page) and
+ * any layer named "Guides". The guides are never panel lines. Pass the result to `panelChoices` (src/panels.ts, shared).
  */
-export type StopAt = {kind: 'template'} | {kind: 'none'} | {kind: 'layer'; name: string; layerId: number};
-
-/** The name of the layer Edwin keeps his panel lines on; "Panel edges" starts there when the page has it. */
-export const MAIN_LAYER_NAME = 'Main Layer';
-
-/** The id the Main Layer had on the device (2026-12-11), used when no layer is called "Main Layer". */
-export const MAIN_LAYER_ID = 0;
-
-/**
- * The choices on the "Panel edges" sub-page, top to bottom like the Layers panel: one per layer the page has (top layer
- * first), then "Template only" (the template is the background layer), then "None". The layer the guides go on (`guidesLayerId`) and any layer named "Guides" are left out: the guides
- * are never panel lines.
- */
-export function stopAtChoices(layers: Layer[], guidesLayerId: number | null): {value: StopAt; label: string}[] {
-  const layerChoices = layersTopFirst(layers)
-    .filter(l => l.layerId !== guidesLayerId && l.name !== GUIDES_LAYER_NAME)
-    .map(l => ({value: {kind: 'layer', name: l.name, layerId: l.layerId} as StopAt, label: l.name}));
-  return [...layerChoices, {value: {kind: 'template'}, label: 'Template only'}, {value: {kind: 'none'}, label: 'None'}];
-}
-
-/** True when two choices are the same: the same kind, and for a layer the same name. */
-export function sameStopAt(a: StopAt, b: StopAt): boolean {
-  return a.kind === b.kind && (a.kind !== 'layer' || (b.kind === 'layer' && a.name === b.name));
-}
-
-/** The choice each time the screen opens: the layer named "Main Layer", else the layer with id 0, else "Template". */
-export function defaultStopAt(choices: {value: StopAt}[]): StopAt {
-  const layers = choices.map(c => c.value).filter((v): v is Extract<StopAt, {kind: 'layer'}> => v.kind === 'layer');
-  return layers.find(v => v.name === MAIN_LAYER_NAME) ?? layers.find(v => v.layerId === MAIN_LAYER_ID) ?? {kind: 'template'};
-}
-
-/** The remembered choice when this page offers it (a layer by name), else the default. */
-export function resolveStopAt(choices: {value: StopAt}[], remembered: StopAt | null): StopAt {
-  const hit = remembered ? choices.find(c => sameStopAt(c.value, remembered)) : undefined;
-  return hit ? hit.value : defaultStopAt(choices);
+export function hiddenPanelLayers(guidesLayerId: number | null): {layerIds: number[]; names: string[]} {
+  return {layerIds: guidesLayerId === null ? [] : [guidesLayerId], names: [GUIDES_LAYER_NAME]};
 }
 
 /** What the screen says while the template is read for the first time. */
@@ -713,7 +684,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   type: '2-point: curves meet at your two points. 4-point: two more points, above and below.',
   verticals: 'Adds vertical lines for walls and posts. On a tilted horizon they lean with it.',
   grid: 'Adds lines across the floor, closer together toward the horizon, like floor tiles.',
-  stopAt: 'The guides stay inside one panel. Tap to choose which lines count as panel edges.',
+  stopAt: 'The guides stay in one panel. Tick the layers and template that make its edges.',
   layer: 'The guides go on this layer. Hide it in the Layers panel to see only your drawing.',
 };
 
@@ -898,37 +869,37 @@ export function isMarkLine(points: Point[], marks: {points?: Point[] | null}[], 
   });
 }
 
-/** The white pen's colour on the device; `PEN_COLOR.white` in supernote.ts is this value. */
-export const WHITE_PEN = 254;
+/** The white pen's colour on the device (the shared `WHITE_PEN`); `PEN_COLOR.white` in supernote.ts is this value. */
+export {WHITE_PEN};
 
 /**
- * What one page element does to the panel walls (FEAT-0006): `'line'` for a straight line that adds a wall (dark) or
+ * What one page element does to the panel walls (FEAT-0006, FEAT-0009): `'line'` for a straight line that adds a wall (dark) or
  * clears one (white), `'white-stroke'` for a white freehand stroke that clears walls, `'skip'` for everything else.
- * Skipped: elements on another layer than the chosen one, anything on the plugin's guides layer, the plugin's own
- * guides wherever they are (by their `pg1` tag at any width, else by the guide pen), the lassoed marks, and dark freehand strokes (whose points are then never read, as each read
- * is a slow device call).
+ * `ticked` is the ids of the layers ticked in "Panel edges". Two things only this plugin knows are skipped first: the
+ * lassoed marks, and a line with no tag in the guide pen (a guide drawn before the `pg1` tag). The rest is the shared
+ * `wallKind`: a layer that is not ticked, the guides layer, a dark freehand stroke (whose points are then never read, as
+ * each read is a slow device call), and any tagged line except a Comic Panels border (`cp` and digits), which is a wall.
+ * A guide tag (`pg`, `cg`, `fg`, `tf`, `tone-fill`) is never a wall, at any pen width.
  */
 export function pageStrokeKind(
   el: {layerNum?: number; userData?: unknown; geometry?: {type?: string; points?: unknown; penWidth?: number; penColor?: number} | null; stroke?: {penColor?: number} | null} | null | undefined,
-  layerId: number,
+  ticked: ReadonlySet<number>,
   guidesLayerId: number | null,
   marks: {points?: Point[] | null}[],
 ): 'line' | 'white-stroke' | 'skip' {
-  if (!el || !elementOnLayer(el, layerId) || (guidesLayerId !== null && el.layerNum === guidesLayerId)) {
+  if (!el) {
     return 'skip';
   }
   const geo = el.geometry;
-  // A line with this plugin's tag is a guide at any pen width; a line with another plugin's tag is read like the user's.
-  if (readTag(el.userData)) {
+  const untagged = tagMarkOf(el.userData) === null && el.userData !== 'tone-fill';
+  if (untagged && geo && isPluginGuide({type: geo.type ?? '', penWidth: geo.penWidth, penColor: geo.penColor} as MarkShape)) {
     return 'skip';
   }
-  if (!isOtherPluginTag(el.userData) && geo && isPluginGuide({type: geo.type ?? '', penWidth: geo.penWidth, penColor: geo.penColor} as MarkShape)) {
+  const kind = wallKind(el as Parameters<typeof wallKind>[0], ticked, guidesLayerId);
+  if (kind === 'line' && geo && Array.isArray(geo.points) && isMarkLine(geo.points as Point[], marks)) {
     return 'skip';
   }
-  if (geo && Array.isArray(geo.points) && geo.points.length >= 2) {
-    return isMarkLine(geo.points as Point[], marks) ? 'skip' : 'line';
-  }
-  return el.stroke?.penColor === WHITE_PEN ? 'white-stroke' : 'skip';
+  return kind;
 }
 
 export function lineKey(points: Point[]): string {

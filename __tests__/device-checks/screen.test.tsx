@@ -246,7 +246,7 @@ describe('part 2: curved guides', () => {
 describe('part 3: the guides screen, the fan screen and the recognition note', () => {
   const edgesNote = [sketch, guides, MAIN, BACKGROUND];
 
-  it('TST-0005.11 (step 45): the "Panel edges" page lists the layers without "Guides", then "Template only" and "None", with the tick on "Main Layer"', async () => {
+  it('TST-0005.11 (step 45): the "Panel edges" page lists the layers without "Guides", then "Background Layer", with ticks on "Main Layer" and "Background Layer"', async () => {
     setUp(xMark(960, 1000), edgesNote);
     const screen = await openGuides();
 
@@ -254,18 +254,23 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     expect(screen.texts()[0]).toBe('Panel edges');
     expect(screen.hasButton('Back')).toBe(true);
     expect(screen.hasButton('Close')).toBe(false);
-    expect(screen.rows(['Sketch', 'Guides', 'Main Layer', 'Background Layer', 'Template only', 'None'])).toEqual(['Sketch', 'Main Layer', 'Template only', 'None']);
+    expect(screen.rows(['Sketch', 'Guides', 'Main Layer', 'Background Layer'])).toEqual(['Sketch', 'Main Layer', 'Background Layer']);
     expect(screen.isTicked('Main Layer')).toBe(true);
+    expect(screen.isTicked('Background Layer')).toBe(true);
     expect(screen.isTicked('Sketch')).toBe(false);
-    expect(screen.isTicked('Template only')).toBe(false);
-    expect(screen.isTicked('None')).toBe(false);
+    // A tap ticks or unticks the row and the page stays open (the ticked page is TASK-0076's; this is its first form).
+    await screen.press('Sketch');
+    expect(screen.isTicked('Sketch')).toBe(true);
+    expect(screen.texts()[0]).toBe('Panel edges');
   });
 
-  it('TST-0005.13 (step 47): after choosing None, opening the screen again shows "None" on the "Panel edges" row', async () => {
+  it('TST-0005.13 (step 47): after unticking every row, opening the screen again shows "None" on the "Panel edges" row', async () => {
     setUp(xMark(960, 1000), edgesNote);
     const first = await openGuides();
     await first.press('Panel edges');
-    await first.press('None');
+    await first.press('Main Layer');
+    await first.press('Background Layer');
+    await first.press('Back');
     expect(first.rowValue('Panel edges')).toBe('None');
     await first.press('Close');
     unmountAll();
@@ -273,20 +278,23 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     const again = await openGuides('carry');
     expect(again.rowValue('Panel edges')).toBe('None');
     unmountAll();
-    // A restarted plugin goes back to the Main Layer.
+    // A restarted plugin goes back to the starting ticks: the template and the Main Layer.
     const restarted = await openGuides('fresh');
-    expect(restarted.rowValue('Panel edges')).toBe('Main Layer');
+    expect(restarted.rowValue('Panel edges')).toBe('Background Layer, Main Layer');
   });
 
-  it('TST-0005.14 (step 48): choosing "Main Layer" shows "Main Layer" on the row', async () => {
+  it('TST-0005.14 (step 48): ticking "Main Layer" and "Background Layer" again shows both on the row', async () => {
     setUp(xMark(960, 1000), edgesNote);
     const screen = await openGuides();
     await screen.press('Panel edges');
-    await screen.press('None');
+    await screen.press('Main Layer');
+    await screen.press('Background Layer');
+    await screen.press('Back');
     expect(screen.rowValue('Panel edges')).toBe('None');
 
     await screen.press('Panel edges');
     await screen.press('Main Layer');
+    await screen.press('Back');
     expect(screen.texts()[0]).toBe('Perspective guides');
     expect(screen.rowValue('Panel edges')).toBe('Main Layer');
   });

@@ -56,10 +56,7 @@ import {
   type LayerChoice,
   type LinesChoice,
   type SpokesChoice,
-  type StopAt,
-  resolveStopAt,
-  sameStopAt,
-  stopAtChoices,
+  hiddenPanelLayers,
   progressBar,
   drawShare,
   TEMPLATE_SECONDS_NATIVE,
@@ -87,6 +84,7 @@ import {
   type DrawReport,
   type PageInfo,
 } from './src/supernote';
+import {choiceKey, choiceLabel, isTicked, panelChoices, sourcesAfterRemember, sourcesSummary, startingSources, toggleChoice, type PanelSources} from './src/panels';
 import type {MarkShape} from './src/marks';
 import type {Point} from './src/perspective';
 
@@ -94,8 +92,8 @@ import type {Point} from './src/perspective';
 const DEFAULT_SHADE = LINE_COLOURS.find(c => c.penColor === PEN_COLOR.darkGray) ?? LINE_COLOURS[0];
 /** Where the vanishing point sits, as a fraction of the page: centred, a little above the middle. */
 const VP_FRACTION = {x: 0.5, y: 0.4};
-/** The last "Panel edges" choice (a layer by name), kept for as long as the plugin runs (the screen is rebuilt on each button press). */
-let stopAtMemory: StopAt | null = null;
+/** The last "Panel edges" ticks (layers by name), kept for as long as the plugin runs (the screen is rebuilt on each button press). */
+let stopAtMemory: PanelSources | null = null;
 /** The last "Vertical lines" choice, kept the same way. */
 let verticalsMemory = true;
 /** The last "Floor grid" choice, kept the same way; off until the user turns it on. */
@@ -284,8 +282,8 @@ function App(): React.JSX.Element {
   const [marks, setMarks] = useState<MarksResult | null>(null);
   const [lasso, setLasso] = useState<MarkShape[]>([]);
   /** What was picked on the "Panel edges" sub-page (or remembered from last time); the row shows it only if this page offers it. */
-  const [stopAtPick, setStopAtPick] = useState<StopAt | null>(stopAtMemory);
-  const setStopAt = (v: StopAt) => {
+  const [stopAtPick, setStopAtPick] = useState<PanelSources | null>(stopAtMemory);
+  const setStopAt = (v: PanelSources) => {
     stopAtMemory = v;
     setStopAtPick(v);
   };
@@ -444,11 +442,14 @@ function App(): React.JSX.Element {
   const layerVerdict = layersVerdict(layers, isNote, recognition);
   /** "Panel edges": each layer except the one the guides go on (top first), "Template only" and "None". */
   const stopChoices = useMemo(
-    () => stopAtChoices(layers ?? [], layerTarget?.exists ? layerTarget.layerId : null),
+    () => panelChoices(layers ?? [], hiddenPanelLayers(layerTarget?.exists ? layerTarget.layerId : null)),
     [layers, layerTarget?.exists, layerTarget?.layerId],
   );
   // A recognition note has no template to read: the guides cover the page, as in a PDF.
-  const stopAt = useMemo<StopAt>(() => (recognition ? {kind: 'none'} : resolveStopAt(stopChoices, stopAtPick)), [recognition, stopChoices, stopAtPick]);
+  const stopAt = useMemo<PanelSources>(
+    () => (recognition ? {template: false, layers: []} : sourcesAfterRemember(stopChoices, stopAtPick, startingSources(stopChoices))),
+    [recognition, stopChoices, stopAtPick],
+  );
 
   /**
    * "Lines: Curved": fish-eye for one point, four-point for two level points; each curve is one element. `tilt` is the
@@ -658,7 +659,7 @@ function App(): React.JSX.Element {
   const onLayerPage = subPage === 'layer' && (mode === 'guides' || fanLayerRow);
   const onEdgesPage = mode === 'guides' && subPage === 'edges';
   const onWidthPage = subPage === 'width';
-  const edgesValue = stopChoices.find(c => sameStopAt(c.value, stopAt))?.label ?? '';
+  const edgesValue = sourcesSummary(stopAt);
 
   /** How full the draw's one bar is: never less than it has been during this draw. */
   const drawBar = () => {
@@ -720,16 +721,9 @@ function App(): React.JSX.Element {
         </ListWindow>
       ) : mode === 'guides' && onEdgesPage ? (
         <ListWindow>
-          {stopChoices.map((c, i) => (
-            <SettingRow
-              key={i}
-              name={c.label}
-              bold
-              onPress={() => {
-                setStopAt(c.value);
-                setSubPage('main');
-              }}>
-              {sameStopAt(c.value, stopAt) && <Tick />}
+          {stopChoices.map(c => (
+            <SettingRow key={choiceKey(c)} name={choiceLabel(c)} bold onPress={() => setStopAt(toggleChoice(stopAt, c, stopChoices))}>
+              {isTicked(stopAt, c) && <Tick />}
             </SettingRow>
           ))}
         </ListWindow>

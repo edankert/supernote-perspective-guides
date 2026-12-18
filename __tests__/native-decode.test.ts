@@ -34,7 +34,7 @@ function nativeAnswer(): Record<string, unknown> {
 }
 
 function region() {
-  return prepareTemplateRegion(PAGE, CENTRE, [], {kind: 'template'});
+  return prepareTemplateRegion(PAGE, CENTRE, [], {template: true, layers: []});
 }
 
 beforeAll(() => {
