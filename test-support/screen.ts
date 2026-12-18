@@ -176,6 +176,12 @@ export class Screen {
     return node;
   }
 
+  /** True when the words at the right of a row are one piece of text that is set to stay on one line. */
+  rowValueIsOneLine(name: string): boolean {
+    const value = this.textNodes(this.row(name)).filter(t => this.textOf(t) === this.rowValue(name));
+    return value.length === 1 && value[0].props.numberOfLines === 1;
+  }
+
   /** The words at the right of a row, such as the count or the layer chosen; for a row with a tick, "✓". */
   rowValue(name: string): string {
     const row = this.row(name);

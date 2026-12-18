@@ -832,7 +832,9 @@ function App(): React.JSX.Element {
                 'stopAt',
                 'Panel edges',
                 <View style={styles.controls}>
-                  <Text style={styles.value}>{edgesValue}</Text>
+                  <Text style={[styles.value, styles.valueOneLine]} numberOfLines={1}>
+                    {edgesValue}
+                  </Text>
                   <Text style={styles.chevron}>›</Text>
                 </View>,
                 () => setSubPage('edges'),
@@ -910,6 +912,8 @@ const styles = StyleSheet.create({
   settingDescription: {fontSize: 19, lineHeight: 26, color: '#000000', marginTop: 6},
   controls: {flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexShrink: 1, flexWrap: 'wrap', gap: 10},
   value: {fontSize: 22, color: '#000000'},
+  /** The "Panel edges" summary stays on one line in the control column; a long one ends in "…" (TASK-0076). */
+  valueOneLine: {flexShrink: 1},
   chevron: {fontSize: 40, color: '#000000', marginTop: -6},
   stepButton: {width: 60, height: 52, borderWidth: 2, borderColor: '#000000', alignItems: 'center', justifyContent: 'center'},
   stepText: {fontSize: 30, fontWeight: '700', color: '#000000'},

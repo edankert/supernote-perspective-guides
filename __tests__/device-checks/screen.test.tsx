@@ -258,10 +258,25 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     expect(screen.isTicked('Main Layer')).toBe(true);
     expect(screen.isTicked('Background Layer')).toBe(true);
     expect(screen.isTicked('Sketch')).toBe(false);
-    // A tap ticks or unticks the row and the page stays open (the ticked page is TASK-0076's; this is its first form).
+    // A tap ticks or unticks the row and the page stays open.
     await screen.press('Sketch');
     expect(screen.isTicked('Sketch')).toBe(true);
     expect(screen.texts()[0]).toBe('Panel edges');
+  });
+
+  it('TST-0005.11 (step 45, the row): a 40-character summary shows in the "Panel edges" row as one piece of text kept to one line', async () => {
+    // The shared cut-off is 40 characters (SUMMARY_MAX). "Background Layer, " is 18 of them, so a 22-character layer name fills it.
+    const long = 'L'.repeat(22);
+    setUp(xMark(960, 1000), [{name: long, layerId: 5, isVisible: true}, MAIN, BACKGROUND]);
+    const screen = await openGuides();
+    await screen.press('Panel edges');
+    await screen.press('Main Layer');
+    await screen.press(long);
+    await screen.press('Back');
+    expect(screen.rowValue('Panel edges')).toBe('Background Layer, ' + long);
+    expect(screen.rowValue('Panel edges')).toHaveLength(40);
+    // 40 characters are wider than the 260-unit control column, so the row cuts the text itself (numberOfLines 1).
+    expect(screen.rowValueIsOneLine('Panel edges')).toBe(true);
   });
 
   it('TST-0005.13 (step 47): after unticking every row, opening the screen again shows "None" on the "Panel edges" row', async () => {

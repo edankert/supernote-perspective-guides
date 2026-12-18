@@ -58,9 +58,9 @@ Shows that the guides screen looks like a Supernote settings page and that every
 9. On page E, draw one X inside a box of the template. Lasso it, tap "Draw guides", and tap "Draw".
 10. On page E, draw one X in another box. Lasso it, tap "Draw guides", and tap "Draw".
 11. On page E, draw one X in a third box. Lasso it, tap "Draw guides", and tap the "Panel edges" row.
-12. Choose "None", and tap "Draw".
+12. Untick "Main Layer" and "Background Layer" so that nothing is ticked, tap ‹, and tap "Draw".
 13. Lasso the X of step 11 again and tap "Draw guides".
-14. Tap the "Panel edges" row, choose "Main Layer", and close the screen with ✕.
+14. Tap the "Panel edges" row, tick "Main Layer" (the page stays open), tap ‹, and close the screen with ✕.
 15. Lasso the X and choose "Old guides: Keep". Tap "Draw".
 16. Close the screen with ✕. Lasso the X again and tap "Draw guides".
 17. Choose "Old guides: Replace" and tap "Draw".
@@ -93,10 +93,10 @@ Shows that the guides screen looks like a Supernote settings page and that every
 - The horizon is dark grey and as thin as the guides.
 - While it draws, "Reading the template" shows with a bar, and this draw takes longer than others. The guides stay inside the box.
 - "Reading the template" does not show this time. The guides stay inside the second box.
-- A "Panel edges" page opens with only ‹ at the left of the bar, and no ✕. It lists the layers top first, without "Guides", then "Template only" and "None". "Main Layer" has the ✓.
+- A "Panel edges" page opens with only ‹ at the left of the bar, and no ✕. It lists the layers top first, without "Guides", then "Background Layer" (the template). There is no "None" line. "Main Layer" and "Background Layer" have the ✓. A tap on a line ticks or unticks it and the page stays open; ‹ goes back to the guides screen, where the row shows the ticked names on one line.
 - The guides fill the whole page and cross the template's box lines.
-- The "Panel edges" row shows "None", the choice of step 12.
-- The "Panel edges" row showed "Main Layer" before the screen closed.
+- The "Panel edges" row shows "None", because nothing was ticked in step 12.
+- The "Panel edges" row showed "Main Layer" before the screen closed, the one layer ticked in step 14.
 - The screen stays open and says, for example, "Done. Kept 40 old guides in this panel. Close this screen to see the lines."
 - The page shows the old light grey guides and the new ones together. The screen opens with "Old guides: Keep" still chosen.
 - The screen closes by itself. Only one set of guides is on the page.
@@ -136,9 +136,9 @@ Of 33 steps, 25 are computer only, 4 are both, and 4 are tablet only.
 | 8 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.8 (step 43): Horizon Thin with light grey gives a horizon as thin as the guides, in colour 157" | None |
 | 9 | [[TST-0014-Template-Tests-On-A-Built-Template-Picture]]: "TST-0004.13, TST-0005.9 (step 36, computer part): "Reading the template" shows with its bar, and every inserted point lies in the box holding the X" | Line 23 |
 | 10 | [[TST-0014-Template-Tests-On-A-Built-Template-Picture]]: "TST-0005.10 (step 44): a second draw on a page with the same template md5 asks for no picture and shows no "Reading the template", and the guides stay in the box"; [[TST-0014-Template-Tests-On-A-Built-Template-Picture]]: "TST-0005.10 (step 44, other side): after the plugin restarts, the same template is asked for again" | None |
-| 11 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.11 (step 45): the "Panel edges" page lists the layers without "Guides", then "Template only" and "None", with the tick on "Main Layer"" | None |
-| 12 | [[TST-0014-Template-Tests-On-A-Built-Template-Picture]]: "TST-0005.12 (step 46): with "Panel edges" on "None", no template is read and the guides cross the box lines and span the page" | None |
-| 13 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.13 (step 47): after choosing None, opening the screen again shows "None" on the "Panel edges" row" | None |
+| 11 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.11 (step 45): the "Panel edges" page lists the layers without "Guides", then "Background Layer", with ticks on "Main Layer" and "Background Layer"" (and "TST-0005.11 (step 45, the row)": a 40-character summary is one piece of text kept to one line) | None |
+| 12 | [[TST-0014-Template-Tests-On-A-Built-Template-Picture]]: "TST-0005.12 (step 46): with nothing ticked in "Panel edges", no template is read and the guides cross the box lines and span the page" | None |
+| 13 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.13 (step 47): after unticking every row, opening the screen again shows "None" on the "Panel edges" row" | None |
 | 14 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.14 (step 48): choosing "Main Layer" shows "Main Layer" on the row" | None |
 | 15 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.15 (step 49): Old guides Keep makes no delete, leaves the screen open and says "Done. Kept … old guides … Close this screen to see the lines."" | None |
 | 16 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.16 (step 50): "Keep" is still chosen when the screen opens again, and the layer holds the old guides and the new ones" | None |
@@ -166,7 +166,7 @@ Of 33 steps, 25 are computer only, 4 are both, and 4 are tablet only.
 - The old step 1 expectation of a fixed-width label column and a normal-width Draw button is replaced: [[TASK-0032-Supernote-Style-Screen-With-Descriptions]] changed the screen to full-width rows and a full-width Draw button, and Edwin approved it on 2026-12-10 ("I think that is perfect").
 - The old step 3 drew once with each "Lines" button: straight and curved drawing are [[TST-0003-Guides-From-Marks-On-Device]] and [[TST-0004-Curved-Guides-On-Device]].
 - The old step 4 checked the "Type" row: [[TST-0004-Curved-Guides-On-Device]] steps 6 to 9 now check it, with the same marks.
-- The "Stop at" row is gone. Its place is the "Panel edges" row, with a list of layers, "Template only" and "None" (steps 11 to 14). "Don't stop" is now "None".
+- The "Stop at" row is gone. Its place is the "Panel edges" row, with ticks on the layers and the template (steps 11 to 14). "Don't stop" is now "None".
 - The message "Reading your template…" now reads "Reading the template" (step 9).
 - Note C, "a note without layers, if the device can make one", is now the real-time recognition note: the 2026-12-10 run found that this is the note without layers.
 
