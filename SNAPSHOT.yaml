@@ -28,7 +28,7 @@ retention:
   derive_fields: true      # title/goal derived from the note
   derive_lists: true       # reverse lists follow the child notes (ADR-0048)
   prune_window: 25         # keep N most recent terminal items per collection
-  note: "FEAT-0016 is done: the template picture is decoded natively (first read about 0.55 s, not 26 s), the Kotlin decoder has JUnit tests, and build 1.2.5 ships a 0.9 MB package that passed the tablet check (TST-0015, Edwin, 2026-12-18). 1.3.0 (FEAT-0013, FEAT-0012, FEAT-0010, FEAT-0009) continues in the order in FEAT-0013's plan."
+  note: "1.3.0 is planned in FEAT-0013's plan: FEAT-0013, FEAT-0012, FEAT-0010, FEAT-0009, FEAT-0008 and FEAT-0015, with FEAT-0016 done. ISS-0001, ISS-0003, ISS-0005 and ISS-0006 were closed on 2026-12-18 with evidence in each note."
 
 docs_system:
   source_of_truth: SNAPSHOT.yaml
@@ -55,16 +55,16 @@ counters:
   REQ: 0
   RISK: 9
   REL: 3
-  TASK: 103
-  TST: 15
+  TASK: 111
+  TST: 17
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
 # Current focus (set when something is actively being worked).
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
-  feature: "FEAT-0016"
+  feature: "FEAT-0013"
   task: ""
-  note: "Now: TASK-0099 finishes FEAT-0016, the native template decode, for 1.3.0 (Edwin, cockpit card 8c18a0df0ab1). The tablet run of 1.2.1 passed: the first template read takes 573 ms, not 26 s. TASK-0099 removes the slow JavaScript comparison and writes the shared note; TASK-0100 is cancelled. 1.3.0 (FEAT-0013, FEAT-0012, FEAT-0010, FEAT-0009, FEAT-0016) follows the order in FEAT-0013's plan."
+  note: "Next: 1.3.0 in the build order of FEAT-0013's plan. On 2026-12-18 Edwin added FEAT-0008 (guides in recognition notes), FEAT-0015 (undo a drawing with one tap), ISS-0004 (TASK-0111) and ISS-0011 (in TASK-0093). 1.3.0 now holds seven features and 21 open tasks, with an early tablet sitting (TASK-0105, TASK-0109) before FEAT-0009 and the final one (TASK-0096). ISS-0001, ISS-0003, ISS-0005 and ISS-0006 are fixed."
   issue: ""
   release: ""
 
@@ -132,10 +132,11 @@ items:
       risks: ["RISK-0002"]
     FEAT-0008:
       file: "docs/features/guides-in-recognition-notes/FEAT-0008-Guides-In-Real-Time-Recognition-Notes.md"
-      title: "Guides in real-time recognition notes, drawn as in a PDF (later)"
-      status: backlog
-      phase: PHASE-999
+      title: "Guides in real-time recognition notes, drawn as in a PDF"
+      status: planned
       owner: "user:edwin"
+      tasks: ["TASK-0104", "TASK-0105", "TASK-0106"]
+      tests: ["TST-0016"]
     FEAT-0012:
       file: "docs/features/guide-line-tags/FEAT-0012-Guide-Lines-Carry-A-Tag.md"
       title: "Every guide line carries a tag that names its drawing and its part"
@@ -148,6 +149,13 @@ items:
       status: backlog
       phase: PHASE-999
       owner: "user:edwin"
+    FEAT-0015:
+      file: "docs/features/undo-a-drawing/FEAT-0015-Undo-A-Drawing-With-One-Tap.md"
+      title: "Undo a drawing with one tap"
+      status: planned
+      owner: "user:edwin"
+      tasks: ["TASK-0107", "TASK-0108", "TASK-0109", "TASK-0110"]
+      tests: ["TST-0017"]
     FEAT-0016:
       file: "docs/features/panel-found-in-about-a-second/FEAT-0016-Panel-Found-In-About-A-Second.md"
       title: "The panel is found in about a second: the template picture is decoded natively"
@@ -182,11 +190,50 @@ items:
       title: "Fixes from the 1.2.0 release test: guides past a lone line, one back button, no new layer on a full page, a fan screen that closes"
       status: planned
       owner: "user:edwin"
-      tasks: ["TASK-0092", "TASK-0093", "TASK-0094", "TASK-0095", "TASK-0096"]
+      tasks: ["TASK-0092", "TASK-0093", "TASK-0094", "TASK-0095", "TASK-0096", "TASK-0111"]
       tests: ["TST-0003", "TST-0005"]
-      fixes: ["ISS-0007", "ISS-0008", "ISS-0009", "ISS-0010"]
+      fixes: ["ISS-0004", "ISS-0007", "ISS-0008", "ISS-0009", "ISS-0010", "ISS-0011"]
       risks: ["RISK-0008"]
   tasks:
+    TASK-0111:
+      file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0111-A-Long-Leaning-Horizon-Line-Sets-The-Tilt.md
+      status: backlog
+      parent: FEAT-0013
+    TASK-0110:
+      file: docs/features/undo-a-drawing/plan/tasks/TASK-0110-Run-Undo-Of-A-Drawing-On-Device.md
+      status: backlog
+      parent: FEAT-0015
+      depends: [TASK-0109, TASK-0108]
+    TASK-0109:
+      file: docs/features/undo-a-drawing/plan/tasks/TASK-0109-Try-Undo-Of-A-Drawing-On-The-Tablet-Early.md
+      status: backlog
+      parent: FEAT-0015
+      depends: [TASK-0108]
+    TASK-0108:
+      file: docs/features/undo-a-drawing/plan/tasks/TASK-0108-Replace-Takes-Old-Guides-Away-With-The-Lasso.md
+      status: backlog
+      parent: FEAT-0015
+      depends: [TASK-0107]
+    TASK-0107:
+      file: docs/features/undo-a-drawing/plan/tasks/TASK-0107-Guides-Go-On-The-Page-As-One-Sticker.md
+      status: backlog
+      parent: FEAT-0015
+      depends: [TASK-0073, TASK-0079, TASK-0095, TASK-0104]
+    TASK-0106:
+      file: docs/features/guides-in-recognition-notes/plan/tasks/TASK-0106-Run-Guides-In-A-Recognition-Note-On-Device.md
+      status: backlog
+      parent: FEAT-0008
+      depends: [TASK-0105]
+    TASK-0105:
+      file: docs/features/guides-in-recognition-notes/plan/tasks/TASK-0105-Try-Guides-In-A-Recognition-Note-On-The-Tablet-Early.md
+      status: backlog
+      parent: FEAT-0008
+      depends: [TASK-0104]
+    TASK-0104:
+      file: docs/features/guides-in-recognition-notes/plan/tasks/TASK-0104-A-Recognition-Note-Draws-Guides-As-A-PDF-Does.md
+      status: backlog
+      parent: FEAT-0008
+      depends: [TASK-0095]
     TASK-0103:
       file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0103-Ship-Only-The-Plugins-Own-Native-Code.md
       status: done
@@ -587,28 +634,35 @@ items:
     ISS-0001:
       file: "docs/issues/ISS-0001-Curved-Guides-For-Four-Point-And-Fish-Eye.md"
       title: "Curved guide lines for four-point and fish-eye perspective"
-      status: open
+      status: fixed
       severity: low
       component: "guides"
       features: ["FEAT-0003"]
     ISS-0003:
       file: "docs/issues/ISS-0003-A-Draw-Stops-While-The-Tablet-Sleeps.md"
       title: "A draw stops while the Supernote sleeps, and the progress bar stands still until a touch"
-      status: open
+      status: fixed
       severity: medium
       component: "src/supernote.ts, App.tsx, src/plan.ts"
       features: ["FEAT-0006"]
+    ISS-0004:
+      file: "docs/issues/ISS-0004-A-Long-Leaning-Horizon-Line-Gives-No-Tilt.md"
+      title: "A long leaning horizon line with one line across it gives no tilt"
+      status: open
+      severity: low
+      component: "src/marks.ts"
+      features: ["FEAT-0007", "FEAT-0013"]
     ISS-0005:
       file: "docs/issues/ISS-0005-What-The-Pen-Events-Deliver-Is-Not-Known.md"
       title: "What the pen events deliver on the Supernote is not known (Event Probe plugin, later)"
-      status: deferred
+      status: fixed
       severity: low
       component: ""
       features: []
     ISS-0006:
       file: "docs/issues/ISS-0006-Composition-Guides-Plugin-For-Later.md"
       title: "Composition guides go in their own plugin, later (Composition Guides)"
-      status: deferred
+      status: fixed
       severity: low
       component: ""
       features: []
@@ -646,6 +700,7 @@ items:
       status: open
       severity: low
       component: "App.tsx"
+      features: ["FEAT-0004", "FEAT-0013"]
   requirements: {}
   phases: {}
   risks:
@@ -722,6 +777,14 @@ items:
       file: "docs/tests/acceptance/TST-0010-Line-Width-On-Device.md"
       title: "Line width on a Supernote"
       status: draft
+    TST-0016:
+      file: "docs/tests/acceptance/TST-0016-Guides-In-A-Recognition-Note-On-Device.md"
+      title: "Guides in a real-time recognition note on a Supernote"
+      status: draft
+    TST-0017:
+      file: "docs/tests/acceptance/TST-0017-Undo-A-Drawing-On-Device.md"
+      title: "Undo a drawing on a Supernote"
+      status: draft
     TST-0011:
       file: "docs/tests/acceptance/TST-0011-Device-Checks-Run-By-Command.md"
       title: "The computer tests cover every step they can, and the short run sheet keeps only the tablet steps"
@@ -775,16 +838,16 @@ items:
 
 metrics:
   counts:
-    features_total: 15
+    features_total: 16
     features_done: 9
     phases_total: 1
     phases_done: 0
-    tasks_total: 103
+    tasks_total: 111
     tasks_done: 83
     tests_total: 4
     tests_passing: 0
     tests_failing: 0
-    issues_open: 8
+    issues_open: 6
     issues_triage: 0
     risks_open: 8
     releases_total: 3

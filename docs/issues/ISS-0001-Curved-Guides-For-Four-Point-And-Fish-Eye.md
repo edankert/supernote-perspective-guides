@@ -2,12 +2,12 @@
 type: "[[issue]]"
 id: ISS-0001
 title: "Curved guide lines for four-point and fish-eye perspective"
-status: open
+status: fixed
 phase:
 owner: user:edwin
 created: 2026-12-10
-updated: 2026-12-10
-source: ["Edwin, 2026-12-10: \"how do we handle 4 point and fish-eye?\""]
+updated: 2026-12-18
+source: ["Edwin, 2026-12-10: \"how do we handle 4 point and fish-eye?\"", "Edwin, 2026-12-18: \"Can we include the open issues (I think ISS 0003 and 0001 are fixed?) and FEAT-0008 and FEAT-0015 into this release? I think we should have enough information now for ISS-0005 and ISS-0006 has also been implemented now?\""]
 reported_by: "user:edwin"
 question: ""
 severity: low
@@ -18,6 +18,14 @@ tests: ["[[TST-0004-Curved-Guides-On-Device]]"]
 ---
 
 # Curved guide lines for four-point and fish-eye perspective
+
+Fixed: the plugin draws curved guides for both four-point and fish-eye perspective, built by [[FEAT-0003-Curved-Guides]] and shipped in every release since 1.0.0. Set to `fixed` on 2026-12-18, after Edwin asked "I think ISS 0003 and 0001 are fixed?".
+
+## Outcome
+- **Fish-eye** (Lines: Curved, one point): straight spokes, two families of arcs through the circle's left and right and top and bottom points, an optional bend of the spokes, and a floor grid (`fishEyeGuides` and `fishEyeAcross` in `src/guides.ts`).
+- **Four-point** (Lines: Curved, two points on a horizon, Type: 4-point): arcs through the two far points and through a point above and below, with a floor grid (`fourPointAxes` and `fourPointAcross` in `src/guides.ts`; the Type row in `src/plan.ts`).
+- [[FEAT-0003-Curved-Guides]] is `done`, approved by two independent reviews on 2026-12-17.
+- [[TST-0004-Curved-Guides-On-Device]] passed on 1.2.0: the release ledger (`docs/releases/ledgers/WORKING-supernote.json`) records Edwin's pass of 2026-12-17. Its one hand step drew curved guides inside one box of the comic template; its other 15 steps are computer tests that run in CI.
 
 ## Problem
 The plugin draws only straight guide lines. Four-point perspective (a wide panorama) and fish-eye perspective (five-point) bend the lines into curves, so straight guides cannot show them. Drawing from four marked points today gives four straight fans, which suits several boxes turned at different angles, not a curved panorama.
@@ -56,4 +64,4 @@ Edwin, after testing v0.0.19: "That all works really well .. how can we enable t
 - [x] Edwin decides whether this is wanted: yes, 2026-12-10.
 - [x] Device probe for many-point lines: done, they work ([[TASK-0021-Probe-Curves-From-Straight-Pieces]]).
 - [x] A feature of its own: [[FEAT-0003-Curved-Guides]].
-- [ ] Build it: [[TASK-0022-Curve-Maths-And-Cutting]], [[TASK-0023-Draw-Curves-And-Screen-Choices]], [[TASK-0024-Run-Curved-Guides-On-Device]]. Built and installed as 0.0.25 (change: [[CHG-20261210-Curved-Guides]]); Edwin said "it looks fantastic". This issue is fixed when the feature is done, which waits on the rest of [[TST-0004-Curved-Guides-On-Device]]. Since build 1.1.8 the 4-point grid also has a "Floor grid" row ([[TASK-0063-Floor-Grid-For-The-Four-Point-Curved-Grid]]); that adds to the grid and changes nothing this issue waits on.
+- [x] Build it: [[TASK-0022-Curve-Maths-And-Cutting]], [[TASK-0023-Draw-Curves-And-Screen-Choices]], [[TASK-0024-Run-Curved-Guides-On-Device]]. Built and installed as 0.0.25 (change: [[CHG-20261210-Curved-Guides]]); Edwin said "it looks fantastic". The feature is done and [[TST-0004-Curved-Guides-On-Device]] passed on 2026-12-17, so this issue is fixed. Since build 1.1.8 the 4-point grid also has a "Floor grid" row ([[TASK-0063-Floor-Grid-For-The-Four-Point-Curved-Grid]]); that adds to the grid and changes nothing this issue waits on.

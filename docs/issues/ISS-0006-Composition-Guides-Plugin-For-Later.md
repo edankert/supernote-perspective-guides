@@ -2,12 +2,12 @@
 type: "[[issue]]"
 id: ISS-0006
 title: "Composition guides go in their own plugin, later (Composition Guides)"
-status: deferred
-phase: "[[PHASE-999-Parking-Lot]]"
+status: fixed
+phase:
 owner: user:edwin
 created: 2026-12-16
-updated: 2026-12-16
-source: ["Edwin, 2026-12-16: \"Another idea, not a perspective guide but still a drawing guide, introduce different ideal composition guides, like the golden rule and I just saw Frazetta squares, there might be more? Should this be its own plugin?\"", "Edwin, 2026-12-16, cockpit card 6f839c6beb40: \"Own plugin, later\""]
+updated: 2026-12-18
+source: ["Edwin, 2026-12-16: \"Another idea, not a perspective guide but still a drawing guide, introduce different ideal composition guides, like the golden rule and I just saw Frazetta squares, there might be more? Should this be its own plugin?\"", "Edwin, 2026-12-16, cockpit card 6f839c6beb40: \"Own plugin, later\"", "Edwin, 2026-12-18: \"Can we include the open issues (I think ISS 0003 and 0001 are fixed?) and FEAT-0008 and FEAT-0015 into this release? I think we should have enough information now for ISS-0005 and ISS-0006 has also been implemented now?\""]
 reported_by: "user:edwin"
 question: ""
 severity: low
@@ -15,9 +15,20 @@ component: ""
 parent: ""
 related: ["[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"]
 tests: []
+verification_waiver: "Nothing changes in Perspective Guides: the composition guides were never in this plugin, and the new plugin is built in its own repo, supernote-composition-guides, which tracks its own device checks."
+waiver_expires: 2027-03-18
 ---
 
 # Composition guides go in their own plugin, later (Composition Guides)
+
+Done for Perspective Guides: the Composition Guides plugin exists in its own repo, `/Users/Edwin/Dev/repos/supernote-composition-guides`, and nothing in this plugin has to change. Set to `fixed` on 2026-12-18, after Edwin said "ISS-0006 has also been implemented now?".
+
+## Where it stands (2026-12-18)
+- **The plugin is built.** That repo holds a whole plugin (`App.tsx`, `src/`, tests) and four features: the first version (rule of thirds, golden section, golden spiral, squares from each end), picking a panel on the page, undo of a drawing with one tap, and more guides and settings. Version 0.0.4 is built as `build/outputs/CompositionGuides.snplg` and, by that repo's `ROADMAP.md`, copied to `MyStyle`.
+- **It has not run on a Supernote yet.** Its acceptance checks (its TST-0002 to TST-0005) are all `draft`, and its first version is `doing`.
+- **Its repo has no commits.** Everything in it is on Edwin's Mac only. Committing it is that repo's business, not this one's.
+- **Nothing to remove here.** No composition guide was ever built in Perspective Guides: a search of `src/`, `App.tsx` and the tests finds none. The guides named below are kept as the record of what Edwin asked for; the other repo's `ROADMAP.md` says which of them are built.
+- Further work on Composition Guides is tracked in that repo.
 
 ## Problem
 Edwin wants composition guides on the Supernote, such as the golden section and the squares from each end of the frame. These guides are not perspective guides. They need only a frame, no vanishing points, so this plugin's marks reading does not apply and its guides screen is already full.
@@ -25,7 +36,7 @@ Edwin wants composition guides on the Supernote, such as the golden section and 
 ## Decision
 Edwin, 2026-12-16, on cockpit card 6f839c6beb40, chose "Own plugin, later": a future plugin called "Composition Guides", in its own repo, written down now and built later. Nothing is built.
 
-## What to do when it is picked up
+## What was asked for
 - Create the plugin in its own repo, set up like Figure Guides, Tone Fill and Layer Tools.
 - It reuses two parts of Perspective Guides by copying them. One is the panel finding: template boxes, and panels drawn or split on the page. The other is the draw on the "Guides" layer, with Replace or Keep for old guides. Sharing that layer keeps the Supernote's five-layer limit in check.
 - Entry point suggested: lasso anything inside a panel, or its border, and tap a lasso button; the guides fill that panel.

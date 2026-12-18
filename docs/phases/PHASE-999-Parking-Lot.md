@@ -6,12 +6,12 @@ status: planned
 order: 999
 owner: user:edwin
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-18
 goal: "Hold work that is wanted later but has no release yet."
-features: ["[[FEAT-0008]]", "[[FEAT-0014]]"]
+features: ["[[FEAT-0014]]"]
 requirements: []
 tasks: ["[[TASK-0042-Probe-Saving-The-Page-As-A-Template]]"]
-issues: ["[[ISS-0005]]", "[[ISS-0006]]"]
+issues: []
 related: []
 tags: []
 ---
@@ -23,7 +23,6 @@ Hold work that is still wanted but belongs to no release yet. The project uses n
 
 ## Scope
 - [[TASK-0042-Probe-Saving-The-Page-As-A-Template]]: whether the plugin can save the page picture as a custom template. Parked by Edwin on 2026-12-11: "Let's park the template saving for now, this works satisfactory."
-- [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]]: draw guides in a real-time recognition note as in a PDF, instead of refusing it. Filed by Edwin on 2026-12-15: "Not to do now, only to consider and maybe create a future feature."
 
 ## Out of Scope
 - Anything with a release planned.

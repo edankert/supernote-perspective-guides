@@ -5,11 +5,11 @@ title: "Layer and batch-insert calls may not behave as the SDK describes"
 status: open
 owner: user:edwin
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-18
 source: ["node_modules/sn-plugin-lib/lib/typescript/src/sdk/PluginFileAPI.d.ts"]
 likelihood: medium
 impact: medium
-mitigation: ["[[TASK-0007-Device-Probe-Shapes-And-Layers]]", "[[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]]"]
+mitigation: ["[[TASK-0007-Device-Probe-Shapes-And-Layers]]", "[[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]]", "[[TASK-0105-Try-Guides-In-A-Recognition-Note-On-The-Tablet-Early]]", "[[TASK-0109-Try-Undo-Of-A-Drawing-On-The-Tablet-Early]]"]
 related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[RISK-0002-Line-Insert-Speed]]"]
 ---
 
@@ -24,7 +24,12 @@ related: ["[[FEAT-0002-Two-And-Three-Point]]", "[[RISK-0002-Line-Insert-Speed]]"
 - A plugin-made layer survived closing and reopening a new note.
 - Still unexplained: in Edwin's Sketchbook note, two plugin-made layers and their 24 lines vanished without anyone deleting them. That note was open while the probe changed it, and `modifyLayers` had just failed there. This is why the risk stays open.
 - `getLassoElements` is new to this plugin with [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] (FEAT-0010): it reads the lasso's tags so wide guides are not taken for marks. Figure Guides uses it on the same device and falls back to `getLassoGeometries` when it fails; this plugin plans the same fallback. Its speed on a large lasso is not known.
-- Not yet tried: a document (PDF) page, `deleteLayers`, and what one undo removes after `insertElements`. [[TST-0003-Guides-From-Marks-On-Device]] covers them.
+- Not yet tried: a document (PDF) page, `deleteLayers`, and what one undo removes after `insertPageElements` in a PDF. [[TST-0003-Guides-From-Marks-On-Device]] covers the first two; [[TASK-0109-Try-Undo-Of-A-Drawing-On-The-Tablet-Early]] the third. After `insertElements` and `reloadFile` in a note, undo is greyed out (`../supernote-plugins-common/docs/reference/REF-0004-Notes-Lasso-And-SDK-Behaviour.md`, "Undo").
+
+## New calls planned for 1.3.0 (2026-12-18)
+- [[FEAT-0015-Undo-A-Drawing-With-One-Tap]] draws through a sticker: `createElement`, `convertElement2Sticker`, `insertSticker`, `getLassoRect`, `resizeLassoRect`, `setLassoBoxState`, and `modifyLayers` to open the guides' layer before and the user's layer after. Replace adds `lassoElements`, `getLassoElements` and `deleteLassoElements`. supernote-event-probe measured the sticker route on an A5 X2; it has not run in this plugin, and what `modifyLayers` does to the undo list is not known. Each draw writes and deletes one sticker file in the plugin's own folder (`getPluginDirPath`). A failed call falls back to today's route.
+- [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]] calls `insertPageElements` in a real-time recognition note, where it has never run. The note may refuse it, or read the lines as handwriting.
+- Both are tried in the early tablet sitting of 1.3.0, before the rest of the release is built on them: [[TASK-0105-Try-Guides-In-A-Recognition-Note-On-The-Tablet-Early]] and [[TASK-0109-Try-Undo-Of-A-Drawing-On-The-Tablet-Early]].
 
 ## Mitigation
 - Probe every call on the Supernote before building on it ([[TASK-0007-Device-Probe-Shapes-And-Layers]]).

@@ -1,0 +1,48 @@
+---
+type: "[[task]]"
+id: TASK-0104
+title: "A real-time recognition note draws guides the way a PDF does, instead of refusing"
+status: backlog
+phase:
+owner: user:edwin
+created: 2026-12-18
+updated: 2026-12-18
+source: ["Edwin, 2026-12-18: \"Can we include the open issues (I think ISS 0003 and 0001 are fixed?) and FEAT-0008 and FEAT-0015 into this release? I think we should have enough information now for ISS-0005 and ISS-0006 has also been implemented now?\""]
+parent: "[[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]]"
+effort: "M"
+due: ""
+depends: ["[[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]]"]
+blocks: []
+related: ["[[TASK-0038-Recognition-Notes-And-PDF-Rows]]", "[[TST-0005-Redesigned-Guides-Screen-On-Device]]", "[[RISK-0003-New-SDK-Calls]]"]
+tests: ["[[TST-0012-Screen-Tests-With-The-SDK-Mocked]]", "[[TST-0013-Draws-Against-An-In-Memory-Note]]", "[[TST-0016-Guides-In-A-Recognition-Note-On-Device]]"]
+---
+
+# A real-time recognition note draws guides the way a PDF does, instead of refusing
+
+In a real-time recognition note (a note that turns handwriting into text as it is written), the guides screen today shows "This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them." and greys out Draw. After this task the plugin draws there the way it draws in a PDF: on the page's only layer, in one call, with nothing removed first. This is the assumption in [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]], "The assumption".
+
+## What changes
+- **Telling the note apart.** `getLayers` answers error 804 in such a note (`isRecognitionNote` in `src/supernote.ts`). Today `layersVerdict` in `src/plan.ts` turns that into "no layers" and refuses. It now gives the PDF answer: Draw enabled, with a sentence of its own.
+- **The sentence.** In place of `NO_LAYERS_MESSAGE`, a recognition note shows: "This is a real-time recognition note. It has no layers, so the guides go on the page with your writing." The exact words are the implementer's, kept to one line on the screen.
+- **The rows.** The same rows as in a PDF: no "Old guides", "Panel edges" or "Layer" row.
+- **The draw.** The same path as a PDF: `insertPageElements` on the open page (`src/supernote.ts`, the PDF branch near line 410). `drawSegments` stops throwing `NO_LAYERS_MESSAGE` for a recognition note.
+- **The fan screen.** "Draw fan" is enabled in a recognition note and draws through the same path, with no "Old guides" row.
+- **A note whose layer list holds only the background layer** is still refused, with a sentence that no longer names recognition notes. No such note has been seen; `layersVerdict` keeps the case.
+- **The README.** Its first paragraph, the "Old guides" and "Layer" bullets and the fan screen paragraph say that recognition notes draw like a PDF.
+
+## Definition of Done
+- [ ] `__tests__/plan.test.ts`: `layersVerdict` for a recognition note gives Draw enabled and the new sentence; for a note with only the background layer it still refuses, with the new refusal sentence.
+- [ ] `__tests__/device-checks/screen.test.tsx` ([[TST-0012-Screen-Tests-With-The-SDK-Mocked]]): with `getLayers` answering 804, the guides screen shows the PDF rows and an enabled "Draw guides", and the fan screen an enabled "Draw fan".
+- [ ] `__tests__/device-checks/draw.test.tsx` ([[TST-0013-Draws-Against-An-In-Memory-Note]]): a draw in a recognition note calls `insertPageElements` once with every guide, and calls no layer call and no remove call.
+- [ ] [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 9: its Expect line for a recognition note points to [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] instead of the refusal.
+- [ ] The README says recognition notes draw like a PDF.
+- [ ] `npm test`, `npx tsc --noEmit` and eslint on the changed files pass.
+
+## Acceptance checks reopened
+- [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 9: the refusal in a recognition note goes. [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] takes its place.
+
+## Notes
+- The tablet may refuse the insert, or may read the guides as handwriting. [[TASK-0105-Try-Guides-In-A-Recognition-Note-On-The-Tablet-Early]] tries both on a build with this task, before the rest of 1.3.0 is built on it. If either answer is bad, this task is taken back out and recognition notes are refused as in 1.2.0.
+- `insertPageElements` empties the undo list in a standard note (`../supernote-plugins-common/docs/reference/REF-0004-Notes-Lasso-And-SDK-Behaviour.md`, "Undo"). A recognition note is a note, so it may do the same there and grey out the undo of the user's own writing. TASK-0105 records what happens; [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]] open question 4 holds the choice.
+- After [[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]], because both change which rows the two screens show and when Draw is enabled.
+- [[FEAT-0004-Guides-Screen-Redesign]] promises the refusal, but it is done and released, so its note is not changed (ADR-0048). This task and the change note at close-out record the reversal.

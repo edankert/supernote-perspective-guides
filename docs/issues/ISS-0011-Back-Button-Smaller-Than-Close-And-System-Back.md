@@ -7,12 +7,12 @@ phase:
 owner: unassigned
 created: 2026-12-18
 updated: 2026-12-18
-source: ["Edwin, 2026-12-18: \"for this and other supernote projects, the back button icon < is not big enough, it seems to be significantly smaller than the usual back icon, can you review and raise issues in all the different supernote plugin projects?\""]
+source: ["Edwin, 2026-12-18: \"for this and other supernote projects, the back button icon < is not big enough, it seems to be significantly smaller than the usual back icon, can you review and raise issues in all the different supernote plugin projects?\"", "Edwin, 2026-12-18: \"Can we include the open issues (I think ISS 0003 and 0001 are fixed?) and FEAT-0008 and FEAT-0015 into this release? I think we should have enough information now for ISS-0005 and ISS-0006 has also been implemented now?\""]
 reported_by: "user:edwin"
 question: ""
 severity: low
 component: "App.tsx (TitleBar)"
-parent: ""
+parent: "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]"
 related: ["[[ISS-0008-Sub-Pages-Show-Close-As-Well-As-Back]]", "[[TASK-0093-Sub-Pages-Show-Only-Back]]", "[[FEAT-0004-Guides-Screen-Redesign]]"]
 tests: []
 ---
@@ -61,6 +61,6 @@ After the fix, take a tablet screenshot of the Layer page and one of the main gu
 Risk scan: no trigger applies (no new dependency, setting, path, long step or exposure).
 
 ## Next Actions
-- [ ] This would fit with [[TASK-0093-Sub-Pages-Show-Only-Back]] in 1.3.0, which changes the same `TitleBar`. Edwin decides; the 1.3.0 plan is unchanged for now.
+- [x] Planned into 1.3.0 as part of [[TASK-0093-Sub-Pages-Show-Only-Back]], which changes the same `TitleBar` (Edwin, 2026-12-18: "Can we include the open issues"). The screenshots are taken in [[TASK-0096-Run-The-Fixes-On-The-Tablet]].
 - [ ] Take the tablet screenshot of the Supernote's own back icon to set the target size.
 - [ ] Name the matching issues in the other five plugins here once they are filed.
