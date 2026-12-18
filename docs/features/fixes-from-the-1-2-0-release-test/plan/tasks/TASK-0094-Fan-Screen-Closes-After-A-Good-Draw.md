@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0094
 title: "The \"One-point perspective\" screen closes by itself after a good draw"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-17
