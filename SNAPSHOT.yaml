@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0013"
-  task: ""
+  task: "TASK-0092"
   note: "Next: 1.3.0 in the build order of FEAT-0013's plan. On 2026-12-18 Edwin added FEAT-0008 (guides in recognition notes), FEAT-0015 (undo a drawing with one tap), ISS-0004 (TASK-0111) and ISS-0011 (in TASK-0093). 1.3.0 now holds seven features and 21 open tasks, with an early tablet sitting (TASK-0105, TASK-0109) before FEAT-0009 and the final one (TASK-0096). ISS-0001, ISS-0003, ISS-0005 and ISS-0006 are fixed."
   issue: ""
   release: ""
@@ -188,7 +188,7 @@ items:
     FEAT-0013:
       file: "docs/features/fixes-from-the-1-2-0-release-test/FEAT-0013-Fixes-From-The-1-2-0-Release-Test.md"
       title: "Fixes from the 1.2.0 release test: guides past a lone line, one back button, no new layer on a full page, a fan screen that closes"
-      status: planned
+      status: doing
       owner: "user:edwin"
       tasks: ["TASK-0092", "TASK-0093", "TASK-0094", "TASK-0095", "TASK-0096", "TASK-0111"]
       tests: ["TST-0003", "TST-0005"]
@@ -282,7 +282,7 @@ items:
       parent: FEAT-0013
     TASK-0092:
       file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides.md
-      status: backlog
+      status: doing
       parent: FEAT-0013
     TASK-0091:
       file: docs/features/guides-screen-redesign/plan/tasks/TASK-0091-Test-A-Short-Insert-Keeps-The-Screen-Open.md

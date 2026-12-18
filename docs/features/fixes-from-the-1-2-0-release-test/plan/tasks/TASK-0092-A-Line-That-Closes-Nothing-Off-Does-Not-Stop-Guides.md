@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0092
 title: "Guides run past a straight line or an X inside the panel that closes nothing off"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-17

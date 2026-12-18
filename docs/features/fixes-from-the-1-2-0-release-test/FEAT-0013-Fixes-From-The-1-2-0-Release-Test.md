@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0013
 title: "Fixes from the 1.2.0 release test: guides past a lone line, one back button, no new layer on a full page, a fan screen that closes"
-status: planned
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-17
