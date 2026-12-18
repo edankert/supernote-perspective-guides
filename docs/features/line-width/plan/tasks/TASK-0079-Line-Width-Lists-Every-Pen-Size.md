@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0079
 title: "The Line width row lists every pen size, 0.05 to 2.0, on the guides and fan screens"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-16
