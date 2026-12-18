@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0016
 title: "The panel is found in about a second: the template picture is decoded natively"
-status: planned
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-18
@@ -10,15 +10,15 @@ updated: "2026-12-18"
 source: ["Edwin, 2026-12-18, answering the proposal on cockpit card 8507d776400e to probe native PNG decoding: \"Make it so.\"", "Edwin, 2026-12-18, his reason: \"The reason why I think this is currently not fast enough is because it seems to be extremely fast to paint the page + panels on the composition guides settings screen (this must have read the data and then have taken that data and parsed it and displayed it on this page) but really slow to then parse it again and identify the panels. So, yes we need to find a faster way to parse this data, do we need this javascript utility for this can we not just write this ourselves?\"", "Edwin, 2026-12-18, cockpit card 8c18a0df0ab1: \"Finish, into 1.3.0 ... Do TASK-0099 now ... ship it in 1.3.0. Drop TASK-0100\""]
 goal: "The first draw on a template page after the plugin starts takes about a second to read the template, not 26 seconds, because Android decodes the template picture natively and the plugin no longer unpacks it in JavaScript."
 requirements: []
-tasks: ["[[TASK-0097-Probe-Native-Template-Decoding]]", "[[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]", "[[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]", "[[TASK-0100-Remember-Template-Ink-Maps-And-Read-Early]]"]
+tasks: ["[[TASK-0097-Probe-Native-Template-Decoding]]", "[[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]", "[[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]", "[[TASK-0100-Remember-Template-Ink-Maps-And-Read-Early]]", "[[TASK-0101-Fix-The-Review-Findings-Of-The-Native-Decode]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
 design: ""
-reviewed_by: ""
-review_date: ""
-review_verdict: ""
-review_round: ""
+reviewed_by: "independent-reviewer x2 (model:claude-opus-5-5, clean context)"
+review_date: "2026-12-18"
+review_verdict: "changes-requested"
+review_round: "1"
 related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0004-Png-Decoding-Dependency]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]", "[[RISK-0002-Line-Insert-Speed]]", "[[TASK-0016-Probe-Page-Pictures]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[TASK-0046-Show-Progress-While-Drawing]]", "[[FEAT-0009-Panel-Edges-From-Several-Layers]]"]
 ---
 
@@ -72,7 +72,7 @@ These are the readings the request most directly supports. The implementer build
 - `npm run build:plugin` makes a `.snplg` that holds `app.npk`, and its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"`.
 
 ## Verification
-Not built yet. [[TST-0015-Panel-Found-In-About-A-Second-On-Device]] is the acceptance check, run in [[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]. [[TST-0001-Geometry-Unit-Tests]] (`npm test`) gets a computer test that the native result unpacks to the same cell grid as `inkMapFromRaw`. The decode itself runs only on Android, so only the tablet can test it.
+Full run on 2026-12-18 after TASK-0099 (commit 0480957): `npm test` passed 14 suites, 632 tests. `unpackInkBits` in `__tests__/pixels.test.ts` checks that the native answer unpacks to the same cell grid as `inkMapFromRaw`. The decode itself runs only on Android: [[TST-0015-Panel-Found-In-About-A-Second-On-Device]] passed on a Nomad with build 1.2.1 on 2026-12-18 ([[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]): 573 ms against 25.3 s in JavaScript, and the same 4,422 ink cells. Build 1.2.2, without the comparison, has not run on the tablet yet; the 1.3.0 tablet session [[TASK-0096-Run-The-Fixes-On-The-Tablet]] runs it.
 
 ## Spec-ambiguity check (2026-12-18)
 - Terms: "decode natively" means Android's own image decoder, called from a Kotlin module inside the plugin. "The template picture" is the PNG that `generateNoteTemplatePng` writes, as in [[FEAT-0006-Panels-Drawn-On-The-Page]].
@@ -94,6 +94,22 @@ Checked: [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`), [[TASK-0016-Probe-Page
 - [[RISK-0004-Png-Decoding-Dependency]] is the risk this feature answers. It gains the new hazards: a native build step that may fail on the Mac, a longer build, and a native package PluginHost may refuse to load. [[TASK-0097-Probe-Native-Template-Decoding]] updates it with what the build and the tablet show.
 - [[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]: its parked speed follow-ups now point here.
 - Risk scan: two triggers apply. A new build step (gradle builds an APK inside `npm run build:plugin`, which also makes each build slower) and a new artifact in the package (`app.npk`, and `nativeCodePackage` in `PluginConfig.json`). No new environment variable is needed beyond the Android SDK the Mac already has. No new licence exposure: `BitmapFactory` is part of Android. No new permission: the plugin already writes and reads the PNG in its own folder.
+
+## Review
+Round 1, 2026-12-18, two independent reviewers on packet review-packet-FEAT-0016-r1 (commits up to 0480957). Combined verdict: **changes requested**. No claim about the code was refuted.
+
+| # | Claim | Verdict | Evidence |
+|---|---|---|---|
+| 1 | The first draw logs "native decode N ms" with N under 2000 | holds for 1.2.1 | 573 ms on the Nomad (TST-0015); 1.2.2 not run on the tablet |
+| 2 | The same panel: the same panel sentence and the same ink-cell count | **refuted for 1.2.2 and later** | TASK-0099 removed the "ink cells native … js …" line, so the shipped build cannot show the count |
+| 3 | Without the module, the JavaScript decode runs and logs "unavailable" | holds | Code path read; changing `if (!map)` to `if (false)` failed 23 device-check tests. No test checks the log text |
+| 4 | The build ships `app.npk` and `nativeCodePackage` | holds | `unzip` of the 1.2.2 package |
+| T1 | TST-0001 fails when the behaviour breaks | holds for `unpackInkBits` and the fallback; **refuted for the Kotlin decode and the native branch** | The test's `pack` is a hand copy of the Kotlin; no test drives `readTemplateInkMap` through a native module |
+| T2 | TST-0015 fails when the behaviour breaks | **refuted for 1.2.2 and later** | Its Setup names the probe build and its Expect needs the removed comparison line |
+| A1 | Fallback on a missing or rejecting module | holds | as 3 |
+| A2 | The Kotlin ink rule, cell pooling and bit order match `src/pixels.ts` | holds by reading and the one device run (differ 0) | no automated check of the Kotlin |
+
+Other observations, to fix in this feature: the bar still plans 26 s for "Reading the template" on the native path (`say('template', …, 26)`); `decodeTemplateNative` trusts the module's `cell`, `cols` and `rows`; `BitmapFactory` may apply a PNG's colour chunks (iCCP, gAMA, sRGB) that the JavaScript decode ignored, which only one template has tested.
 
 ## Links
 - Shared note for the other panel plugins: `supernote-plugins-common/docs/reference/REF-0013-Native-Code-In-A-Plugin.md`.

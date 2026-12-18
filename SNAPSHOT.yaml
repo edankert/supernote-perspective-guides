@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 9
   REL: 3
-  TASK: 100
+  TASK: 101
   TST: 15
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0016"
-  task: ""
+  task: "TASK-0101"
   note: "Now: TASK-0099 finishes FEAT-0016, the native template decode, for 1.3.0 (Edwin, cockpit card 8c18a0df0ab1). The tablet run of 1.2.1 passed: the first template read takes 573 ms, not 26 s. TASK-0099 removes the slow JavaScript comparison and writes the shared note; TASK-0100 is cancelled. 1.3.0 (FEAT-0013, FEAT-0012, FEAT-0010, FEAT-0009, FEAT-0016) follows the order in FEAT-0013's plan."
   issue: ""
   release: ""
@@ -151,9 +151,9 @@ items:
     FEAT-0016:
       file: "docs/features/panel-found-in-about-a-second/FEAT-0016-Panel-Found-In-About-A-Second.md"
       title: "The panel is found in about a second: the template picture is decoded natively"
-      status: planned
+      status: doing
       owner: "user:edwin"
-      tasks: ["TASK-0097", "TASK-0098", "TASK-0099", "TASK-0100"]
+      tasks: ["TASK-0097", "TASK-0098", "TASK-0099", "TASK-0100", "TASK-0101"]
       risks: ["RISK-0004", "RISK-0008"]
     FEAT-0009:
       file: "docs/features/panel-edges-from-several-layers/FEAT-0009-Panel-Edges-From-Several-Layers.md"
@@ -187,6 +187,14 @@ items:
       fixes: ["ISS-0007", "ISS-0008", "ISS-0009", "ISS-0010"]
       risks: ["RISK-0008"]
   tasks:
+    TASK-0101:
+      file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0101-Fix-The-Review-Findings-Of-The-Native-Decode.md
+      status: doing
+      parent: FEAT-0016
+    TASK-0100:
+      file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0100-Remember-Template-Ink-Maps-And-Read-Early.md
+      status: cancelled
+      parent: FEAT-0016
     TASK-0097:
       file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0097-Probe-Native-Template-Decoding.md
       status: done
@@ -198,10 +206,6 @@ items:
     TASK-0099:
       file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0099-Native-Decoding-In-Every-Panel-Plugin.md
       status: done
-      parent: FEAT-0016
-    TASK-0100:
-      file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0100-Remember-Template-Ink-Maps-And-Read-Early.md
-      status: cancelled
       parent: FEAT-0016
     TASK-0096:
       file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0096-Run-The-Fixes-On-The-Tablet.md
@@ -767,7 +771,7 @@ metrics:
     features_done: 8
     phases_total: 1
     phases_done: 0
-    tasks_total: 100
+    tasks_total: 101
     tasks_done: 80
     tests_total: 4
     tests_passing: 0
