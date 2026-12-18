@@ -57,3 +57,9 @@ Build 1.2.5 ships an `app.npk` of 678,814 bytes instead of 7,040,030, and a `.sn
 **Tests:** `npm test` 16 suites, 639 tests passed. `./gradlew :app:testDebugUnitTest --rerun`: 9 tests, 0 failures. `npm run build:plugin` built version 1.2.5 (versionCode 81).
 
 **What the tablet must show** (TST-0015, next tablet session), in the host log after installing 1.2.5: `load nativeCodePackage` for this plugin, then `getPackages packageName:com.perspectiveguides.TemplateDecoderPackage`, with no "Failed to load plugin", "Failed to extract" or ClassNotFoundException lines from `ApkPluginLoader`; and the first Draw guides logs "native decode N ms", not "unavailable". If the small package does not load, the JavaScript decoder still draws (about 25 s instead of 0.6 s), and `FULL_NPK=1 npm run build:plugin` puts the full package back.
+
+## Handoff (2026-12-18)
+- **Done:** build 1.2.5 (commit 40b98a5) ships an `app.npk` of 678,814 bytes (was 7,040,030) and a `.snplg` of 902,464 bytes (was 7,210,151). Checked from this session: `app.npk` holds `AndroidManifest.xml`, `classes.dex` with the 8 classes of `com.perspectiveguides`, `resources.arsc` and `res/`. The finding is in supernote-plugins-common REF-0013 (b1a6784), with the host-API reading (ba7bbe8).
+- **Next:** the tablet box. In the next tablet session (1.3.0, TASK-0096), install 1.2.5 or later and look for the three log lines in the box. If the host refuses the small package, the JavaScript decoder still draws (about 25 s for the first template read); build the full package with `FULL_NPK=1 npm run build:plugin`.
+- **Set aside:** trimming `resources.arsc` and `res/` (most of the remaining 0.68 MB), because the host opens `resources.arsc` and the change could not be tested on the Mac.
+- **Edwin's words:** "have you made sure that what we deliver with the plugin is the minimum required so the plugin does not get too big?"
