@@ -6,7 +6,7 @@ import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, fillInkIslands, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
-import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
+import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, LEFT_ON_LAYER_MESSAGE, MAKE_SECONDS_PER_GUIDE, MISPLACED_MESSAGE, PLACE_SECONDS, UNDO_LOST_MESSAGE, boundsOf, boxFor, lassoBox, sameBox, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, pickableLayers, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 import {newDrawingId, writeTag} from './tag';
 
@@ -84,6 +84,8 @@ export type DrawReport = {
   note: string;
   /** Set by the caller when the guides were cut at a template box: how long each step of reading the template took. */
   template?: TemplateTimings;
+  /** True when the draw went through the note's file, so one undo will not take it away (TASK-0107). Unset for a PDF. */
+  undoLost?: boolean;
 };
 
 /**
@@ -377,9 +379,11 @@ export async function makeElements(
  * the area drawn: only the plugin's own guides (`isPluginGuide`) lying inside it are removed, so the user's strokes on
  * the layer stay. `panels` null is the fan screen's draw on its own "Guides" layer: the whole layer is cleared.
  *
- * The open note is saved before any file call and reloaded after the writes, so the app's page and the file agree
- * (the SDK asks for this; without it the page showed stale strokes on 2026-12-10). A file that is not a .note (a PDF)
- * has no layers: its lines go on the current layer through `insertPageElements`.
+ * The open note is saved before any file call. Removing old guides or clearing the layer goes through the note's file,
+ * so the note is reloaded after it (this empties the undo list). The guides themselves go on the page as one sticker
+ * (TASK-0107), which is one step of the Supernote's undo and needs no reload; when the device refuses a step of that
+ * route, they go through `insertElements` and `reloadFile` and the report says undo will not take them away. A file
+ * that is not a .note (a PDF) has no layers: its lines go on the current layer through `insertPageElements`.
  * A segment may be a list of points: it is inserted as one `straightLine` element with many points, which the device
  * draws as a smooth curve (probe, 2026-12-10), still in the guide pen so `isPluginGuide` knows it.
  * `colours` and `extra.widths` (optional) give each segment its own pen colour and width, in the same order; the style is the fallback.
@@ -445,6 +449,8 @@ export async function drawSegments(
   const {layerId, exists} = target;
   layerName = target.name;
   let removed = 0;
+  let changedFile = false;
+  let layerMade = false;
   let note = exists ? 'Cleared the old guides first.' : 'Made the layer.';
   const action = oldGuidesAction(exists, panels !== null, extra.oldGuides);
   if (action === 'keep') {
@@ -458,6 +464,7 @@ export async function drawSegments(
     if (!cleared?.success) {
       throw new Error('clearLayerElements failed: ' + describeError(cleared));
     }
+    changedFile = true;
   } else if (action === 'remove-in-panel' && panels) {
     // getElements and deleteElements had not run on the device when this was written; a failure must not stop the draw.
     note = 'Could not remove the old guides in this panel.';
@@ -475,6 +482,7 @@ export async function drawSegments(
           const del = (await timed('draw: deleteElements ' + nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, nums))) as ApiResponse<boolean>;
           if (del?.success && del.result !== false) {
             removed = nums.length;
+            changedFile = true;
             note = 'Removed the old guides in this panel.';
             console.log('PGLOG removed ' + nums.length + ' old guides, ' + taggedAmong(listed.result, nums) + ' with the pg1 tag');
           }
@@ -495,23 +503,175 @@ export async function drawSegments(
       console.log('PGERR insertLayer failed: ' + describeError(made));
       throw new Error(`Could not make the layer "${target.name}". Nothing was drawn.`);
     }
+    layerMade = true;
   }
+  if (changedFile) {
+    // The file changed under the open note, and the note would write its old page back on the next save: reload it. This empties the undo list, which only "Old guides: Replace" costs (TASK-0108 changes that).
+    const reloaded = await reloadNote();
+    if (!reloaded) {
+      note += ' Could not reload the note; close and reopen it to see the lines.';
+    }
+  }
+  const layers: Layer[] = layerMade ? [{layerId, name: target.name, isCurrentLayer: false, isVisible: true}, ...layersRes.result] : layersRes.result;
+  const home = pickableLayers(layers).find(l => l.isCurrentLayer)?.layerId ?? null;
+  say('make', 'Preparing the guides', undefined, Math.max(1, segments.length * MAKE_SECONDS_PER_GUIDE));
   const elements = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths, tags));
-  say('draw', elements.length === 1 ? 'Drawing 1 guide' : 'Drawing ' + elements.length + ' guides', undefined, Math.max(1, elements.length * INSERT_SECONDS_PER_GUIDE));
+  const label = elements.length === 1 ? 'Drawing 1 guide' : 'Drawing ' + elements.length + ' guides';
+
+  // The route of TASK-0107: the guides go on the page as one sticker, which is one step of the Supernote's undo.
+  const stickerPath = await writeSticker(elements);
+  let undo: 'works' | 'refused' | 'lost' = 'refused';
+  let switched = false;
+  let leftOnLayer = false;
+  if (stickerPath !== null) {
+    try {
+      // A sticker lands on the open layer, so the guides' layer is opened first (when it is not already).
+      switched = home !== layerId && (await openLayer(page, layers, layerId));
+      if (home === layerId || switched) {
+        say('draw', label, undefined, PLACE_SECONDS);
+        undo = await placeSticker(stickerPath, boundsOf(segments.flatMap(pointsOf)));
+      }
+    } finally {
+      await removeStickerFile(stickerPath);
+      if (switched) {
+        // Lines the file does not hold yet are on the page, so the note is saved before the layer changes in the file.
+        const saved = undo === 'refused' || (await accepted('saveCurrentNote', () => PluginNoteAPI.saveCurrentNote()));
+        leftOnLayer = !saved || home === null || !(await openLayer(page, layers, home));
+      }
+    }
+    if (undo === 'lost') {
+      throw new Error(MISPLACED_MESSAGE);
+    }
+  }
+  if (leftOnLayer) {
+    note += ' ' + LEFT_ON_LAYER_MESSAGE;
+  }
+  if (undo === 'works') {
+    console.log('PGLOG draw: undo works, guides left on the guides layer ' + leftOnLayer);
+    return {...report(true, null, layerId, !exists, removed, note), undoLost: false};
+  }
+
+  // The old way, for when the device refused a step of the sticker route: insert in the note's file, then reload.
+  console.log('PGLOG draw: by way of the file, because the sticker route was refused');
+  say('draw', label, undefined, Math.max(1, elements.length * INSERT_SECONDS_PER_GUIDE));
   const res = (await timed('draw: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
   const ok = !!res?.success && res.result !== false;
   // The file changed under the open note; reload so the app's page matches it. A failed reload is reported, not fatal.
-  let reloaded = false;
-  try {
-    const rel = (await PluginCommAPI.reloadFile()) as ApiResponse<boolean>;
-    reloaded = !!rel?.success && rel.result !== false;
-  } catch {
-    // reported below
-  }
-  if (!reloaded) {
+  if (!(await reloadNote())) {
     note += ' Could not reload the note; close and reopen it to see the lines.';
   }
-  return report(ok, ok ? null : describeError(res), layerId, !exists, removed, note);
+  return {...report(ok, ok ? null : describeError(res), layerId, !exists, removed, note + (ok ? ' ' + UNDO_LOST_MESSAGE : '')), undoLost: ok};
+}
+
+// ---- Putting the guides on the page as one sticker (TASK-0107) ----------------------------------------------------------
+
+/** setLassoBoxState's number for taking the selection away. */
+const LASSO_GONE = 2;
+/** How often the plugin asks for the selection of a newly placed sticker, and how long it waits before each ask. It came after about 0.4 s. */
+const LASSO_TRIES = 10;
+const LASSO_WAIT_MS = 200;
+/** How long the Supernote gets to add the step to its undo list after the selection closes (up to 0.55 s in supernote-composition-guides). */
+const SETTLE_MS = 1000;
+/** The file the guides pass through, in the plugin's own folder. Every draw writes it again and deletes it after. */
+const STICKER_FILE = 'guides.sticker';
+
+/** Waits; in the computer tests the stand-in answers at once, so nothing waits. */
+const wait = (ms: number): Promise<void> => (process.env.JEST_WORKER_ID ? Promise.resolve() : new Promise<void>(resolve => setTimeout(resolve, ms)));
+
+/** One device step of a draw, timed (PGTIME). True when the device did it; a refusal or a throw goes to the device log. */
+async function accepted(label: string, run: () => Promise<unknown>): Promise<boolean> {
+  try {
+    const res = (await timed('draw: ' + label, run)) as ApiResponse<unknown>;
+    if (res?.success && res.result !== false) {
+      return true;
+    }
+    console.log('PGERR ' + label + ' failed: ' + describeError(res));
+  } catch (e) {
+    console.log('PGERR ' + label + ' failed: ' + messageOf(e));
+  }
+  return false;
+}
+
+/** Makes one layer of the page the open one. The background is left out of the list, because the device refuses it. */
+function openLayer(page: {filePath: string; page: number}, layers: Layer[], layerId: number): Promise<boolean> {
+  const list = pickableLayers(layers).map(l => ({layerId: l.layerId, name: l.name, isCurrentLayer: l.layerId === layerId, isVisible: l.isVisible !== false}));
+  return accepted('modifyLayers, open ' + layerId, () => PluginFileAPI.modifyLayers(page.filePath, page.page, list));
+}
+
+/** Writes the elements to the plugin's sticker file. Null, after saying why in the device log, when the device does not write it. */
+async function writeSticker(elements: Record<string, unknown>[]): Promise<string | null> {
+  try {
+    const machineType = (await PluginManager.getDeviceType()) as unknown;
+    const dir = (await PluginManager.getPluginDirPath()) as string | null | undefined;
+    if (typeof machineType !== 'number' || !dir) {
+      console.log('PGERR sticker: device type ' + String(machineType) + ', plugin folder ' + (dir ? 'known' : 'unknown'));
+      return null;
+    }
+    const stickerPath = (dir.endsWith('/') ? dir : dir + '/') + STICKER_FILE;
+    return (await accepted('convertElement2Sticker ' + elements.length, () => PluginCommAPI.convertElement2Sticker({machineType, elements, stickerPath}))) ? stickerPath : null;
+  } catch (e) {
+    console.log('PGERR sticker: ' + messageOf(e));
+    return null;
+  }
+}
+
+/** Deletes the sticker file once the sticker is placed. The Supernote keeps what it placed; a file that stays does no harm. */
+async function removeStickerFile(path: string): Promise<void> {
+  try {
+    await timed('draw: delete sticker file', () => FileUtils.deleteFile(path));
+  } catch (e) {
+    console.log('PGERR delete sticker file failed: ' + messageOf(e));
+  }
+}
+
+/** The selection box of a newly placed sticker, which comes a moment after it. Null when it does not come. */
+async function placedBox(): Promise<Rect | null> {
+  return timed('draw: wait for the selection', async () => {
+    for (let i = 0; i < LASSO_TRIES; i++) {
+      await wait(LASSO_WAIT_MS);
+      try {
+        const res = (await PluginCommAPI.getLassoRect()) as unknown as ApiResponse<Record<string, unknown>>;
+        const box = res?.success ? lassoBox(res.result) : null;
+        if (box) {
+          return box;
+        }
+      } catch {
+        // asked again
+      }
+    }
+    return null;
+  });
+}
+
+/**
+ * Puts the guides of the sticker file on the open layer, in their place: insert, wait for the selection, move its box,
+ * close it. The close is the one undo step. 'refused' means the Supernote took nothing (or the plugin removed what it took);
+ * 'lost' means guides are on the page that the plugin could neither place nor take away.
+ */
+async function placeSticker(stickerPath: string, bounds: Rect): Promise<'works' | 'refused' | 'lost'> {
+  if (!(await accepted('insertSticker', () => PluginCommAPI.insertSticker(stickerPath)))) {
+    return 'refused';
+  }
+  const box = await placedBox();
+  if (!box) {
+    return 'lost';
+  }
+  const rect = boxFor(bounds, box);
+  if (!sameBox(rect, box) && !(await accepted('resizeLassoRect ' + JSON.stringify(rect), () => PluginCommAPI.resizeLassoRect(rect)))) {
+    if (await accepted('deleteLassoElements, the new guides', () => PluginCommAPI.deleteLassoElements())) {
+      return 'refused';
+    }
+    await accepted('setLassoBoxState', () => PluginCommAPI.setLassoBoxState(LASSO_GONE));
+    return 'lost';
+  }
+  await accepted('setLassoBoxState', () => PluginCommAPI.setLassoBoxState(LASSO_GONE));
+  await wait(SETTLE_MS);
+  return 'works';
+}
+
+/** Reloads the open note after its file changed, so the page matches it. */
+function reloadNote(): Promise<boolean> {
+  return accepted('reloadFile', () => PluginCommAPI.reloadFile());
 }
 
 // ---- Template boxes ("Panel edges") ----------------------------------------------------------------------------------

@@ -37,14 +37,29 @@ No `reloadFile` follows. Both "Draw guides" and "Draw fan" use the route.
 - **When a sticker call fails,** the draw goes the old way and the screen's sentence after the draw says that undo will not take this drawing away. The device log names the call that failed.
 
 ## Definition of Done
-- [ ] `__tests__/device-checks/draw.test.tsx` ([[TST-0013-Draws-Against-An-In-Memory-Note]]): a draw in a note calls the five steps in order, never calls `reloadFile`, opens the user's layer again at the end (also when a call throws), and deletes the sticker file. A failing `insertSticker` falls back to `insertElements` and `reloadFile`, with the sentence.
-- [ ] Curved guides go into the sticker as one many-point element each, as today.
-- [ ] The progress bar's steps (`DRAW_STAGES`, `src/plan.ts`) and the keep-awake estimate (`fanDrawSeconds`) use the new step lengths: about 83 ms per guide to make and about 0.5 s to place, with no reload step. Unit tests in `__tests__/plan.test.ts` and `__tests__/progress.test.ts`.
-- [ ] PGTIME log lines for each new step, in the format of the existing ones.
-- [ ] The README says that one undo takes a drawing away in a note.
-- [ ] `npm test`, `npx tsc --noEmit` and eslint on the changed files pass.
+- [x] `__tests__/device-checks/draw.test.tsx` ([[TST-0013-Draws-Against-An-In-Memory-Note]]): a draw in a note calls the five steps in order, never calls `reloadFile`, opens the user's layer again at the end (also when a call throws), and deletes the sticker file. A failing `insertSticker` falls back to `insertElements` and `reloadFile`, with the sentence.
+- [x] Curved guides go into the sticker as one many-point element each, as today.
+- [x] The progress bar's steps (`DRAW_STAGES`, `src/plan.ts`) and the keep-awake estimate (`fanDrawSeconds`) use the new step lengths: about 83 ms per guide to make and about 0.5 s to place, with no reload step. Unit tests in `__tests__/plan.test.ts` and `__tests__/progress.test.ts`.
+- [x] PGTIME log lines for each new step, in the format of the existing ones.
+- [x] The README says that one undo takes a drawing away in a note.
+- [x] `npm test`, `npx tsc --noEmit` and eslint on the changed files pass.
 
 ## Notes
 - Built after TASK-0073 (the tag), TASK-0079 (the width, which changes the same `drawSegments`), [[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]] (the fan on a user's layer) and [[TASK-0104-A-Recognition-Note-Draws-Guides-As-A-PDF-Does]] (the PDF branch of the same function).
 - Not measured, and tried in [[TASK-0110-Run-Undo-Of-A-Drawing-On-Device]], the one 1.3.0 tablet session: whether `modifyLayers` before and after the sticker leaves the undo list alone; whether a curve of 33 points keeps its shape in a sticker; whether a wide line keeps its width.
 - The sticker file in the plugin's own folder is a new file path. It is overwritten by every draw and deleted after it, so nothing is left in `MyStyle`.
+
+## Outcome
+Built as 1.2.15. The task stays `doing`: the validator will not accept `done` while the acceptance check [[TST-0017-Undo-A-Drawing-On-Device]] has no tablet verdict. In a note, "Draw guides" and "Draw fan" now put their guides on the page as one sticker, so one tap on the Supernote's undo should take the whole drawing away. Whether the tablet does this is not shown by the computer tests; [[TASK-0096]] and [[TST-0017-Undo-A-Drawing-On-Device]] check it.
+
+- `drawSegments` in `src/supernote.ts` follows the route above. It makes the elements, writes `guides.sticker` in the plugin folder (`convertElement2Sticker`), opens the guides layer with `modifyLayers` when it is not the open one, calls `insertSticker`, polls `getLassoRect`, moves the box with `resizeLassoRect` when the guides do not cover the page, closes the selection with `setLassoBoxState(2)`, deletes the file, and opens the user's layer again. No `reloadFile` follows. A throw in the middle still deletes the file and opens the user's layer again.
+- **The fallback.** When a step before the placing is refused (the device type or folder, `convertElement2Sticker`, `modifyLayers`, `insertSticker`), the draw goes the old way with `insertElements` and `reloadFile`, and the screen stays open with "The Supernote's undo will not take this drawing away. Close this screen to see the lines." (`UNDO_LOST_MESSAGE`). A selection that never answers, or a move that fails and cannot be undone, throws `MISPLACED_MESSAGE`, as supernote-composition-guides does.
+- **Replace.** Removing old guides (`deleteElements` or `clearLayerElements`) still goes through the file before the sticker, so the draw reloads the note once after it; nothing else reloads. [[TASK-0108-Replace-Takes-Old-Guides-Away-With-The-Lasso]] changes that.
+- A new stage, `make`, is in `DRAW_STAGES` (8 s), and `draw` is now the 0.5 s of placing (`MAKE_SECONDS_PER_GUIDE` 0.083, `PLACE_SECONDS` 0.5). `fanDrawSeconds` is 0.5 + 2 + guides × 0.083 (at least 1 s) + 0.5. PGTIME lines: `draw: makeElements`, `convertElement2Sticker`, `modifyLayers, open`, `insertSticker`, `wait for the selection`, `resizeLassoRect`, `setLassoBoxState`, `saveCurrentNote`, `delete sticker file`.
+- The README says one undo takes a drawing away in a note, and names the cases that still clear undo.
+- The stand-in SDK (`test-support/sdk.ts`) now has `getDeviceType`, `convertElement2Sticker`, `insertSticker`, `getLassoRect`, `resizeLassoRect`, `setLassoBoxState`, `deleteLassoElements` and `modifyLayers`, and a note opens its first layer when its setup names none. `lastInserted()` reads the sticker's elements.
+- Tests: six new in `draw.test.tsx` (order, layers, a throw, `insertSticker` refused, the file refused, a frame moves the box, curves), five in `plan.test.ts`, and the progress and keep-awake tests changed to the new step lengths. `npm test` passes 740 of 740; `tsc --noEmit` and eslint on the changed files are clean.
+
+Readings chosen: the note says the undo sentence appears "after the draw", so a fallback draw keeps the screen open (it does not close by itself). A settle wait of 1 s after the selection closes gives the Supernote time to list the undo step (supernote-composition-guides found up to 0.55 s); it is not in the 0.5 s of `PLACE_SECONDS`. The waits are skipped under jest.
+
+For the tablet (TASK-0096): one tap of undo removes all the guides of a draw and a second tap undoes the user's own earlier stroke; redo brings the guides back; the user's layer is open again after the draw; a curve of 33 points keeps its shape and a wide line keeps its width; the time of a 96-line draw is near the PGTIME figures above.

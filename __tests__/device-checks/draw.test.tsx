@@ -300,6 +300,118 @@ describe('part 1: straight guides', () => {
     expect(sdk.callsTo('closePluginView')).toHaveLength(1);
   });
 
+  describe('TASK-0107 (TST-0013): a draw in a note puts its guides on the page as one sticker', () => {
+    const names = (): string[] => sdk.calls.map(c => c.name);
+    const after = (list: string[], from: string, to: string): boolean => list.indexOf(from) >= 0 && list.indexOf(from) < list.indexOf(to);
+
+    it('calls the steps in order, makes no reload, deletes the sticker file and opens the user layer again', async () => {
+      noteWith(xOnly);
+      const screen = await open(xOnly);
+      await draw(screen);
+
+      const list = names();
+      expect(list.filter(n => n === 'createElement').length).toBeGreaterThan(24);
+      expect(list.lastIndexOf('createElement')).toBeLessThan(list.indexOf('convertElement2Sticker'));
+      expect(after(list, 'convertElement2Sticker', 'modifyLayers')).toBe(true);
+      expect(list.indexOf('modifyLayers')).toBeLessThan(list.indexOf('insertSticker'));
+      expect(after(list, 'convertElement2Sticker', 'insertSticker')).toBe(true);
+      expect(after(list, 'insertSticker', 'getLassoRect')).toBe(true);
+      expect(after(list, 'getLassoRect', 'setLassoBoxState')).toBe(true);
+      expect(sdk.callsTo('setLassoBoxState')[0].args).toEqual([2]);
+      expect(sdk.callsTo('reloadFile')).toHaveLength(0);
+      expect(sdk.callsTo('insertElements')).toHaveLength(0);
+      // The sticker file is in the plugin folder, under one name, and gone after the draw.
+      const path = sdk.callsTo('insertSticker')[0].args[0] as string;
+      expect(path).toBe('/data/plugin/guides.sticker');
+      expect(sdk.fileAt(path)).toBeUndefined();
+      expect(sdk.callsTo('deleteFile').map(c => c.args[0])).toContain(path);
+      expect(sdk.callsTo('closePluginView')).toHaveLength(1);
+    });
+
+    it('opens the guides layer for the sticker and the user layer again afterwards', async () => {
+      sdk.setNote({layers: [MAIN, BACKGROUND]});
+      putMarksInNote(xOnly);
+      const screen = await open(xOnly);
+      await draw(screen);
+
+      const opens = sdk.callsTo('modifyLayers').map(c => (c.args[2] as {layerId: number; isCurrentLayer: boolean}[]).find(l => l.isCurrentLayer)?.layerId);
+      expect(opens).toEqual([GUIDES_ID, 0]);
+      expect(sdk.note.layers.find(l => l.isCurrentLayer)?.layerId).toBe(0);
+      // The sticker landed on the open layer, which was the guides layer at that moment.
+      expect(noteGuides(GUIDES_ID).length).toBeGreaterThan(24);
+      expect(noteGuides(0)).toHaveLength(0);
+    });
+
+    it('opens the user layer again when a call throws in the middle of the route', async () => {
+      sdk.setNote({layers: [MAIN, BACKGROUND]});
+      putMarksInNote(xOnly);
+      sdk.failByThrowing('PluginCommAPI', 'getLassoRect', 'native error');
+      const screen = await open(xOnly);
+      await screen.press('Draw');
+      await screen.wait(CLOSE_WAIT_MS);
+
+      expect(sdk.note.layers.find(l => l.isCurrentLayer)?.layerId).toBe(0);
+      expect(sdk.callsTo('deleteFile').map(c => c.args[0])).toContain('/data/plugin/guides.sticker');
+      expect(sdk.callsTo('closePluginView')).toHaveLength(0);
+      expect(screen.hasPart('The guides may be in the wrong place')).toBe(true);
+    });
+
+    it('goes the old way with a sentence when insertSticker fails: insertElements, reloadFile, the screen stays open', async () => {
+      sdk.setNote({layers: [MAIN, BACKGROUND]});
+      putMarksInNote(xOnly);
+      sdk.fail('PluginCommAPI', 'insertSticker', 1, 'refused');
+      const screen = await open(xOnly);
+      await screen.press('Draw');
+      await screen.wait(CLOSE_WAIT_MS);
+
+      expect(sdk.callsTo('insertElements')).toHaveLength(1);
+      expect(sdk.callsTo('reloadFile')).toHaveLength(1);
+      expect(noteGuides(GUIDES_ID).length).toBe(lastInserted().length);
+      expect(sdk.callsTo('closePluginView')).toHaveLength(0);
+      expect(screen.hasPart("The Supernote's undo will not take this drawing away")).toBe(true);
+      // The user's layer is open again.
+      expect(sdk.note.layers.find(l => l.isCurrentLayer)?.layerId).toBe(0);
+    });
+
+    it('goes the old way when the sticker file cannot be written', async () => {
+      sdk.setNote({layers: [MAIN, BACKGROUND]});
+      putMarksInNote(xOnly);
+      sdk.fail('PluginCommAPI', 'convertElement2Sticker', 1, 'no file');
+      const screen = await open(xOnly);
+      await screen.press('Draw');
+      await screen.wait(CLOSE_WAIT_MS);
+
+      expect(sdk.callsTo('insertSticker')).toHaveLength(0);
+      expect(sdk.callsTo('insertElements')).toHaveLength(1);
+      expect(sdk.callsTo('modifyLayers')).toHaveLength(0);
+      expect(screen.hasPart("The Supernote's undo will not take this drawing away")).toBe(true);
+    });
+
+    it('moves the selection to the guides place when they do not cover the page (a frame)', async () => {
+      noteWith(frame1Marks);
+      await drawFrom(frame1Marks);
+      const resize = sdk.callsTo('resizeLassoRect');
+      expect(resize).toHaveLength(1);
+      const r = resize[0].args[0] as {left: number; top: number; right: number; bottom: number};
+      const guides = lastInserted();
+      const xs = guides.flatMap(g => g.points.map(p => p.x));
+      const ys = guides.flatMap(g => g.points.map(p => p.y));
+      expect(Math.abs((r.left + r.right) / 2 - (Math.min(...xs) + Math.max(...xs)) / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs((r.top + r.bottom) / 2 - (Math.min(...ys) + Math.max(...ys)) / 2)).toBeLessThanOrEqual(1);
+      expect(after(names(), 'resizeLassoRect', 'setLassoBoxState')).toBe(true);
+    });
+
+    it('writes a curve as one element with many points in the sticker', async () => {
+      noteWith(curvedMarks);
+      await drawFrom(curvedMarks, s => s.press('Curved'));
+      const sent = (sdk.callsTo('convertElement2Sticker')[0]?.args[0] as {elements: {geometry: {points: unknown[]}}[]}).elements;
+      expect(sent.length).toBeGreaterThan(0);
+      // Each curve is one element with many points; the level horizon may stay a two-point line.
+      expect(sent.filter(el => el.geometry.points.length > 2).length).toBeGreaterThan(10);
+      expect(sdk.callsTo('insertSticker')).toHaveLength(1);
+    });
+  });
+
   it('TASK-0104 (TST-0013): a draw in a recognition note inserts every guide in one insertPageElements call and makes, clears and removes nothing', async () => {
     sdk.setNote({layers: [MAIN, BACKGROUND]});
     putMarksInNote(xOnly);
@@ -521,7 +633,7 @@ describe('part 2: curved guides', () => {
     expect(screen.hasPart('square box')).toBe(false);
     await draw(screen);
 
-    expect(sdk.callsTo('insertElements')).toHaveLength(1);
+    expect(sdk.callsTo('insertSticker')).toHaveLength(1);
     const inserted = lastInserted();
     expect(inserted.length).toBeGreaterThan(24);
     for (const x of xs) {
@@ -779,7 +891,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     await screen.wait(CLOSE_WAIT_MS);
 
     expect(sdk.callsTo('closePluginView')).toHaveLength(1);
-    expect(sdk.callsTo('insertElements')).toHaveLength(1);
+    expect(sdk.callsTo('insertSticker')).toHaveLength(1);
     expect(lastInserted().length).toBeGreaterThan(24);
     expect(noteGuides().length).toBe(lastInserted().length);
   });
@@ -839,6 +951,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
 
   it('TST-0005.30 (step 64): a failed fan draw stays open and says what failed', async () => {
     sdk.setNote({layers: [MAIN, BACKGROUND]});
+    sdk.fail('PluginCommAPI', 'insertSticker', 1, 'no room');
     sdk.fail('PluginFileAPI', 'insertElements', 1, 'no room');
     const screen = await mountScreen();
     await screen.pressFan();

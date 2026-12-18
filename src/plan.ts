@@ -217,8 +217,58 @@ export function horizonWidth(choice: HorizonChoice, lineUnits: number = LINE_WID
  * True when the screen should close by itself: every line went in and the report has nothing the user must read. A draw
  * that kept the old guides (`kept`) stays open, so the line saying so shows and a forgotten "Old guides: Keep" is seen.
  */
-export function closesAfterDraw(report: {requested: number; inserted: number; failed: number; note: string; kept?: boolean}): boolean {
-  return report.requested > 0 && report.failed === 0 && report.inserted === report.requested && !/could not/i.test(report.note) && !report.kept;
+export function closesAfterDraw(report: {requested: number; inserted: number; failed: number; note: string; kept?: boolean; undoLost?: boolean}): boolean {
+  return report.requested > 0 && report.failed === 0 && report.inserted === report.requested && !/could not/i.test(report.note) && !report.kept && !report.undoLost;
+}
+
+/** The sentence after a draw in a note that had to go through the note's file: one undo will not take it away (TASK-0107). */
+export const UNDO_LOST_MESSAGE = "The Supernote's undo will not take this drawing away. Close this screen to see the lines.";
+/** The error when the guides are on the page but the plugin could not put them in their place. */
+export const MISPLACED_MESSAGE = 'The guides may be in the wrong place. Close this screen, tap undo to take them away, and draw again.';
+/** The sentence when the plugin could not open the user's own layer again after the draw. */
+export const LEFT_ON_LAYER_MESSAGE = 'Could not open your own layer again, so the guides layer is still the open one.';
+
+/** The box of the Supernote's selection as a rectangle in page pixels, or null when it is not four numbers that make a box. */
+export function lassoBox(box: {left?: unknown; top?: unknown; right?: unknown; bottom?: unknown} | null | undefined): Rect | null {
+  if (!box) {
+    return null;
+  }
+  const {left, top, right, bottom} = box;
+  if (![left, top, right, bottom].every(v => typeof v === 'number' && Number.isFinite(v))) {
+    return null;
+  }
+  const [l, t, r, b] = [left, top, right, bottom] as number[];
+  return r < l || b < t ? null : {left: l, top: t, right: r, bottom: b};
+}
+
+/** The smallest box around the points. */
+export function boundsOf(points: Point[]): Rect {
+  const r = {left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity};
+  for (const p of points) {
+    r.left = Math.min(r.left, p.x);
+    r.top = Math.min(r.top, p.y);
+    r.right = Math.max(r.right, p.x);
+    r.bottom = Math.max(r.bottom, p.y);
+  }
+  return r;
+}
+
+/**
+ * Where the selection box of a newly placed sticker must go so that its lines land in their place. The Supernote puts the
+ * sticker in the middle of the page, in a box a little wider than the lines. The box keeps its size, which keeps the lines
+ * their size and their pen width, and its middle goes to the middle of the lines (supernote-event-probe TST-0008).
+ */
+export function boxFor(bounds: Rect, box: Rect): Rect {
+  const width = Math.round(box.right - box.left);
+  const height = Math.round(box.bottom - box.top);
+  const left = Math.round((bounds.left + bounds.right - width) / 2);
+  const top = Math.round((bounds.top + bounds.bottom - height) / 2);
+  return {left, top, right: left + width, bottom: top + height};
+}
+
+/** True when two boxes are the same, give or take a pixel. A box already in its place is not moved. */
+export function sameBox(a: Rect, b: Rect): boolean {
+  return [a.left - b.left, a.top - b.top, a.right - b.right, a.bottom - b.bottom].every(d => Math.abs(d) <= 1);
 }
 
 /**
@@ -886,18 +936,24 @@ export function cutCurvedLines(lines: CurvedLines, region: CellGrid, blocked: Ui
 export const PROGRESS_BLOCKS = 20;
 
 /** The steps of a draw, in order, and how long each usually takes on the device, in seconds (TASK-0044 timings). */
-export type DrawStage = 'template' | 'strokes' | 'panel' | 'save' | 'remove' | 'draw';
+export type DrawStage = 'template' | 'strokes' | 'panel' | 'save' | 'remove' | 'make' | 'draw';
 /** How long reading the template usually takes in the plugin's Android module (573 ms on the Nomad, 2026-12-18). */
 export const TEMPLATE_SECONDS_NATIVE = 1;
 /** How long reading the template takes when the module is missing and JavaScript decodes the picture (25 to 26 s on the Nomad). */
 export const TEMPLATE_SECONDS_JS = 26;
+/** How long making one guide with createElement takes, in seconds (83 ms; supernote-event-probe TST-0007). */
+export const MAKE_SECONDS_PER_GUIDE = 0.083;
+/** How long putting the sticker on the page, with its move and its close, takes, in seconds (0.5 s; supernote-event-probe TST-0007). */
+export const PLACE_SECONDS = 0.5;
 export const DRAW_STAGES: {stage: DrawStage; seconds: number}[] = [
   {stage: 'template', seconds: TEMPLATE_SECONDS_NATIVE},
   {stage: 'strokes', seconds: 6.5},
   {stage: 'panel', seconds: 1},
   {stage: 'save', seconds: 0.5},
   {stage: 'remove', seconds: 3},
-  {stage: 'draw', seconds: 8},
+  // TASK-0107: making the guides takes about 83 ms each (8 s for 96), and putting them on the page as one sticker about 0.5 s.
+  {stage: 'make', seconds: 8},
+  {stage: 'draw', seconds: PLACE_SECONDS},
 ];
 
 /**
@@ -961,19 +1017,18 @@ export const HOLD_REARM_MS = 30_000;
 /** How often the draw checks whether the pattern runs short. */
 export const HOLD_CHECK_MS = 5_000;
 
-/** How long inserting one guide usually takes on the device, in seconds (RISK-0002). */
+/** How long inserting one guide through the note's file usually takes on the device, in seconds (RISK-0002). This is the fallback draw. */
 export const INSERT_SECONDS_PER_GUIDE = 0.175;
 /** How long clearing the guides layer usually takes on the device, in seconds. */
 export const CLEAR_LAYER_SECONDS = 2;
 
 /**
- * How long a draw of the "Draw fan" button usually takes, in seconds: saving the note, clearing the old guides and
- * inserting `guides` lines. Reloading the note is not timed in this plugin, so it is not counted; holdMs doubles the
- * estimate and adds 30 s.
+ * How long a draw of the "Draw fan" button usually takes, in seconds: saving the note, clearing the old guides, making
+ * `guides` lines and placing them as one sticker (TASK-0107). No reload follows; holdMs doubles the estimate and adds 30 s.
  */
 export function fanDrawSeconds(guides: number): number {
   const save = DRAW_STAGES.find(s => s.stage === 'save')?.seconds ?? 0;
-  return save + CLEAR_LAYER_SECONDS + Math.max(1, Math.max(0, guides) * INSERT_SECONDS_PER_GUIDE);
+  return save + CLEAR_LAYER_SECONDS + Math.max(1, Math.max(0, guides) * MAKE_SECONDS_PER_GUIDE) + PLACE_SECONDS;
 }
 
 /**

@@ -33,13 +33,13 @@ export function noteNumbers(): number[] {
   return sdk.note.elements.map(e => e.numInPage as number);
 }
 
-/** The elements the last insert call received (`insertElements`, or `insertPageElements` in a PDF), as guides. */
+/** The elements the last draw handed over (`convertElement2Sticker` in a note, `insertElements` on the old route, or `insertPageElements` in a PDF), as guides. */
 export function lastInserted(): Guide[] {
-  const call = [...sdk.calls].reverse().find(c => c.name === 'insertElements' || c.name === 'insertPageElements');
+  const call = [...sdk.calls].reverse().find(c => c.name === 'convertElement2Sticker' || c.name === 'insertElements' || c.name === 'insertPageElements');
   if (!call) {
     return [];
   }
-  const elements = (call.name === 'insertElements' ? call.args[2] : call.args[0]) as NoteElement[];
+  const elements = (call.name === 'insertElements' ? call.args[2] : call.name === 'convertElement2Sticker' ? (call.args[0] as {elements: NoteElement[]}).elements : call.args[0]) as NoteElement[];
   return elements.map(toGuide);
 }
 

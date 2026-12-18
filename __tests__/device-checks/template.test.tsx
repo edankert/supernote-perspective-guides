@@ -98,7 +98,8 @@ describe('template boxes', () => {
     const path = sdk.callsTo('generateNoteTemplatePng')[0].args[2] as string;
     expect(path).toContain('/data/plugin/template-comic-4-panel.png');
     expect(sdk.fileAt(path)).toBeUndefined(); // read, then deleted
-    expect(sdk.callsTo('deleteFile')).toHaveLength(1);
+    // The template picture, then the guides' sticker file (TASK-0107).
+    expect(sdk.callsTo('deleteFile').map(c => c.args[0])).toEqual([path, '/data/plugin/guides.sticker']);
 
     const inserted = lastInserted();
     expect(inserted.length).toBeGreaterThan(5);

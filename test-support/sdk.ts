@@ -14,6 +14,10 @@
  * - A new element gets the next `numInPage`, one above the highest ever used on the page, so a deleted number never returns.
  * - `insertLayer` puts the new layer at the top of the list, above every other layer. The background layer stays last.
  * - `getLayers` and `getElements` answer copies, so code that changes an answer does not change the note.
+ * - Stickers (TASK-0107): `convertElement2Sticker` keeps the elements under the sticker path (and a file there), `insertSticker` puts them
+ *   on the open layer, whatever layer they name, as one pending selection in the middle of the page, 8 px wider on every side.
+ *   `getLassoRect` answers that box, `resizeLassoRect` moves it, `setLassoBoxState(2)` closes it. `modifyLayers` makes one layer the open one.
+ *   A note with no open layer in its setup opens its first layer that is not the background.
  * - The page template (TASK-0088): `getNotePageTemplate` answers the note's `template` (name and md5), or "blank" when it has none.
  *   `generateNoteTemplatePng` records the path and, when a test gave a picture with `setTemplatePicture`, keeps those bytes as the
  *   file at that path. The plugin reads the file with `fetch('file://' + path)`, which `installFileFetch` answers; `deleteFile` removes it.
@@ -72,6 +76,12 @@ function makeNote(setup: NoteSetup = {}): Note {
     template: setup.template ?? null,
     lastNum: -1,
   };
+  if (!note.layers.some(l => l.isCurrentLayer)) {
+    const open = note.layers.find(l => l.layerId !== BACKGROUND.layerId);
+    if (open) {
+      open.isCurrentLayer = true;
+    }
+  }
   for (const el of setup.elements ?? []) {
     const copy = clone(el);
     if (typeof copy.numInPage !== 'number') {
@@ -95,6 +105,10 @@ export function createSdk() {
   let pluginDir: string | null = '/data/plugin';
   let picture: Uint8Array | null = null;
   let files = new Map<string, Uint8Array>();
+  /** The elements of each sticker file, by path; the selection a placed sticker leaves; the numbers of the elements it put in. */
+  let stickers = new Map<string, NoteElement[]>();
+  let box: {left: number; top: number; right: number; bottom: number} | null = null;
+  let placed: number[] = [];
 
   /** Records the call, then fails it when a test asked for that, else runs it. */
   function call<T>(api: string, name: string, args: unknown[], run: () => T): Promise<unknown> {
@@ -195,6 +209,9 @@ export function createSdk() {
       pluginDir = '/data/plugin';
       picture = null;
       files = new Map();
+      stickers = new Map();
+      box = null;
+      placed = [];
     },
 
     // ---- what the plugin calls -------------------------------------------------------------------------------------
@@ -219,6 +236,7 @@ export function createSdk() {
       requestPermission: (...args: unknown[]) => call('PluginManager', 'requestPermission', args, () => permission),
       closePluginView: (...args: unknown[]) => call('PluginManager', 'closePluginView', args, () => true),
       getPluginDirPath: (...args: unknown[]) => call('PluginManager', 'getPluginDirPath', args, () => pluginDir),
+      getDeviceType: (...args: unknown[]) => call('PluginManager', 'getDeviceType', args, () => 2),
     },
     PluginCommAPI: {
       getCurrentFilePath: (...args: unknown[]) => call('PluginCommAPI', 'getCurrentFilePath', args, () => ok(note.filePath)),
@@ -232,6 +250,50 @@ export function createSdk() {
       /** A blank element, as the device makes one; the plugin fills in the layer, page and geometry. */
       createElement: (...args: unknown[]) => call('PluginCommAPI', 'createElement', args, () => ok({type: args[0] as number})),
       reloadFile: (...args: unknown[]) => call('PluginCommAPI', 'reloadFile', args, () => ok(true)),
+      convertElement2Sticker: (...args: unknown[]) =>
+        call('PluginCommAPI', 'convertElement2Sticker', args, () => {
+          const p = args[0] as {elements: NoteElement[]; stickerPath: string};
+          stickers.set(p.stickerPath, clone(p.elements));
+          files.set(p.stickerPath, new Uint8Array(1));
+          return ok(true);
+        }),
+      insertSticker: (...args: unknown[]) =>
+        call('PluginCommAPI', 'insertSticker', args, () => {
+          const held = stickers.get(args[0] as string);
+          if (!held || !files.has(args[0] as string)) {
+            return {success: false, error: {code: 500, message: 'no such sticker file'}};
+          }
+          const open = note.layers.find(l => l.isCurrentLayer)?.layerId ?? 0;
+          placed = held.map(el => sdk.addElement({...el, layerNum: open}).numInPage as number);
+          const pts = held.flatMap(el => (el.geometry?.points as Pt[] | undefined) ?? []);
+          const w = Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)) + 16;
+          const h = Math.max(...pts.map(p => p.y)) - Math.min(...pts.map(p => p.y)) + 16;
+          const left = Math.round((note.size.width - w) / 2);
+          const top = Math.round((note.size.height - h) / 2);
+          box = {left, top, right: left + w, bottom: top + h};
+          return ok(true);
+        }),
+      getLassoRect: (...args: unknown[]) =>
+        call('PluginCommAPI', 'getLassoRect', args, () => (box ? ok({...box}) : {success: false, error: {code: 904, message: 'No lasso action has been performed.'}})),
+      resizeLassoRect: (...args: unknown[]) =>
+        call('PluginCommAPI', 'resizeLassoRect', args, () => {
+          box = {...(args[0] as NonNullable<typeof box>)};
+          return ok(true);
+        }),
+      setLassoBoxState: (...args: unknown[]) =>
+        call('PluginCommAPI', 'setLassoBoxState', args, () => {
+          if (!box) {
+            return {success: false, error: {code: 904, message: 'No lasso action has been performed.'}};
+          }
+          box = null;
+          return ok(true);
+        }),
+      deleteLassoElements: (...args: unknown[]) =>
+        call('PluginCommAPI', 'deleteLassoElements', args, () => {
+          note.elements = note.elements.filter(e => !placed.includes(e.numInPage as number));
+          box = null;
+          return ok(true);
+        }),
       /** A PDF has no layers: the lines are kept beside the others, with no layer number. */
       insertPageElements: (...args: unknown[]) =>
         call('PluginCommAPI', 'insertPageElements', args, () => {
@@ -244,6 +306,17 @@ export function createSdk() {
     PluginFileAPI: {
       getPageSize: (...args: unknown[]) => call('PluginFileAPI', 'getPageSize', args, () => ok({...note.size})),
       getLayers: (...args: unknown[]) => call('PluginFileAPI', 'getLayers', args, () => ok(clone(note.layers))),
+      modifyLayers: (...args: unknown[]) =>
+        call('PluginFileAPI', 'modifyLayers', args, () => {
+          const list = args[2] as NoteLayer[];
+          for (const l of note.layers) {
+            const given = list.find(g => g.layerId === l.layerId);
+            if (given) {
+              l.isCurrentLayer = !!given.isCurrentLayer;
+            }
+          }
+          return ok(true);
+        }),
       getElements: (...args: unknown[]) =>
         call('PluginFileAPI', 'getElements', args, () => ok(clone([...note.elements].sort((a, b) => (a.numInPage ?? 0) - (b.numInPage ?? 0))))),
       insertLayer: (...args: unknown[]) =>

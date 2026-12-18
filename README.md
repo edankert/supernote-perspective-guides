@@ -18,6 +18,8 @@ Perspective Guides is a plugin for Supernote tablets that draws perspective guid
 5. While it draws, the line above the Draw button says what the plugin is doing ("Reading the strokes on Main Layer", "Drawing 47 guides") with a bar of blocks that fills up. A draw takes about 20 seconds. The first draw on a page with a template takes about 45 seconds, because the plugin reads the template first; later draws reuse it until the Supernote restarts the plugin.
 6. The screen closes and the guides appear on the page. If some lines could not be drawn, the screen stays open and says so. After a draw with "Old guides" set to Keep, the screen also stays open and says that the old guides were kept.
 
+In a note, one tap on the Supernote's undo takes a whole drawing away, and your own strokes from before the draw can still be undone. The plugin puts the guides on the page as one sticker, and the Supernote counts that as one step. Two cases still empty the undo list: "Old guides: Replace" when it removes old guides, because it deletes them through the note's file, and a draw in a document or a real-time recognition note. If the Supernote refuses a step of the sticker, the plugin draws the old way, and the screen stays open to say that undo will not take this drawing away.
+
 Drawing again with the same marks replaces the plugin's old guides in that area, unless "Old guides" is set to Keep (see below). Your own lines stay where they are.
 
 ### Marks the plugin understands

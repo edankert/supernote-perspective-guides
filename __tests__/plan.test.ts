@@ -1095,14 +1095,18 @@ describe('keeping the tablet awake during a draw (TASK-0070)', () => {
     expect(plan.holdMs(null)).toBe(300_000);
     expect(plan.holdMs(NaN)).toBe(300_000);
   });
-  it('estimates a fan from saving, clearing the layer and inserting each line', () => {
-    // 0.5 s save + 2 s clear + 145 × 0.175 s insert.
-    expect(plan.fanDrawSeconds(145)).toBeCloseTo(0.5 + 2 + 145 * 0.175, 9);
-    // Inserting takes at least a second.
-    expect(plan.fanDrawSeconds(0)).toBeCloseTo(3.5, 9);
-    expect(plan.fanDrawSeconds(-3)).toBeCloseTo(3.5, 9);
-    // A full fan of 96 lines and its horizon stays near a minute and a half.
-    expect(plan.holdMs(plan.fanDrawSeconds(145))).toBe(Math.round(2 * (2.5 + 145 * 0.175) * 1000 + 30_000));
+  it('estimates a fan from saving, clearing the layer, making each line and placing them as one sticker (TASK-0107)', () => {
+    // 0.5 s save + 2 s clear + 145 × 0.083 s to make + 0.5 s to place; no reload step.
+    expect(plan.fanDrawSeconds(145)).toBeCloseTo(0.5 + 2 + 145 * 0.083 + 0.5, 9);
+    // Making takes at least a second.
+    expect(plan.fanDrawSeconds(0)).toBeCloseTo(4, 9);
+    expect(plan.fanDrawSeconds(-3)).toBeCloseTo(4, 9);
+    expect(plan.MAKE_SECONDS_PER_GUIDE).toBe(0.083);
+    expect(plan.PLACE_SECONDS).toBe(0.5);
+    expect(plan.DRAW_STAGES.map(s => s.stage)).toEqual(['template', 'strokes', 'panel', 'save', 'remove', 'make', 'draw']);
+    expect(plan.DRAW_STAGES.find(s => s.stage === 'draw')?.seconds).toBe(0.5);
+    // A full fan of 96 lines and its horizon stays under a minute.
+    expect(plan.holdMs(plan.fanDrawSeconds(145))).toBe(Math.round(2 * (3 + 145 * 0.083) * 1000 + 30_000));
     expect(Number.isInteger(plan.holdMs(plan.fanDrawSeconds(37)))).toBe(true);
   });
   it('plays a pattern that waits the whole hold and then vibrates 1 ms', () => {
@@ -1152,5 +1156,34 @@ describe('cutting guide lines keeps each line part (TASK-0073)', () => {
   it('lines with no parts are all guide lines', () => {
     const cut = cutCurvedLines({horizons: [], others: [[{x: 5, y: 40}, {x: 95, y: 40}]]}, region, null);
     expect(cut.parts).toEqual(['guide']);
+  });
+});
+
+describe('the sticker route helpers (TASK-0107)', () => {
+  it('reads a lasso box only when it is four numbers that make a box', () => {
+    expect(plan.lassoBox({left: 1, top: 2, right: 30, bottom: 40})).toEqual({left: 1, top: 2, right: 30, bottom: 40});
+    expect(plan.lassoBox({left: 1, top: 2, right: 0, bottom: 40})).toBeNull();
+    expect(plan.lassoBox({left: 1, top: 2, right: 30})).toBeNull();
+    expect(plan.lassoBox(null)).toBeNull();
+  });
+  it('finds the box around points', () => {
+    expect(plan.boundsOf([{x: 5, y: 9}, {x: -2, y: 4}, {x: 7, y: 20}])).toEqual({left: -2, top: 4, right: 7, bottom: 20});
+  });
+  it('moves the sticker box by its middle and keeps its size, so the guides keep their size', () => {
+    const lines = {left: 100, top: 200, right: 900, bottom: 1140};
+    const box = {left: 552, top: 802, right: 1368, bottom: 1757};
+    const rect = plan.boxFor(lines, box);
+    expect(rect.right - rect.left).toBe(816);
+    expect(rect.bottom - rect.top).toBe(955);
+    expect((rect.left + rect.right) / 2).toBe(500);
+    expect(Math.abs((rect.top + rect.bottom) / 2 - 670)).toBeLessThanOrEqual(0.5);
+    expect(plan.sameBox(rect, box)).toBe(false);
+    expect(plan.sameBox(rect, {left: rect.left + 1, top: rect.top - 1, right: rect.right, bottom: rect.bottom})).toBe(true);
+  });
+  it('keeps the screen open after a draw whose undo does not work', () => {
+    const ok = {requested: 10, inserted: 10, failed: 0, note: 'Made the layer.'};
+    expect(plan.closesAfterDraw({...ok, undoLost: false})).toBe(true);
+    expect(plan.closesAfterDraw({...ok, undoLost: true})).toBe(false);
+    expect(plan.afterDrawMessage({...ok, note: ok.note + ' ' + plan.UNDO_LOST_MESSAGE})).toContain('undo will not take this drawing away');
   });
 });
