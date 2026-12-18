@@ -10,7 +10,7 @@ updated: "2026-12-18"
 source: ["Edwin, 2026-12-18, answering the proposal on cockpit card 8507d776400e to probe native PNG decoding: \"Make it so.\"", "Edwin, 2026-12-18, his reason: \"The reason why I think this is currently not fast enough is because it seems to be extremely fast to paint the page + panels on the composition guides settings screen (this must have read the data and then have taken that data and parsed it and displayed it on this page) but really slow to then parse it again and identify the panels. So, yes we need to find a faster way to parse this data, do we need this javascript utility for this can we not just write this ourselves?\"", "Edwin, 2026-12-18, cockpit card 8c18a0df0ab1: \"Finish, into 1.3.0 ... Do TASK-0099 now ... ship it in 1.3.0. Drop TASK-0100\""]
 goal: "The first draw on a template page after the plugin starts takes about a second to read the template, not 26 seconds, because Android decodes the template picture natively and the plugin no longer unpacks it in JavaScript."
 requirements: []
-tasks: ["[[TASK-0097-Probe-Native-Template-Decoding]]", "[[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]", "[[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]", "[[TASK-0100-Remember-Template-Ink-Maps-And-Read-Early]]", "[[TASK-0101-Fix-The-Review-Findings-Of-The-Native-Decode]]"]
+tasks: ["[[TASK-0097-Probe-Native-Template-Decoding]]", "[[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]", "[[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]", "[[TASK-0100-Remember-Template-Ink-Maps-And-Read-Early]]", "[[TASK-0101-Fix-The-Review-Findings-Of-The-Native-Decode]]", "[[TASK-0102-Test-The-Kotlin-Decoder-On-The-Mac]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -142,3 +142,7 @@ The cockpit wrote both answers into FEAT-0013, the focus item when the cards wer
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-18 (user:edwin)
 > The native decode passed on the tablet: 573 ms instead of 25 s, with the same result. What next for FEAT-0016?
 > → Accept — option 1: Finish, into 1.3.0: Recommended. Do TASK-0099 now: remove the slow JavaScript comparison so every first draw is fast, write the shared note for the other panel plugins, and ship it in 1.3.0. Drop TASK-0100 (the ink-map files), which would save at most about 0.6 s.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-18 (user:edwin)
+> FEAT-0016 review: everything is fixed except one point. No computer test runs the Kotlin decoder itself; only the tablet check (TST-0015, passed on 1.2.1) covers it. How should FEAT-0016 close?
+> → Accept — option 1: Add a small test: Recommended. Move the decoder's pixel loop into a plain Kotlin function and test it on the Mac with JUnit (gradle), so the ink rule and bit order are checked by a test; only Android's own PNG reading stays tablet-only. About an hour; no new library beyond JUnit.; How do you mean about an hour, for whom?
