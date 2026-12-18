@@ -9,7 +9,7 @@
 import {PROGRESS_BLOCKS} from '../../src/plan';
 import {BACKGROUND, MAIN, installFileFetch, sdk, type Pt} from '../../test-support/sdk';
 import {isInside, lastInserted, noteGuides, spansPage, type Guide} from '../../test-support/draw';
-import {xMark} from '../../test-support/shapes';
+import {frame, xMark} from '../../test-support/shapes';
 import {forgetModules, mountScreen, unmountAll, type Screen} from '../../test-support/screen';
 import {COMIC_BOXES, COMIC_PAGE, COMIC_PANELS, COMIC_LINE, comicTemplatePng} from '../../test-support/template';
 import {inkMapFromPng, polylineLength} from '../../src/pixels';
@@ -175,5 +175,26 @@ describe('template boxes', () => {
     const crossing = inserted.filter(g => g.points.some(p => p.y < top - COMIC_LINE) && g.points.some(p => p.y > COMIC_BOXES[1].bottom + COMIC_LINE));
     expect(crossing.length).toBeGreaterThan(2);
     expect(inserted.filter(g => spansPage(g, COMIC_PAGE)).length).toBeGreaterThan(2);
+  });
+
+  it('TASK-0075: with "Background Layer" unticked and a box of straight lines on Main Layer, "Reading the template" never shows and the guides fill the box', async () => {
+    const marks = noteWithX();
+    const box = PANEL;
+    for (const m of frame(box.left, box.top, box.right, box.bottom) as unknown as {points: Pt[]; penColor: number; penWidth: number}[]) {
+      sdk.addElement({layerNum: 0, type: 700, thickness: m.penWidth, geometry: {type: 'straightLine', points: m.points, penColor: m.penColor, penWidth: m.penWidth, penType: 10}});
+    }
+    const screen = await open(marks);
+    await screen.press('Panel edges');
+    await screen.press('Background Layer');
+    await screen.press('Back');
+    expect(screen.rowValue('Panel edges')).toBe('Main Layer');
+
+    const seen = await screen.pressWatching('Draw');
+    await screen.wait(CLOSE_WAIT_MS);
+    expect(readingShown(seen)).toBe(false);
+    expect(generateCalls()).toBe(0);
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(5);
+    expect(inserted.every(g => isInside(g, box, 12))).toBe(true);
   });
 });

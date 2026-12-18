@@ -1190,12 +1190,52 @@ describe('a panel from the template that holds ink which closes nothing off', ()
     expect(inserted.filter(g => entersRect(g, inner)).length).toBeGreaterThan(0);
   });
 
-  it('TST-0003.10 (step 10, computer part): the device log gets a "panel: fill islands" time', async () => {
+  it('TASK-0075: with Sketch ticked as well, a closed square on Sketch keeps every guide out of it', async () => {
+    boxNote([SKETCH, MAIN, BACKGROUND]);
+    putMarksInNote(frame(SQUARE.left, SQUARE.top, SQUARE.right, SQUARE.bottom), SKETCH.layerId);
+    await drawFrom(lowMarks, async screen => {
+      await screen.press('Panel edges');
+      await screen.press('Sketch');
+      await screen.press('Back');
+    });
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(5);
+    expect(inserted.filter(g => entersRect(g, rect(SQUARE.left + 20, SQUARE.top + 20, SQUARE.right - 20, SQUARE.bottom - 20)))).toEqual([]);
+  });
+
+  it('TASK-0075: with Sketch ticked as well, an X on Sketch does not stop the guides', async () => {
+    boxNote([SKETCH, MAIN, BACKGROUND]);
+    putMarksInNote([...xMark(960, 1100, 120)], SKETCH.layerId);
+    await drawFrom(lowMarks, async screen => {
+      await screen.press('Panel edges');
+      await screen.press('Sketch');
+      await screen.press('Back');
+    });
+    const underX = lastInserted().filter(g => upright(g) && Math.abs(xAt(g, 1100) - 960) < 120);
+    expect(underX.length).toBeGreaterThan(1);
+    for (const g of underX) {
+      expect(Math.min(...g.points.map(p => p.y))).toBeLessThanOrEqual(BOX.top + BOX_LINE + 8);
+    }
+  });
+
+  it('TASK-0075: the device log names the ticked sources and the strokes read on each layer', async () => {
+    boxNote();
+    putMarksInNote(frame(SQUARE.left, SQUARE.top, SQUARE.right, SQUARE.bottom));
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await drawFrom(lowMarks);
+      expect(log.mock.calls.some(c => /^PGTIME panel: sources template, Main Layer; strokes per layer Main Layer 4$/.test(String(c[0])))).toBe(true);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('TST-0003.10 (step 10, computer part): the device log gets a "panel: find panel" time', async () => {
     boxNote();
     const log = jest.spyOn(console, 'log').mockImplementation(() => {});
     try {
       await drawFrom(lowMarks);
-      expect(log.mock.calls.some(c => /^PGTIME panel: fill islands \d+ ms$/.test(String(c[0])))).toBe(true);
+      expect(log.mock.calls.some(c => /^PGTIME panel: find panel \d+ ms$/.test(String(c[0])))).toBe(true);
     } finally {
       log.mockRestore();
     }

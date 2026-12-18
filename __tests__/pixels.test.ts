@@ -22,6 +22,7 @@ import {
   touchesAllEdges,
   type CellGrid,
 } from '../src/pixels';
+import {findPanel, wallsFromEntries} from '../src/panels';
 
 describe('isInkPixel', () => {
   it('needs opaque and dark', () => {
@@ -447,6 +448,60 @@ const vline = (col: number, fromRow: number, toRow: number, white: boolean, orde
   straight,
 });
 const panelFrom = (walls: CellGrid, col: number, row: number) => regionBounds(floodFill(walls, {col, row}));
+
+describe('applyPageStrokes with layers (TASK-0075)', () => {
+  const onLayer = (s: PageStroke, layer: number): PageStroke => ({...s, layer});
+
+  it('white on an upper layer clears a lower layer\'s line, even when it was drawn first', () => {
+    const dark = onLayer(vline(30, 4, 35, false, 9), 0);
+    const white = onLayer(vline(30, 7, 32, true, 1), 1);
+    const {walls} = applyPageStrokes(boxPage(), [white, dark]);
+    expect(panelFrom(walls, 20, 20)!.right).toBe(54 * CELL);
+  });
+
+  it('white on a lower layer does not clear an upper layer\'s line, even when it was drawn last', () => {
+    const white = onLayer(vline(30, 4, 35, true, 9), 0);
+    const dark = onLayer(vline(30, 4, 35, false, 1), 1);
+    const {walls} = applyPageStrokes(boxPage(), [dark, white]);
+    expect(panelFrom(walls, 20, 20)!.right).toBeLessThanOrEqual(30 * CELL);
+  });
+
+  it('one layer gives the walls the strokes give with no layer set', () => {
+    const list = [vline(30, 4, 35, false, 3), vline(30, 7, 32, true, 4)];
+    const plain = applyPageStrokes(boxPage(), list).walls;
+    const layered = applyPageStrokes(boxPage(), list.map(s => onLayer(s, 2))).walls;
+    expect(Buffer.from(layered.cells).equals(Buffer.from(plain.cells))).toBe(true);
+  });
+});
+
+describe('a panel from drawn lines alone (TASK-0075)', () => {
+  const hline = (row: number, fromCol: number, toCol: number, order: number): PageStroke => ({
+    points: [
+      {x: fromCol * CELL + 2, y: row * CELL + 2},
+      {x: toCol * CELL + 2, y: row * CELL + 2},
+    ],
+    white: false,
+    order,
+    straight: true,
+  });
+  const page = {width: 60 * CELL, height: 40 * CELL};
+  const centre = {x: 20 * CELL, y: 20 * CELL};
+
+  it('is found when four lines close a box', () => {
+    const walls = wallsFromEntries(null, page, [hline(5, 5, 54, 1), hline(34, 5, 54, 2), vline(5, 5, 34, false, 3), vline(54, 5, 34, false, 4)].map((stroke, ref) => ({stroke, ref})), new Set());
+    const found = findPanel(walls, centre);
+    expect(found.kind).toBe('panel');
+    if (found.kind === 'panel') {
+      expect(found.bounds.left).toBeGreaterThan(5 * CELL);
+      expect(found.bounds.right).toBeLessThan(54 * CELL + CELL);
+    }
+  });
+
+  it('is not found when the lines leave the box open: the answer is the whole page', () => {
+    const walls = wallsFromEntries(null, page, [hline(5, 5, 54, 1), hline(34, 5, 54, 2), vline(5, 5, 34, false, 3)].map((stroke, ref) => ({stroke, ref})), new Set());
+    expect(findPanel(walls, centre)).toEqual({kind: 'none', reason: 'whole-page'});
+  });
+});
 
 describe('applyPageStrokes', () => {
   it('leaves the template alone when there are no strokes', () => {

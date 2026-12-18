@@ -361,7 +361,7 @@ items:
       depends: [TASK-0074, TASK-0093]
     TASK-0075:
       file: docs/features/panel-edges-from-several-layers/plan/tasks/TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order.md
-      status: doing
+      status: done
       parent: FEAT-0009
       depends: [TASK-0074, TASK-0092]
     TASK-0074:
@@ -847,7 +847,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 111
-    tasks_done: 91
+    tasks_done: 92
     tests_total: 4
     tests_passing: 0
     tests_failing: 0
