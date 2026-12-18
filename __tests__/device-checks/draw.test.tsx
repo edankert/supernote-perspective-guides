@@ -10,7 +10,7 @@
  * (test-support/draw.ts), because the plugin rounds every point to a whole pixel.
  */
 import {PDF_LAYER_MESSAGE, progressBar} from '../../src/plan';
-import {BACKGROUND, MAIN, installFileFetch, sdk, type Pt} from '../../test-support/sdk';
+import {BACKGROUND, MAIN, installFileFetch, lineElement, sdk, type Pt} from '../../test-support/sdk';
 import {encodePng} from '../../test-support/template';
 import {
   distance,
@@ -730,9 +730,25 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     expect(sdk.callsTo('insertElements')).toHaveLength(0);
     expect(noteNumbers()).toEqual(before);
     expect(sdk.note.layers.map(l => l.name)).toEqual(['Guides', 'Main Layer', 'Background Layer']);
-    expect(screen.has('insertLayer failed: too many layers (code 1599)')).toBe(true);
+    // The screen gets a plain sentence; the SDK's own text goes to the device log (TASK-0095).
+    expect(screen.has('Could not make the layer "Too many". Nothing was drawn.')).toBe(true);
+    expect(screen.texts().some(t => t.includes('code 1599') || t.includes('insertLayer failed'))).toBe(false);
     expect(sdk.callsTo('closePluginView')).toHaveLength(0);
     expect(screen.isDisabled('Draw')).toBe(false);
+  });
+
+  it('TST-0005.28 (step 28, computer part): on a page with ids 1 and 3, a new layer takes id 2 and the guides carry layer number 2', async () => {
+    const one = {name: 'One', layerId: 1, isVisible: true};
+    const three = {name: 'Three', layerId: 3, isVisible: true};
+    noteWith(xOnly, [three, one, MAIN, BACKGROUND]);
+    const screen = await open(xOnly);
+    await draw(screen);
+
+    const made = sdk.callsTo('insertLayer');
+    expect(made).toHaveLength(1);
+    expect(made[0].args[2]).toMatchObject({name: 'Guides', layerId: 2});
+    expect(lastInserted().length).toBeGreaterThan(24);
+    expect(lastInserted().every(g => g.layerNum === 2)).toBe(true);
   });
 
   it('TST-0005.30 (step 64): Draw fan closes the screen by itself after a good draw, and the note holds the fan', async () => {
@@ -808,6 +824,69 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     expect(sorted.thick).toHaveLength(1);
     expect(isHorizontal(sorted.thick[0])).toBe(true);
     expect(Math.abs(sorted.thick[0].points[0].y - vp.y)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('the fan screen on a full page with no "Guides" layer (TASK-0095)', () => {
+  const sketch3 = {name: 'Sketch', layerId: 3, isVisible: true, isCurrentLayer: true};
+  const ink2 = {name: 'Ink', layerId: 2, isVisible: true};
+  const pencil1 = {name: 'Pencil', layerId: 1, isVisible: true};
+  const fullPage = [sketch3, ink2, pencil1, MAIN, BACKGROUND];
+  /** A line of the user's on Sketch, in a pen the plugin never uses. */
+  const userLine = () => sdk.addElement(lineElement(3, [at(300, 300), at(900, 900)], {penColor: 0, penWidth: 300}));
+
+  it('Draw fan puts the fan on the current layer "Sketch", makes no layer and clears nothing; a user line there survives', async () => {
+    sdk.setNote({layers: fullPage});
+    const mine = userLine();
+    const screen = await mountScreen();
+    await screen.pressFan();
+    expect(screen.rowValue('Layer')).toBe('Sketch');
+    await screen.press('Draw fan');
+    await screen.wait(CLOSE_WAIT_MS);
+
+    expect(sdk.callsTo('closePluginView')).toHaveLength(1);
+    expect(sdk.callsTo('insertLayer')).toHaveLength(0);
+    expect(sdk.callsTo('clearLayerElements')).toHaveLength(0);
+    expect(lastInserted().length).toBeGreaterThan(24);
+    expect(lastInserted().every(g => g.layerNum === 3)).toBe(true);
+    expect(noteNumbers()).toContain(mine.numInPage);
+  });
+
+  it('Draw fan with Old guides: Replace removes only the plugin\'s own guides on "Sketch"', async () => {
+    sdk.setNote({layers: fullPage});
+    const mine = userLine();
+    const first = await mountScreen();
+    await first.pressFan();
+    await first.press('Draw fan');
+    await first.wait(CLOSE_WAIT_MS);
+    const earlier = noteGuides(3).map(g => g.numInPage as number);
+    expect(earlier.length).toBeGreaterThan(24);
+    unmountAll();
+
+    const screen = await mountScreen();
+    await screen.pressFan();
+    await screen.press('Draw fan');
+    await screen.wait(CLOSE_WAIT_MS);
+
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(earlier));
+    expect(sdk.callsTo('clearLayerElements')).toHaveLength(0);
+    expect(sdk.callsTo('insertLayer')).toHaveLength(0);
+    expect(noteNumbers()).toContain(mine.numInPage);
+    expect(noteGuides(3).length).toBe(lastInserted().length);
+    expect(earlier.some(n => noteNumbers().includes(n))).toBe(false);
+  });
+
+  it('a layer picked on the Layer page takes the fan', async () => {
+    sdk.setNote({layers: fullPage});
+    const screen = await mountScreen();
+    await screen.pressFan();
+    await screen.press('Layer');
+    await screen.press('Ink');
+    await screen.press('Draw fan');
+    await screen.wait(CLOSE_WAIT_MS);
+
+    expect(lastInserted().every(g => g.layerNum === 2)).toBe(true);
+    expect(sdk.callsTo('clearLayerElements')).toHaveLength(0);
   });
 });
 

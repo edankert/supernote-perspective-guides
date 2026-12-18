@@ -30,7 +30,10 @@ import {
   guidesInput,
   guidesScreenState,
   closesAfterDraw,
+  PAGE_FULL_MESSAGE,
+  canMakeLayer,
   defaultLayerChoice,
+  fanPicksLayer,
   horizonColour,
   horizonWidth,
   layersVerdict,
@@ -139,12 +142,14 @@ function SettingRow({
   name,
   description,
   bold,
+  disabled,
   onPress,
   children,
 }: {
   name: string;
   description?: string;
   bold?: boolean;
+  disabled?: boolean;
   onPress?: () => void;
   children?: React.ReactNode;
 }): React.JSX.Element {
@@ -157,7 +162,11 @@ function SettingRow({
       {children ? <View style={styles.settingControl}>{children}</View> : null}
     </>
   );
-  return onPress ? (
+  return disabled ? (
+    <Pressable style={[styles.setting, styles.disabled]} disabled onPress={onPress}>
+      {inner}
+    </Pressable>
+  ) : onPress ? (
     <Pressable style={styles.setting} onPress={onPress}>
       {inner}
     </Pressable>
@@ -342,7 +351,15 @@ function App(): React.JSX.Element {
           readCurrentPage().then(
             p => {
               setPage(p);
-              readLayers(p).then(setLayers, (e: Error) => setMessage(e.message));
+              readLayers(p).then(
+                found => {
+                  setLayers(found);
+                  // On a full page with no "Guides" layer the fan's Layer row starts on the layer being drawn on.
+                  const first = defaultLayerChoice(found ?? []);
+                  setLayerPick(fanPicksLayer(found) && first.kind === 'existing' ? first.layerId : 'new');
+                },
+                (e: Error) => setMessage(e.message),
+              );
             },
             (e: Error) => setMessage(e.message),
           );
@@ -380,14 +397,17 @@ function App(): React.JSX.Element {
       );
       const painted = paintGuides(lines, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon));
       // The tablet is held awake from before the first device call (TASK-0070); the fan's length is known, so is its time.
+      // On a full page with no "Guides" layer the fan goes on the layer picked, and Replace removes only the plugin's own
+      // guides on it over the whole page, never the whole layer (TASK-0095, RISK-0005).
+      const onPicked = fanPicksLayer(layers) && typeof layerPick === 'number';
       const drawn = await whileAwake(holdMs(fanDrawSeconds(painted.length)), () =>
         drawSegments(
           painted.map(p => p.segment),
           page,
-          null,
+          onPicked ? [pageRect(page.size)] : null,
           {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
           painted.map(p => p.penColor),
-          {widths: painted.map(p => p.penWidth), oldGuides},
+          {widths: painted.map(p => p.penWidth), oldGuides, ...(onPicked ? {layer: {kind: 'existing' as const, layerId: layerPick as number}} : {})},
         ),
       );
       await finishDraw(drawn);
@@ -396,7 +416,7 @@ function App(): React.JSX.Element {
     } finally {
       setBusy(false);
     }
-  }, [page, count, shade, horizon, oldGuides, finishDraw]);
+  }, [page, count, shade, horizon, oldGuides, layers, layerPick, finishDraw]);
 
   /** The layer the guides screen draws on, as chosen in the layer row. */
   const layerChoice: LayerChoice = useMemo(
@@ -613,9 +633,10 @@ function App(): React.JSX.Element {
   /** The settings show once the marks are read, unless the note has no layers to draw on. */
   const settingsShown = !!input && !noLayers;
   /** The fan screen's rows once the page is read: "Old guides" only in a note with layers. */
-  const fanShown = page ? fanRows({isNote, noLayers}) : [];
+  const fanLayerRow = isNote && !noLayers && fanPicksLayer(layers);
+  const fanShown = page ? fanRows({isNote, noLayers, layerRow: fanLayerRow}) : [];
   const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : (layerTarget?.name ?? '');
-  const onLayerPage = mode === 'guides' && subPage === 'layer';
+  const onLayerPage = subPage === 'layer' && (mode === 'guides' || fanLayerRow);
   const onEdgesPage = mode === 'guides' && subPage === 'edges';
   const edgesValue = stopChoices.find(c => sameStopAt(c.value, stopAt))?.label ?? '';
 
@@ -656,7 +677,7 @@ function App(): React.JSX.Element {
   );
 
   const title =
-    mode === 'guides' ? (onLayerPage ? 'Layer' : onEdgesPage ? 'Panel edges' : 'Perspective guides') : 'One-point perspective';
+    onLayerPage ? 'Layer' : mode === 'guides' ? (onEdgesPage ? 'Panel edges' : 'Perspective guides') : 'One-point perspective';
 
   return (
     <View style={styles.container}>
@@ -677,7 +698,7 @@ function App(): React.JSX.Element {
             </SettingRow>
           ))}
         </ListWindow>
-      ) : mode === 'guides' && onLayerPage ? (
+      ) : onLayerPage ? (
         <ListWindow>
           {layersTopFirst(layers ?? []).map(l => (
             <SettingRow
@@ -691,9 +712,10 @@ function App(): React.JSX.Element {
               {layerPick === l.layerId && <Tick />}
             </SettingRow>
           ))}
-          <SettingRow name="+ New layer" bold onPress={() => setLayerPick('new')}>
+          <SettingRow name="+ New layer" bold disabled={!canMakeLayer(layers ?? [])} onPress={() => setLayerPick('new')}>
             {layerPick === 'new' && <Tick />}
           </SettingRow>
+          {!canMakeLayer(layers ?? []) && <Text style={styles.found}>{PAGE_FULL_MESSAGE}</Text>}
           {layerPick === 'new' && (
             <View style={styles.nameBox}>
               <TextInput
@@ -813,6 +835,16 @@ function App(): React.JSX.Element {
             {!noLayers && countRow}
             {!noLayers && colourRow}
             {!noLayers && horizonRow}
+            {fanLayerRow &&
+              described(
+                'layer',
+                'Layer',
+                <View style={styles.controls}>
+                  <Text style={styles.value}>{layerValue}</Text>
+                  <Text style={styles.chevron}>›</Text>
+                </View>,
+                () => setSubPage('layer'),
+              )}
             {noLayers && <Text style={styles.found}>{layerVerdict.message}</Text>}
           </ListWindow>
           {footer('Draw fan', !!page && !busy && !noLayers, draw)}

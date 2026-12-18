@@ -269,7 +269,7 @@ items:
       depends: [TASK-0092, TASK-0093, TASK-0094, TASK-0095, TASK-0073, TASK-0079, TASK-0075, TASK-0076]
     TASK-0095:
       file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0095-New-Layer-Only-When-The-Page-Has-Room.md
-      status: doing
+      status: done
       parent: FEAT-0013
       depends: [TASK-0094]
     TASK-0094:
@@ -843,7 +843,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 111
-    tasks_done: 86
+    tasks_done: 87
     tests_total: 4
     tests_passing: 0
     tests_failing: 0

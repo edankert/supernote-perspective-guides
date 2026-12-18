@@ -74,7 +74,8 @@ Shows that the guides screen looks like a Supernote settings page and that every
 25. Tap the "Layer" row, type "Perspective 1" in the name field, tap ‹, and tap "Draw".
 26. Lasso the X, tap the "Layer" row, tap "+ New layer", type "Sketch", tap ‹, and tap "Draw".
 27. Lasso the X and look at the "Layer" row.
-28. In the Layers panel, add layers until the panel does not let you add another. Then lasso the X, tap the "Layer" row, tap "+ New layer", type "Too many", tap ‹, and tap "Draw".
+28. In the Layers panel, add layers until the panel allows no more. Lasso the X and tap the "Layer" row. Look at "+ New layer", try to tap it, then tap an existing layer, tap ‹ and tap "Draw".
+28a. On the same full page, tap the "Perspective" button in the toolbar. Look at the "Layer" row, then tap "Draw fan".
 29. Delete the layers added in step 28. Tap the "Perspective" button in the toolbar.
 30. Tap "Draw fan".
 31. Look at the page.
@@ -109,7 +110,7 @@ Shows that the guides screen looks like a Supernote settings page and that every
 - The Layers panel shows a new layer "Perspective 1" with the guides on it.
 - No second "Sketch" layer appears. The guides go on the existing "Sketch" layer.
 - The "Layer" row shows "Guides" again.
-- Write down what the screen says and which layer, if any, got the guides.
+- The "Layer" row starts on the layer you were drawing on, not on "Guides". On the "Layer" page "+ New layer" is greyed out and a sentence under it says the page already has five layers and to delete one in the Layers panel. Tapping it does nothing. The guides are drawn on the layer you chose, and no error shows. Then, on the same page (step 28a), the fan screen has a "Layer" row as its last row, showing the layer you were drawing on. "Draw fan" draws the fan on that layer, and your own lines on it are still there. With "Old guides: Replace", only the earlier fan and guides of the plugin are gone.
 - The fan screen has the same black bar, titled "One-point perspective". It shows the page number and size, then the rows "Old guides", "Number of lines", "Line colour" and "Horizon" in the same style, with the same stepper and colour squares. A full-width "Draw fan" button sits at the bottom.
 - The bar fills, then the screen closes by itself.
 - One fan runs from a point a little above the middle of the page, with a horizon. The earlier guides on "Guides" are gone.
@@ -152,7 +153,8 @@ Of 33 steps, 25 are computer only, 4 are both, and 4 are tablet only.
 | 25 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.25 (step 59): a typed layer name goes to insertLayer, and the elements carry the new layer's number" | None |
 | 26 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.26 (step 60): a typed name that is Sketch makes no second layer, and the elements go to Sketch's layer number" | None |
 | 27 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.27 (step 61): opened again, the "Layer" row shows "Guides" again" | None |
-| 28 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.28 (step 62, computer part): when insertLayer fails, nothing is drawn and the screen shows the error sentence" | Line 16 |
+| 28 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.18 (step 28): on a full page the Layer page greys out "+ New layer", says why, and tapping it changes nothing"; [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.18 (step 28): on a page with room "+ New layer" can be pressed and there is no sentence"; [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.28 (step 62, computer part): when insertLayer fails, nothing is drawn and the screen shows the error sentence" (changed: a plain sentence, no SDK text); [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.28 (step 28, computer part): on a page with ids 1 and 3, a new layer takes id 2 and the guides carry layer number 2" | Line 16 |
+| 28a | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.29 (step 28a): on a full page with no "Guides" layer the fan screen shows a Layer row on the current layer, and the Layer page has only the back button"; [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.29 (step 28a): the fan screen has no Layer row on a page with room, or on a full page that has a Guides layer"; [[TST-0013-Draws-Against-An-In-Memory-Note]]: the three tests of "the fan screen on a full page with no "Guides" layer (TASK-0095)" | Tablet only, in [[TASK-0096-Run-The-Fixes-On-The-Tablet]] |
 | 29 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.29 (step 63): the toolbar button opens "One-point perspective" with the page size, four rows and "Draw fan"" | None |
 | 30 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.30 (step 64): Draw fan closes the screen by itself after a good draw, and the note holds the fan" | None |
 | 31 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.31 (step 65, computer part): the fan screen clears the "Guides" layer, and the note keeps only the fan, which meets near (960, 1024)" | Line 18 |

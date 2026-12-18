@@ -32,10 +32,47 @@ export function layersTopFirst(layers: Layer[]): Layer[] {
 /** Which layer the guides go on: one the page has, or a new one with this name. */
 export type LayerChoice = {kind: 'existing'; layerId: number} | {kind: 'new'; name: string};
 
-/** The choice each time the screen opens: the layer called "Guides" if the page has it, else a new layer of that name. */
+/** The ids of the three layers a page can hold besides the Background Layer (id -1) and the Main Layer (id 0). */
+const EXTRA_LAYER_IDS = [1, 2, 3];
+
+/** The lowest of 1, 2 and 3 that no layer uses, or null when the page already has all three (it holds five layers at most). */
+export function freeLayerId(layers: Layer[]): number | null {
+  return EXTRA_LAYER_IDS.find(id => !layers.some(l => l.layerId === id)) ?? null;
+}
+
+/** Whether the page has room for one more layer. */
+export function canMakeLayer(layers: Layer[]): boolean {
+  return freeLayerId(layers) !== null;
+}
+
+/** The sentence under the greyed-out "+ New layer" on a page that has no room for one. */
+export const PAGE_FULL_MESSAGE = 'This page already has five layers, the most a page can hold. Delete a layer in the Layers panel to make a new one.';
+
+/**
+ * The choice each time the screen opens: the layer called "Guides" if the page has it, else a new layer of that name. On a
+ * full page with no "Guides" layer a new one cannot be made, so it starts on the layer the user is drawing on, or on the
+ * top layer when none is current or the current one is the background.
+ */
 export function defaultLayerChoice(layers: Layer[]): LayerChoice {
-  const found = pickableLayers(layers).find(l => l.name === GUIDES_LAYER_NAME);
-  return found ? {kind: 'existing', layerId: found.layerId} : {kind: 'new', name: GUIDES_LAYER_NAME};
+  const usable = pickableLayers(layers);
+  const found = usable.find(l => l.name === GUIDES_LAYER_NAME);
+  if (found) {
+    return {kind: 'existing', layerId: found.layerId};
+  }
+  if (canMakeLayer(layers) || usable.length === 0) {
+    return {kind: 'new', name: GUIDES_LAYER_NAME};
+  }
+  const current = usable.find(l => l.isCurrentLayer);
+  return {kind: 'existing', layerId: (current ?? layersTopFirst(layers)[0]).layerId};
+}
+
+/** Whether the fan screen shows its "Layer" row: the page is full and has no "Guides" layer for the fan to go on (TASK-0095). */
+export function fanPicksLayer(layers: Layer[] | null): boolean {
+  if (!layers) {
+    return false;
+  }
+  const usable = pickableLayers(layers);
+  return usable.length > 0 && !canMakeLayer(layers) && !usable.some(l => l.name === GUIDES_LAYER_NAME);
 }
 
 /** The name the "New layer…" field starts with: "Guides", or "Guides 2", "Guides 3"… when the page already has that name. */
@@ -54,7 +91,7 @@ export function freshLayerName(layers: Layer[]): string {
 /**
  * The layer a choice means on this page, or null when it cannot be drawn on: a new layer with an empty name, or an
  * existing id the page no longer has. A new name the page already has means that layer (no second layer of the same name);
- * a really new name gets the id one above the highest the page has (at least 0).
+ * a really new name gets the lowest free id (`freeLayerId`), or null when the page has no room.
  */
 export function resolveLayerChoice(layers: Layer[], choice: LayerChoice): {layerId: number; name: string; exists: boolean} | null {
   const usable = pickableLayers(layers);
@@ -70,8 +107,8 @@ export function resolveLayerChoice(layers: Layer[], choice: LayerChoice): {layer
   if (same) {
     return {layerId: same.layerId, name: same.name, exists: true};
   }
-  const highest = layers.reduce((m, l) => Math.max(m, l.layerId), -1);
-  return {layerId: highest + 1, name, exists: false};
+  const free = freeLayerId(layers);
+  return free === null ? null : {layerId: free, name, exists: false};
 }
 
 export const NO_LAYERS_MESSAGE =
@@ -163,14 +200,13 @@ export function drawFailure(report: {requested: number; failed: number; firstErr
   return `${report.failed} of ${report.requested} lines were not drawn.${first}`;
 }
 
-/** The layer to draw on: the existing one named "Guides", or a new id one above the highest id the page has (at least 0). */
-export function chooseGuidesLayer(layers: Layer[]): {layerId: number; exists: boolean} {
+/** The layer to draw on: the existing one named "Guides", or the lowest free id (null when the page has no room for a new layer). */
+export function chooseGuidesLayer(layers: Layer[]): {layerId: number | null; exists: boolean} {
   const found = layers.find(l => l.name === GUIDES_LAYER_NAME);
   if (found) {
     return {layerId: found.layerId, exists: true};
   }
-  const highest = layers.reduce((m, l) => Math.max(m, l.layerId), -1);
-  return {layerId: highest + 1, exists: false};
+  return {layerId: freeLayerId(layers), exists: false};
 }
 
 /** Where to draw: each panel, or the whole page when the lasso held no panel. */
@@ -495,14 +531,19 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
 export const FAN_ROWS: RowKey[] = ['count', 'colour', 'horizon'];
 
 /**
- * The rows the fan screen shows: "Old guides" first in a note (TASK-0065), then `FAN_ROWS`. A PDF has no layers, so nothing is removed
+ * The rows the fan screen shows: "Old guides" first in a note (TASK-0065), then `FAN_ROWS`, then "Layer" when `layerRow` is set
+ * (a full page with no "Guides" layer, `fanPicksLayer`). A PDF has no layers, so nothing is removed
  * there and the row is hidden; a note without layers shows no rows at all, as the guides screen does.
  */
-export function fanRows(opts: {isNote: boolean; noLayers?: boolean}): RowKey[] {
+export function fanRows(opts: {isNote: boolean; noLayers?: boolean; layerRow?: boolean}): RowKey[] {
   if (opts.noLayers) {
     return [];
   }
-  return opts.isNote ? ['oldGuides', ...FAN_ROWS] : [...FAN_ROWS];
+  const rows: RowKey[] = opts.isNote ? ['oldGuides', ...FAN_ROWS] : [...FAN_ROWS];
+  if (opts.layerRow && opts.isNote) {
+    rows.push('layer');
+  }
+  return rows;
 }
 
 /** How many pixels short of the end of a list still count as the end, so a list scrolled to its last row hides the marker. */
@@ -533,7 +574,7 @@ export const OLD_GUIDES_DEFAULT: OldGuidesChoice = 'replace';
  * What a draw in a note does with old guides before it draws (TASK-0064). 'make-layer': the layer is new, so it is made
  * and there is nothing to remove. 'keep': nothing is removed and the layer is not cleared. 'remove-in-panel': the guides
  * screen deletes the plugin's own guides inside the panel (`guideElementsToRemove`). 'clear-layer': the fan screen
- * (`inPanel` false) clears its whole layer.
+ * (`inPanel` false) clears its whole layer. A fan on a layer the user picked (TASK-0095) counts as in a panel, the whole page.
  */
 export type OldGuidesAction = 'make-layer' | 'keep' | 'remove-in-panel' | 'clear-layer';
 export function oldGuidesAction(layerExists: boolean, inPanel: boolean, choice: OldGuidesChoice = OLD_GUIDES_DEFAULT): OldGuidesAction {

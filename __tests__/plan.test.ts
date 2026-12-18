@@ -1,5 +1,5 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freeLayerId, canMakeLayer, fanPicksLayer, PAGE_FULL_MESSAGE, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
 import * as plan from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {guideLines} from '../src/guides';
@@ -14,17 +14,28 @@ describe('chooseGuidesLayer', () => {
     ];
     expect(chooseGuidesLayer(layers)).toEqual({layerId: 3, exists: true});
   });
-  it('takes one above the highest id when there is none', () => {
+  it('takes the lowest free id when there is no Guides layer (TASK-0095)', () => {
     const layers = [
       {name: 'Background', layerId: -1},
       {name: 'Main Layer', layerId: 0},
       {name: 'Ink', layerId: 2},
     ];
-    expect(chooseGuidesLayer(layers)).toEqual({layerId: 3, exists: false});
+    expect(chooseGuidesLayer(layers)).toEqual({layerId: 1, exists: false});
+    expect(chooseGuidesLayer([...layers, {name: 'Pencil', layerId: 1}])).toEqual({layerId: 3, exists: false});
   });
-  it('starts at 0 when only the background exists, and when the list is empty', () => {
-    expect(chooseGuidesLayer([{name: 'Background', layerId: -1}])).toEqual({layerId: 0, exists: false});
-    expect(chooseGuidesLayer([])).toEqual({layerId: 0, exists: false});
+  it('takes id 1 when only the background exists, and when the list is empty', () => {
+    expect(chooseGuidesLayer([{name: 'Background', layerId: -1}])).toEqual({layerId: 1, exists: false});
+    expect(chooseGuidesLayer([])).toEqual({layerId: 1, exists: false});
+  });
+  it('has no layer to give on a full page without Guides', () => {
+    const full = [
+      {name: 'Background', layerId: -1},
+      {name: 'Main Layer', layerId: 0},
+      {name: 'A', layerId: 1},
+      {name: 'B', layerId: 2},
+      {name: 'C', layerId: 3},
+    ];
+    expect(chooseGuidesLayer(full)).toEqual({layerId: null, exists: false});
   });
 });
 
@@ -386,9 +397,18 @@ describe('layer choices', () => {
     expect(resolveLayerChoice(layers, {kind: 'existing', layerId: 9})).toBeNull();
     expect(resolveLayerChoice(layers, {kind: 'existing', layerId: BACKGROUND_LAYER_ID})).toBeNull();
   });
-  it('makes a new layer one id above the highest, with the typed name trimmed', () => {
-    expect(resolveLayerChoice(layers, {kind: 'new', name: '  Sketch '})).toEqual({layerId: 3, name: 'Sketch', exists: false});
-    expect(resolveLayerChoice([layers[0]], {kind: 'new', name: 'Guides'})).toEqual({layerId: 0, name: 'Guides', exists: false});
+  it('makes a new layer on the lowest free id, with the typed name trimmed', () => {
+    expect(resolveLayerChoice(layers, {kind: 'new', name: '  Sketch '})).toEqual({layerId: 1, name: 'Sketch', exists: false});
+    expect(resolveLayerChoice([layers[0]], {kind: 'new', name: 'Guides'})).toEqual({layerId: 1, name: 'Guides', exists: false});
+  });
+  it('fills a gap in the ids: a page with ids 1 and 3 gives 2 for a new layer, where it used to give 4', () => {
+    const gap = [layers[0], layers[1], {name: 'A', layerId: 1}, {name: 'B', layerId: 3}];
+    expect(resolveLayerChoice(gap, {kind: 'new', name: 'Sketch'})).toEqual({layerId: 2, name: 'Sketch', exists: false});
+  });
+  it('cannot make a new layer on a full page, but still means a layer whose name the page has', () => {
+    const full = [layers[0], layers[1], {name: 'A', layerId: 1}, {name: 'B', layerId: 2}, {name: 'C', layerId: 3}];
+    expect(resolveLayerChoice(full, {kind: 'new', name: 'Sketch'})).toBeNull();
+    expect(resolveLayerChoice(full, {kind: 'new', name: 'B'})).toEqual({layerId: 2, name: 'B', exists: true});
   });
   it('draws on the layer a typed name already has, not a second layer with the same name', () => {
     expect(resolveLayerChoice(layers, {kind: 'new', name: 'Main Layer'})).toEqual({layerId: 0, name: 'Main Layer', exists: true});
@@ -409,6 +429,44 @@ describe('layersVerdict', () => {
     expect(layersVerdict([{name: 'Main Layer', layerId: 0}], true)).toEqual({canDraw: true, message: null});
     expect(layersVerdict(null, true)).toEqual({canDraw: false, message: null});
     expect(layersVerdict(null, false)).toEqual({canDraw: true, message: PDF_LAYER_MESSAGE});
+  });
+});
+
+describe('free layer ids and a full page (TASK-0095)', () => {
+  const bg = {name: 'Background Layer', layerId: -1};
+  const main = {name: 'Main Layer', layerId: 0};
+  const at = (...ids: number[]) => ids.map(id => ({name: 'L' + id, layerId: id}));
+  const full = [bg, main, ...at(1, 2, 3)];
+  it('freeLayerId gives 1 with only Main Layer, 2 with ids 1 and 3, and null with ids 1, 2 and 3', () => {
+    expect(freeLayerId([bg, main])).toBe(1);
+    expect(freeLayerId([bg, main, ...at(1, 3)])).toBe(2);
+    expect(freeLayerId(full)).toBeNull();
+    expect(canMakeLayer([bg, main, ...at(1, 3)])).toBe(true);
+    expect(canMakeLayer(full)).toBe(false);
+  });
+  it('defaultLayerChoice on a full page without Guides gives the current layer', () => {
+    const layers = [{name: 'Sketch', layerId: 3}, {name: 'Ink', layerId: 2, isCurrentLayer: true}, ...at(1), main, bg];
+    expect(defaultLayerChoice(layers)).toEqual({kind: 'existing', layerId: 2});
+  });
+  it('defaultLayerChoice on a full page gives the top layer when none is current, or the background is', () => {
+    const layers = [{name: 'Sketch', layerId: 3}, {name: 'Ink', layerId: 2}, ...at(1), main, bg];
+    expect(defaultLayerChoice(layers)).toEqual({kind: 'existing', layerId: 3});
+    expect(defaultLayerChoice(layers.map(l => (l.layerId === -1 ? {...l, isCurrentLayer: true} : l)))).toEqual({kind: 'existing', layerId: 3});
+  });
+  it('defaultLayerChoice keeps a Guides layer on a full page, and a new Guides when there is room', () => {
+    const withGuides = [{name: 'Guides', layerId: 2}, ...at(1, 3), main, bg];
+    expect(defaultLayerChoice(withGuides)).toEqual({kind: 'existing', layerId: 2});
+    expect(defaultLayerChoice([main, bg])).toEqual({kind: 'new', name: 'Guides'});
+  });
+  it('fanPicksLayer is true only on a full page with no Guides layer', () => {
+    expect(fanPicksLayer(full)).toBe(true);
+    expect(fanPicksLayer([bg, main, ...at(1, 2)])).toBe(false);
+    expect(fanPicksLayer([bg, main, {name: 'Guides', layerId: 1}, ...at(2, 3)])).toBe(false);
+    expect(fanPicksLayer(null)).toBe(false);
+    expect(fanPicksLayer([])).toBe(false);
+  });
+  it('the page-full sentence says why and what to do', () => {
+    expect(PAGE_FULL_MESSAGE).toMatch(/five layers.*Delete a layer in the Layers panel/);
   });
 });
 
@@ -820,6 +878,12 @@ describe('the "Old guides" row', () => {
     expect(fanRows({isNote: false})).toEqual(['count', 'colour', 'horizon']);
     expect(fanRows({isNote: true, noLayers: true})).toEqual([]);
     expect(FAN_ROWS).toEqual(['count', 'colour', 'horizon']);
+  });
+  it('is followed by the Layer row only when its flag is set, in a note (TASK-0095)', () => {
+    expect(fanRows({isNote: true, layerRow: true})).toEqual(['oldGuides', 'count', 'colour', 'horizon', 'layer']);
+    expect(fanRows({isNote: true, layerRow: false})).toEqual(['oldGuides', 'count', 'colour', 'horizon']);
+    expect(fanRows({isNote: false, layerRow: true})).toEqual(['count', 'colour', 'horizon']);
+    expect(fanRows({isNote: true, noLayers: true, layerRow: true})).toEqual([]);
   });
   it('offers Replace and Keep, and starts on Replace', () => {
     expect(OLD_GUIDES_CHOICES.map(c => c.label)).toEqual(['Replace', 'Keep']);

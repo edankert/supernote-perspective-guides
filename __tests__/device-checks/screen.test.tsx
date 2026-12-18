@@ -6,13 +6,21 @@
  *
  * The tests render App.tsx as it is. Nothing here checks how the screen looks on the tablet (step 67).
  */
-import {CURVED_NEEDS_MESSAGE, NO_LAYERS_MESSAGE, ROW_DESCRIPTIONS} from '../../src/plan';
+import {CURVED_NEEDS_MESSAGE, NO_LAYERS_MESSAGE, PAGE_FULL_MESSAGE, ROW_DESCRIPTIONS} from '../../src/plan';
 import {lineElement, MAIN, BACKGROUND, sdk} from '../../test-support/sdk';
 import {boxFace, frame, parallelLines, xMark} from '../../test-support/shapes';
 import {forgetModules, mountScreen, unmountAll, type Screen} from '../../test-support/screen';
 
 const guides = {name: 'Guides', layerId: 1, isVisible: true};
 const sketch = {name: 'Sketch', layerId: 2, isVisible: true};
+/** A full page: five layers, no "Guides", and "Sketch" is the layer being drawn on. */
+const fullPage = [
+  {name: 'Sketch', layerId: 3, isVisible: true, isCurrentLayer: true},
+  {name: 'Ink', layerId: 2, isVisible: true},
+  {name: 'Pencil', layerId: 1, isVisible: true},
+  MAIN,
+  BACKGROUND,
+];
 
 /** A note whose layers are `layers` (top first), with the lasso set to `shapes`. */
 function setUp(shapes: unknown[], layers = [MAIN, BACKGROUND]): void {
@@ -298,6 +306,63 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     expect(screen.isTicked('Sketch')).toBe(false);
     expect(screen.isTicked('Main Layer')).toBe(false);
     expect(screen.isTicked('+ New layer')).toBe(false);
+  });
+
+  it('TST-0005.18 (step 28): on a full page the Layer page greys out "+ New layer", says why, and tapping it changes nothing', async () => {
+    setUp(xMark(960, 1000), fullPage);
+    const screen = await openGuides();
+    // No "Guides" layer on a full page: the row starts on the current layer.
+    expect(screen.rowValue('Layer')).toBe('Sketch');
+
+    await screen.press('Layer');
+    expect(screen.isDisabled('+ New layer')).toBe(true);
+    expect(screen.has(PAGE_FULL_MESSAGE)).toBe(true);
+    await expect(screen.press('+ New layer')).rejects.toThrow('greyed out');
+    expect(screen.isTicked('Sketch')).toBe(true);
+    expect(screen.isTicked('+ New layer')).toBe(false);
+    expect(screen.hasButton('Back')).toBe(true);
+  });
+
+  it('TST-0005.18 (step 28): on a page with room "+ New layer" can be pressed and there is no sentence', async () => {
+    setUp(xMark(960, 1000), edgesNote);
+    const screen = await openGuides();
+    await screen.press('Layer');
+    expect(screen.isDisabled('+ New layer')).toBe(false);
+    expect(screen.has(PAGE_FULL_MESSAGE)).toBe(false);
+  });
+
+  it('TST-0005.29 (step 28a): on a full page with no "Guides" layer the fan screen shows a Layer row on the current layer, and the Layer page has only the back button', async () => {
+    sdk.setNote({layers: fullPage});
+    const screen = await mountScreen();
+    await screen.pressFan();
+
+    expect(screen.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Horizon', 'Layer']);
+    expect(screen.rowValue('Layer')).toBe('Sketch');
+    await screen.press('Layer');
+    expect(screen.texts()[0]).toBe('Layer');
+    expect(screen.hasButton('Back')).toBe(true);
+    expect(screen.hasButton('Close')).toBe(false);
+    expect(screen.rows(['Sketch', 'Ink', 'Pencil', 'Main Layer', 'Background Layer', '+ New layer'])).toEqual(['Sketch', 'Ink', 'Pencil', 'Main Layer', '+ New layer']);
+    expect(screen.isDisabled('+ New layer')).toBe(true);
+    expect(screen.has(PAGE_FULL_MESSAGE)).toBe(true);
+
+    await screen.press('Pencil');
+    expect(screen.texts()[0]).toBe('One-point perspective');
+    expect(screen.rowValue('Layer')).toBe('Pencil');
+    expect(screen.hasButton('Close')).toBe(true);
+  });
+
+  it('TST-0005.29 (step 28a): the fan screen has no Layer row on a page with room, or on a full page that has a Guides layer', async () => {
+    sdk.setNote({layers: edgesNote});
+    const room = await mountScreen();
+    await room.pressFan();
+    expect(room.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Horizon']);
+    unmountAll();
+
+    sdk.setNote({layers: [{name: 'Guides', layerId: 3, isVisible: true}, ...fullPage.slice(1)]});
+    const withGuides = await mountScreen();
+    await withGuides.pressFan();
+    expect(withGuides.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Horizon']);
   });
 
   it('TST-0005.22 (step 56): "+ New layer" shows a name field with "Guides 2" and the tick on "+ New layer"', async () => {

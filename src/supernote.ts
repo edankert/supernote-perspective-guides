@@ -6,7 +6,7 @@ import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, fillInkIslands, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
-import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, chooseGuidesLayer, holdPattern, guideElementsToRemove, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
+import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, PAGE_FULL_MESSAGE, guideElementsToRemove, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 
 /** Pen colours the SDK accepts. */
@@ -423,7 +423,8 @@ export async function drawSegments(
   }
   const target = resolveLayerChoice(layersRes.result, extra.layer ?? {kind: 'new', name: GUIDES_LAYER_NAME});
   if (!target) {
-    throw new Error('There is no layer to draw on: the name is empty, or the page no longer has that layer. Nothing was drawn.');
+    const full = extra.layer?.kind === 'new' && extra.layer.name.trim() !== '' && !canMakeLayer(layersRes.result);
+    throw new Error(full ? PAGE_FULL_MESSAGE + ' Nothing was drawn.' : 'There is no layer to draw on: the name is empty, or the page no longer has that layer. Nothing was drawn.');
   }
   const {layerId, exists} = target;
   layerName = target.name;
@@ -473,7 +474,9 @@ export async function drawSegments(
       isVisible: true,
     })) as ApiResponse<boolean>;
     if (!made?.success) {
-      throw new Error('insertLayer failed: ' + describeError(made));
+      // The SDK's own text goes to the device log; the screen gets a plain sentence.
+      console.log('PGERR insertLayer failed: ' + describeError(made));
+      throw new Error(`Could not make the layer "${target.name}". Nothing was drawn.`);
     }
   }
   const elements = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths));
