@@ -79,3 +79,8 @@ A draw in a recognition note now tries the sticker route first. The undo sentenc
 - Reading chosen: Replace by lasso (TASK-0108) does not apply in a recognition note and is left as it was. The screen shows the PDF rows there, with no "Old guides" row, and `drawSegments` returns before any old-guides code, so nothing is removed before a draw. Drawing twice leaves two sets, as in a PDF.
 - Tests: `draw.test.tsx` has a sticker draw (one `convertElement2Sticker`, one `insertSticker`, one `getLayers` during the draw, no layer, insert or reload call, no sentence, screen closes) and a refused sticker (one `insertPageElements`, sentence shown, screen open); the earlier test of the one-call insert now runs through the refused route. `screen.test.tsx` checks the sentence is absent before the draw on both screens.
 - Notes updated: TST-0016 (steps 2, 3, 6, 7), TASK-0106, FEAT-0008 acceptance.
+
+## Handoff (2026-12-18)
+- **Done:** built in 1.2.17 (commit 048343e), with the sticker route for recognition notes; every box is ticked. The status stays `doing` until [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] has a tablet verdict ([[TASK-0106-Run-Guides-In-A-Recognition-Note-On-Device]], inside [[TASK-0096-Run-The-Fixes-On-The-Tablet]]).
+- **Next:** 1.3.0 waits for the shared panel picker before FEAT-0009 is built (Edwin, cockpit card d3f206582ddb: "Wait in 1.3.0"); the tablet session comes after it.
+- **Edwin's words:** "On Step 6 TASK-0104 this should now no longer be an issue for real-time notes if they use the sticker solution?"
