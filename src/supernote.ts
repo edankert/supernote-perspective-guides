@@ -250,9 +250,6 @@ async function decodeTemplate(png: Uint8Array, label: string): Promise<CellGrid 
 type NativeInkMap = {width: number; height: number; cols: number; rows: number; cell: number; bits: string; ms: number};
 type NativeDecoder = {inkMapFromPng(path: string, cell: number): Promise<NativeInkMap>};
 
-/** True until the first template read after the plugin starts has compared the native and JavaScript decodes (TASK-0097; removed in TASK-0099). */
-let compareNextDecode = true;
-
 /**
  * Decodes the template picture in the plugin's Android module (TemplateDecoderModule.kt), which runs the platform's own
  * PNG decoder. Returns null, after logging why, when the module is missing or fails; the caller then decodes in JavaScript.
@@ -274,14 +271,6 @@ async function decodeTemplateNative(path: string): Promise<(CellGrid & {width: n
     return null;
   }
 }
-
-const countInk = (cells: Uint8Array) => {
-  let n = 0;
-  for (let i = 0; i < cells.length; i++) {
-    n += cells[i];
-  }
-  return n;
-};
 
 /** The template step's label on the screen. */
 export const TEMPLATE_STEP = 'Reading the template';
@@ -511,7 +500,7 @@ const inkMaps = new Map<string, InkMap>();
 /**
  * The page template as an ink map (one cell per 4 x 4 pixels), from the cache when this template was read before.
  * First time: the SDK renders the template to a PNG in the plugin's own folder, the plugin reads it with fetch and
- * decodes it with pako and its own row unfilter (UPNG took 26 s on the device), then the file is deleted.
+ * decodes it in the plugin's Android module (about 0.6 s), or with pako and its own row unfilter (about 25 s) when that module is missing or fails, then the file is deleted.
  */
 async function readTemplateInkMap(
   page: PageInfo,
@@ -542,20 +531,6 @@ async function readTemplateInkMap(
   const t1 = Date.now();
   let map = await decodeTemplateNative(path);
   const t2 = Date.now();
-  if (map && compareNextDecode) {
-    // One-time check on the tablet that both decodes find the same ink; the JavaScript decode runs here only for that.
-    compareNextDecode = false;
-    try {
-      const js = await decodeTemplate(new Uint8Array(await (await fetch('file://' + path)).arrayBuffer()), TEMPLATE_STEP);
-      let differ = 0;
-      for (let i = 0; i < js.cells.length; i++) {
-        differ += js.cells[i] !== map.cells[i] ? 1 : 0;
-      }
-      console.log('PGTIME panel: ink cells native ' + countInk(map.cells) + ', js ' + countInk(js.cells) + ', differ ' + differ);
-    } catch (e) {
-      console.log('PGTIME panel: native/js comparison failed: ' + (e instanceof Error ? e.message : String(e)));
-    }
-  }
   if (!map) {
     const bytes = new Uint8Array(await (await fetch('file://' + path)).arrayBuffer());
     map = await decodeTemplate(bytes, TEMPLATE_STEP);

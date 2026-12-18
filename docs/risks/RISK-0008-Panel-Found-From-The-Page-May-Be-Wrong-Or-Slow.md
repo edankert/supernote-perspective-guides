@@ -33,7 +33,7 @@ related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0002-Line-Insert-Spe
 Edwin's test page, 11 strokes, 2026-12-11. A draw after the template was read took about 27 s on 1.0.6 and 18.8 s on 1.0.8 ([[TASK-0044-One-Page-Read-Per-Draw]]). What is left is device calls: insert 8 s, fetch 6 s, delete 3 s. The first draw after the plugin starts also reads the template, about 24 s.
 
 ## Follow-ups on speed
-The slow first template read is now [[FEAT-0016-Panel-Found-In-About-A-Second]]: Edwin said "Make it so" on 2026-12-18 to a probe that decodes the template picture natively, which should cut the 26 s read to about a second. The three ideas below stay parked.
+The slow first template read is fixed by [[FEAT-0016-Panel-Found-In-About-A-Second]]. On the Nomad on 2026-12-18 ([[TST-0015-Panel-Found-In-About-A-Second-On-Device]]) the native decode took 573 ms (253 ms of it in Kotlin), against 25.3 s for the JavaScript decode of the same template. The costs that remain in a panel draw are `getElements` at about 1.6 s and the flood fill at about 0.75 s. The three ideas below stay parked.
 
 Parked. Edwin, 2026-12-11, after the 1.0.10 timings: "Let's park the template saving for now, this works satisfactory." The three ideas below wait until Edwin asks for them.
 - Keep the template's ink map in a file, so a restart does not cost the 24 s template read.
