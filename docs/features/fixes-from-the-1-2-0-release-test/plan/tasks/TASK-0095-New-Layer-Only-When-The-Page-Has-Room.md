@@ -35,7 +35,7 @@ In `App.tsx`:
    - A tap on the row opens the same "Layer" page as the guides screen: ‹ only, the page's layers top first with a tick on the chosen one, and "+ New layer" greyed out with the sentence of item 5. A tap on a layer picks it and goes back.
    - "Draw fan" stays available and draws the fan on the chosen layer.
    - "Old guides: Replace" on that layer removes only the plugin's own guides on it, over the whole page: the guides screen's rule (`guideElementsToRemove`, with the page as the one panel). It never empties the layer with `clearLayerElements`, which today's fan does on its own "Guides" layer. Emptying a user's layer would delete their drawing ([[RISK-0005-Drawing-On-A-Users-Layer]]). In code: the fan's `draw` passes `layer` and `[pageRect(page.size)]` as `panels` to `drawSegments` when it draws on a layer the user picked.
-   - On every other page the fan screen is as in 1.2.0: no "Layer" row, and the fan goes on "Guides", made when the page has none. Whether the row should show on every page is open question 3 on FEAT-0013; this task builds the recommended answer, only on a full page.
+   - On every other page the fan screen is as in 1.2.0: no "Layer" row, and the fan goes on "Guides", made when the page has none. The row shows only on such a full page: Edwin decided this on 2026-12-18 (FEAT-0013, open question 3, cockpit card f1395b9366f6).
    - In code: `fanRows` takes a new flag for the Layer row, and the Layer sub-page in `App.tsx` is reachable from the fan screen (today `onLayerPage` needs `mode === 'guides'`).
 
 In `src/supernote.ts`:

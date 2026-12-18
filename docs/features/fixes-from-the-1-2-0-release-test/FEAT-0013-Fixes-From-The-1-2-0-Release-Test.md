@@ -6,8 +6,8 @@ status: planned
 phase:
 owner: user:edwin
 created: 2026-12-17
-updated: 2026-12-17
-source: ["Edwin, 2026-12-17: \"Plan the fixes for the 1.3.0 release\"", "Edwin, 2026-12-17, cockpit card 64e0638992a0 on ISS-0008: fix it after the 1.2.0 release test, \"in the next release with ISS-0007\"", "Edwin, 2026-12-17, cockpit card 99d4db789a1d: answers to open questions 1 and 2, and what else goes into 1.3.0"]
+updated: 2026-12-18
+source: ["Edwin, 2026-12-17: \"Plan the fixes for the 1.3.0 release\"", "Edwin, 2026-12-17, cockpit card 64e0638992a0 on ISS-0008: fix it after the 1.2.0 release test, \"in the next release with ISS-0007\"", "Edwin, 2026-12-17, cockpit card 99d4db789a1d: answers to open questions 1 and 2, and what else goes into 1.3.0", "Edwin, 2026-12-18, cockpit card f1395b9366f6: open question 3, the fan's Layer row only on a full page"]
 goal: "The four faults Edwin found in the 1.2.0 release test are fixed for 1.3.0: guides run past a lone line inside the panel, the Layer and Panel edges pages show only ‹, the plugin never offers a new layer on a page with no room for one, and the fan screen closes by itself after a good draw."
 requirements: []
 tasks: ["[[TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides]]", "[[TASK-0093-Sub-Pages-Show-Only-Back]]", "[[TASK-0094-Fan-Screen-Closes-After-A-Good-Draw]]", "[[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]]", "[[TASK-0096-Run-The-Fixes-On-The-Tablet]]"]
@@ -91,7 +91,7 @@ Checked: [[FEAT-0006-Panels-Drawn-On-The-Page]] (scope and open questions 1 and 
 ## Open questions
 1. **Should guides run through a closed shape drawn inside the panel?** Answered by Edwin on 2026-12-17: no, a closed shape still stops them, but "only for a closed shape which is in a layer which is marked as a layer which contains the panels to stop drawing at". Built as Scope item 1 and [[TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides]], "Which ink can stop the guides".
 2. **What does the fan screen do on a full page that has no "Guides" layer?** Answered by Edwin on 2026-12-17: "It needs to open the page and allow to select a layer, default to current layer." Built as Scope item 4 and [[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]], item 6. The guides screen starts on the current layer on such a page as well, so both screens behave alike.
-3. **Should the fan screen show its "Layer" row on every page, or only on a full page with no "Guides" layer?** Options: (a) only on such a full page. Everywhere else the fan goes on its own "Guides" layer, as in 1.2.0, and the screen keeps its short list of rows. (b) On every page in a note, as on the guides screen. The row would then start on "Guides" where the page has room for it and on the current layer where it does not; starting on the current layer everywhere would change where every fan goes. Recommendation: (a), because it changes only the case Edwin asked about. TASK-0095 builds (a) unless Edwin says otherwise.
+3. **Should the fan screen show its "Layer" row on every page, or only on a full page with no "Guides" layer?** Answered by Edwin on 2026-12-18 (cockpit card f1395b9366f6): only on a full page with no room for a "Guides" layer, option (a). Built as [[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]], item 6. The options were: (a) only on such a full page. Everywhere else the fan goes on its own "Guides" layer, as in 1.2.0, and the screen keeps its short list of rows. (b) On every page in a note, as on the guides screen. The row would then start on "Guides" where the page has room for it and on the current layer where it does not; starting on the current layer everywhere would change where every fan goes. Recommendation: (a), because it changes only the case Edwin asked about. TASK-0095 builds (a) unless Edwin says otherwise.
 
 ## Decision record
 
@@ -101,3 +101,7 @@ Checked: [[FEAT-0006-Panels-Drawn-On-The-Page]] (scope and open questions 1 and 
 > 1. ISS-0007 fix (TASK-0092): should guides run through a closed shape drawn inside the panel, such as a window or an inset panel? The plan lets guides pass only ink that closes nothing off (a lone line, an X); a closed shape still stops them. → Stop at it: Recommended, as planned. A lone line or an X no longer stops the guides; a closed shape inside the panel still does, so a drawn window keeps its inside free. — Only for a closed shape which is in a layer which is marked as a layer which contains the panels to stop drawing at.
 > 2. ISS-0009 fix (TASK-0095): on a page with all five layers and no "Guides" layer, what should the fan screen ("Draw fan") do? → It needs to open the page and allow to select a layer, default to current layer.
 > 3. What goes into 1.3.0 besides the four fixes (FEAT-0013)? → Fixes + more: Also plan FEAT-0010 (line width) and/or FEAT-0009 (panel edges from several layers) into 1.3.0; say which in a note. — And FEAT 0012 and possibly more.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-18 (user:edwin)
+> Fan screen (TASK-0095): should its new "Layer" row show on every page, or only on a full page that has no room for a "Guides" layer?
+> → Accept — option 1: Full page only: Recommended, as planned. Only the case you asked about changes; on every other page the fan still draws on its own "Guides" layer.
