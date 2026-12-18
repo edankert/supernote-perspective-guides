@@ -12,7 +12,7 @@ related: ["[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]", "[[FEAT-0012-Guide-
 
 # Fixes from the 1.2.0 release test: plan, with the build order for all of 1.3.0
 
-1.3.0 holds four features: the fixes of [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]], the guide tag of [[FEAT-0012-Guide-Lines-Carry-A-Tag]], the line width of [[FEAT-0010-Line-Width]] and the panel edges of [[FEAT-0009-Panel-Edges-From-Several-Layers]]. Each feature keeps its own plan for its own tasks. This plan holds the one order across all of them, because several tasks of different features change the same code.
+1.3.0 holds five features: the fixes of [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]], the guide tag of [[FEAT-0012-Guide-Lines-Carry-A-Tag]], the line width of [[FEAT-0010-Line-Width]], the panel edges of [[FEAT-0009-Panel-Edges-From-Several-Layers]] and the native template decode of [[FEAT-0016-Panel-Found-In-About-A-Second]]. Edwin added FEAT-0016 on 2026-12-18 (cockpit card 8c18a0df0ab1). Its last build task, [[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]], changes only `readTemplateInkMap` in `src/supernote.ts`, so it fits anywhere before the tablet session [[TASK-0096-Run-The-Fixes-On-The-Tablet]]; it is built first. Each feature keeps its own plan for its own tasks. This plan holds the one order across all of them, because several tasks of different features change the same code.
 
 ## Delivery sequence
 1. [[TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides]] (FEAT-0013): guides run past a line or an X that closes nothing off. First, because it fixes the only fault that fails a release check ([[TST-0003-Guides-From-Marks-On-Device]] step 10). It also changes `prepareTemplateRegion` before TASK-0075 rewrites it.

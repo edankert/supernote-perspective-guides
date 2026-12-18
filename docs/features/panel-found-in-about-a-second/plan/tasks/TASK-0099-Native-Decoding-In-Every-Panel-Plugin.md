@@ -2,12 +2,12 @@
 type: "[[task]]"
 id: TASK-0099
 title: "Use the native decode for good, and carry it to Composition Guides and Comic Panels"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-18
-source: ["Edwin, 2026-12-18, answering the proposal on cockpit card 8507d776400e to probe native PNG decoding: \"Make it so.\""]
+source: ["Edwin, 2026-12-18, answering the proposal on cockpit card 8507d776400e to probe native PNG decoding: \"Make it so.\"", "Edwin, 2026-12-18, cockpit card 8c18a0df0ab1: \"Finish, into 1.3.0 ... Do TASK-0099 now ... ship it in 1.3.0. Drop TASK-0100\""]
 parent: "[[FEAT-0016-Panel-Found-In-About-A-Second]]"
 effort: "S"
 due: ""

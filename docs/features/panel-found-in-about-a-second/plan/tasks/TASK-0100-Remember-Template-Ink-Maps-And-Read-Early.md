@@ -2,12 +2,12 @@
 type: "[[task]]"
 id: TASK-0100
 title: "Remember each template's ink map in a file, and start reading the template when the screen opens"
-status: backlog
+status: cancelled
 phase:
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-18
-source: ["Edwin, 2026-12-18, cockpit card 8507d776400e: \"Probe + cache: Plan the probe, and also the safe fallback now: save each template's ink map to a file and start reading when the screen opens.; It depends on where these saved files are going to exist and how many we expect.\""]
+source: ["Edwin, 2026-12-18, cockpit card 8507d776400e: \"Probe + cache: Plan the probe, and also the safe fallback now: save each template's ink map to a file and start reading when the screen opens.; It depends on where these saved files are going to exist and how many we expect.\"", "Edwin, 2026-12-18, cockpit card 8c18a0df0ab1: \"Finish, into 1.3.0 ... Do TASK-0099 now ... ship it in 1.3.0. Drop TASK-0100\""]
 parent: "[[FEAT-0016-Panel-Found-In-About-A-Second]]"
 effort: "M"
 due: ""
@@ -19,7 +19,7 @@ tests: ["[[TST-0015-Panel-Found-In-About-A-Second-On-Device]]"]
 
 # Remember each template's ink map in a file, and start reading the template when the screen opens
 
-Waits for the tablet run of 1.2.1 ([[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]). Edwin, 2026-12-18, card 718b75e9a0f9: "After the probe: Wait for the tablet run of 1.2.1 (TASK-0098). If the native decode takes well under a second, the file saves little and may not be worth it." The limits below are not changed.
+Cancelled on 2026-12-18. The native decode took 573 ms on the tablet, so remembering the ink map in a file would save at most about 0.6 s per plugin start. Edwin dropped this task (cockpit card 8c18a0df0ab1: "Drop TASK-0100 (the ink-map files), which would save at most about 0.6 s."). The design below is kept in case the native module stops loading after a firmware update.
 
 The template is read once per template, ever, instead of after every plugin start. And the read starts while the user is still choosing settings, not when they tap Draw. This is the safe fallback Edwin asked for beside the native decode: it helps whether or not [[TASK-0097-Probe-Native-Template-Decoding]] loads on the tablet.
 

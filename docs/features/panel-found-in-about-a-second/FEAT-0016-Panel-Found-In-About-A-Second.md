@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-18
 updated: "2026-12-18"
-source: ["Edwin, 2026-12-18, answering the proposal on cockpit card 8507d776400e to probe native PNG decoding: \"Make it so.\"", "Edwin, 2026-12-18, his reason: \"The reason why I think this is currently not fast enough is because it seems to be extremely fast to paint the page + panels on the composition guides settings screen (this must have read the data and then have taken that data and parsed it and displayed it on this page) but really slow to then parse it again and identify the panels. So, yes we need to find a faster way to parse this data, do we need this javascript utility for this can we not just write this ourselves?\""]
+source: ["Edwin, 2026-12-18, answering the proposal on cockpit card 8507d776400e to probe native PNG decoding: \"Make it so.\"", "Edwin, 2026-12-18, his reason: \"The reason why I think this is currently not fast enough is because it seems to be extremely fast to paint the page + panels on the composition guides settings screen (this must have read the data and then have taken that data and parsed it and displayed it on this page) but really slow to then parse it again and identify the panels. So, yes we need to find a faster way to parse this data, do we need this javascript utility for this can we not just write this ourselves?\"", "Edwin, 2026-12-18, cockpit card 8c18a0df0ab1: \"Finish, into 1.3.0 ... Do TASK-0099 now ... ship it in 1.3.0. Drop TASK-0100\""]
 goal: "The first draw on a template page after the plugin starts takes about a second to read the template, not 26 seconds, because Android decodes the template picture natively and the plugin no longer unpacks it in JavaScript."
 requirements: []
 tasks: ["[[TASK-0097-Probe-Native-Template-Decoding]]", "[[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]", "[[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]", "[[TASK-0100-Remember-Template-Ink-Maps-And-Read-Early]]"]
@@ -27,7 +27,7 @@ related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0004-Png-Decoding-De
 ## Goal
 The first draw on a template page after the plugin starts spends about 26 seconds reading the template. This feature brings that down to about a second by letting Android decode the template picture in native code, instead of the plugin decoding it byte by byte in JavaScript. It starts with a probe: a small native module, built with `npm run build:plugin`, that Edwin runs on the tablet. Only if the probe passes does the plugin switch for good.
 
-No release is set. If the probe works, the feature is a candidate for 1.3.0; Edwin decides.
+The probe passed on the tablet on 2026-12-18: the template read took 573 ms instead of 25 s, with the same ink map ([[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]). Edwin then put the feature into 1.3.0 and dropped [[TASK-0100-Remember-Template-Ink-Maps-And-Read-Early]] (cockpit card 8c18a0df0ab1). [[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]] finishes it.
 
 > [!quote] As requested (Edwin, 2026-12-18)
 > Make it so.
@@ -117,3 +117,7 @@ The cockpit wrote both answers into FEAT-0013, the focus item when the cards wer
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-18 (user:edwin)
 > Template ink-map files (TASK-0100): they would live in the plugin's own folder on the tablet, one file per different template (named by its checksum, about 38 KB each), at most 50 files (about 2 MB), with the oldest deleted first. Build it, together with starting the template read when the screen opens?
 > → Accept — option 2: After the probe: Wait for the tablet run of 1.2.1 (TASK-0098). If the native decode takes well under a second, the file saves little and may not be worth it.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-18 (user:edwin)
+> The native decode passed on the tablet: 573 ms instead of 25 s, with the same result. What next for FEAT-0016?
+> → Accept — option 1: Finish, into 1.3.0: Recommended. Do TASK-0099 now: remove the slow JavaScript comparison so every first draw is fast, write the shared note for the other panel plugins, and ship it in 1.3.0. Drop TASK-0100 (the ink-map files), which would save at most about 0.6 s.
