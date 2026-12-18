@@ -2,10 +2,10 @@
  * Thin wrappers around sn-plugin-lib. Everything that talks to the device lives here.
  */
 import {Inflate} from 'pako';
-import {Vibration} from 'react-native';
+import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
-import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, type CellGrid, type PageStroke} from './pixels';
+import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
 import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, chooseGuidesLayer, holdPattern, guideElementsToRemove, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 
@@ -246,6 +246,42 @@ async function decodeTemplate(png: Uint8Array, label: string): Promise<CellGrid 
   console.log('PGTIME panel: template unpack ' + (t1 - t0) + ' ms, unfilter ' + (Date.now() - t1) + ' ms');
   return {...step.value, width: info.width, height: info.height};
 }
+
+type NativeInkMap = {width: number; height: number; cols: number; rows: number; cell: number; bits: string; ms: number};
+type NativeDecoder = {inkMapFromPng(path: string, cell: number): Promise<NativeInkMap>};
+
+/** True until the first template read after the plugin starts has compared the native and JavaScript decodes (TASK-0097; removed in TASK-0099). */
+let compareNextDecode = true;
+
+/**
+ * Decodes the template picture in the plugin's Android module (TemplateDecoderModule.kt), which runs the platform's own
+ * PNG decoder. Returns null, after logging why, when the module is missing or fails; the caller then decodes in JavaScript.
+ */
+async function decodeTemplateNative(path: string): Promise<(CellGrid & {width: number; height: number}) | null> {
+  try {
+    const mod = (NativeModules as Record<string, unknown>).PerspectiveTemplateDecoder as NativeDecoder | undefined;
+    if (!mod || typeof mod.inkMapFromPng !== 'function') {
+      console.log('PGTIME panel: native decode unavailable: module not found');
+      return null;
+    }
+    const t = Date.now();
+    const r = await mod.inkMapFromPng(path, CELL);
+    const grid = unpackInkBits(r.bits, r.cols, r.rows, r.cell);
+    console.log('PGTIME panel: native decode ' + (Date.now() - t) + ' ms (in Kotlin ' + Math.round(r.ms) + ' ms)');
+    return {...grid, width: r.width, height: r.height};
+  } catch (e) {
+    console.log('PGTIME panel: native decode unavailable: ' + (e instanceof Error ? e.message : String(e)));
+    return null;
+  }
+}
+
+const countInk = (cells: Uint8Array) => {
+  let n = 0;
+  for (let i = 0; i < cells.length; i++) {
+    n += cells[i];
+  }
+  return n;
+};
 
 /** The template step's label on the screen. */
 export const TEMPLATE_STEP = 'Reading the template';
@@ -504,9 +540,28 @@ async function readTemplateInkMap(
     throw new Error('generateNoteTemplatePng failed: ' + describeError(gen));
   }
   const t1 = Date.now();
-  const bytes = new Uint8Array(await (await fetch('file://' + path)).arrayBuffer());
+  let map = await decodeTemplateNative(path);
   const t2 = Date.now();
-  const map = await decodeTemplate(bytes, TEMPLATE_STEP);
+  if (map && compareNextDecode) {
+    // One-time check on the tablet that both decodes find the same ink; the JavaScript decode runs here only for that.
+    compareNextDecode = false;
+    try {
+      const js = await decodeTemplate(new Uint8Array(await (await fetch('file://' + path)).arrayBuffer()), TEMPLATE_STEP);
+      let differ = 0;
+      for (let i = 0; i < js.cells.length; i++) {
+        differ += js.cells[i] !== map.cells[i] ? 1 : 0;
+      }
+      console.log('PGTIME panel: ink cells native ' + countInk(map.cells) + ', js ' + countInk(js.cells) + ', differ ' + differ);
+    } catch (e) {
+      console.log('PGTIME panel: native/js comparison failed: ' + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+  if (!map) {
+    const bytes = new Uint8Array(await (await fetch('file://' + path)).arrayBuffer());
+    map = await decodeTemplate(bytes, TEMPLATE_STEP);
+  } else {
+    say('template', TEMPLATE_STEP, 1, 26);
+  }
   const t3 = Date.now();
   try {
     await FileUtils.deleteFile(path);

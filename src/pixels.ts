@@ -161,6 +161,47 @@ export function inkMapFromPng(
   return {...inkMapFromRaw(raw, info.width, info.height, cell), width: info.width, height: info.height};
 }
 
+// ---- Native decode result -----------------------------------------------------------------------------------
+
+/**
+ * Turns the native decoder's answer (android/app/src/main/java/com/perspectiveguides/TemplateDecoderModule.kt) into a
+ * cell grid. `bits` is base64: cell i = row * cols + col is bit (i % 8) of byte (i / 8), from the lowest bit.
+ */
+export function unpackInkBits(bits: string, cols: number, rows: number, cell: number): CellGrid {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const lookup = new Int16Array(128).fill(-1);
+  for (let i = 0; i < alphabet.length; i++) {
+    lookup[alphabet.charCodeAt(i)] = i;
+  }
+  const need = Math.ceil((cols * rows) / 8);
+  const bytes = new Uint8Array(need);
+  let acc = 0;
+  let nbits = 0;
+  let at = 0;
+  for (let i = 0; i < bits.length && at < need; i++) {
+    const code = bits.charCodeAt(i);
+    const v = code < 128 ? lookup[code] : -1;
+    if (v < 0) {
+      continue; // padding or a line break
+    }
+    acc = (acc << 6) | v;
+    nbits += 6;
+    if (nbits >= 8) {
+      nbits -= 8;
+      bytes[at++] = (acc >> nbits) & 0xff;
+      acc &= (1 << nbits) - 1;
+    }
+  }
+  if (at < need) {
+    throw new Error('The native template decode returned fewer cells than its size says.');
+  }
+  const cells = new Uint8Array(cols * rows);
+  for (let i = 0; i < cells.length; i++) {
+    cells[i] = (bytes[i >> 3] >> (i & 7)) & 1;
+  }
+  return {cols, rows, cell, cells};
+}
+
 // ---- Regions ---------------------------------------------------------------------------------------------------
 
 /** The cell holding a page point, or null when the point is off the grid. */

@@ -24,7 +24,11 @@ Reading the file works (`fetch('file://…')`, under 0.4 s for the template). De
 ## Native decoding is planned (2026-12-18)
 The decode still takes about 26 s on the device with `pako` and the plugin's own unfilter: the 1.2.0 release test logged "template unpack 12019 ms, unfilter 13446 ms". Both halves are JavaScript loops over about 20 MB, so a hand-written JavaScript decoder would be as slow. [[FEAT-0016-Panel-Found-In-About-A-Second]] plans a native Android module that decodes the picture with `BitmapFactory`, with the JavaScript decode kept as the fallback. Its probe, [[TASK-0097-Probe-Native-Template-Decoding]], updates this note with the build result, the build time and whether the tablet loads the native package.
 
+## Native module built (2026-12-18, TASK-0097)
+The plugin now builds `app.npk` (the Kotlin module in `android/app/src/main/java/com/perspectiveguides/`) with a gradle step inside `npm run build:plugin`. The first build, with gradle downloading its dependencies, took 164 s (2 m 44 s) end to end; gradle itself reported 2 m 31 s. The package is 7.0 MB. `PluginConfig.json` in the package has `"nativeCodePackage": "/app.npk"` and lists `com.perspectiveguides.TemplateDecoderPackage` under `reactPackages`. New hazard: PluginHost may not load the native package on the tablet. The plugin then logs "PGTIME panel: native decode unavailable: <reason>" and decodes in JavaScript as before, so the panel search still works, only slowly. [[TASK-0098-Run-The-Native-Decode-On-The-Tablet]] finds out which happens.
+
 ## Mitigation
+- The JavaScript decode stays as the fallback when the native module is missing or throws ([[TASK-0097-Probe-Native-Template-Decoding]]).
 - Measure reading and decoding on the device before building ([[TASK-0016-Probe-Page-Pictures]]).
 - If a full page is too slow, decode at a smaller scale, or only the rows and columns the search needs.
 - If the plugin cannot read the file, fall back to hand-drawn frames and say so in [[FEAT-0002-Two-And-Three-Point]].

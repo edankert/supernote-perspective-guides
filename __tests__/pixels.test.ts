@@ -15,6 +15,7 @@ import {
   isInkPixel,
   nearestEmptyCell,
   parsePng,
+  unpackInkBits,
   rasterisePolylines,
   regionBounds,
   touchesAllEdges,
@@ -132,6 +133,38 @@ describe('parsePng and inkMapFromPng', () => {
     expect(() => parsePng(png(2, 2, 8, 2, [raw]))).toThrow(/8-bit RGBA/);
     expect(() => parsePng(png(2, 2, 16, 6, [raw]))).toThrow(/8-bit RGBA/);
     expect(() => parsePng(new Uint8Array(40))).toThrow(/not a PNG/);
+  });
+});
+
+describe('unpackInkBits (the native decoder answer)', () => {
+  /** What TemplateDecoderModule.kt does: cell i is bit (i % 8) of byte (i / 8), then base64. */
+  const pack = (cells: Uint8Array) => {
+    const bytes = new Uint8Array(Math.ceil(cells.length / 8));
+    cells.forEach((v, i) => {
+      if (v) {
+        bytes[i >> 3] |= 1 << (i & 7);
+      }
+    });
+    return Buffer.from(bytes).toString('base64');
+  };
+  it('gives the same cell grid as the JavaScript decode of the same picture', () => {
+    // 11 x 7 pixels with cell 4 gives 3 x 2 cells: 6 cells, so the last byte is part used.
+    const pixels: Px[][] = Array.from({length: 7}, (_, y) => Array.from({length: 11}, (__, x) => ((x * 3 + y * 5) % 7 === 0 ? K : W)));
+    const js = inkMapFromRaw(rawFor(pixels, [0, 1, 2, 3, 4]), 11, 7, 4);
+    const native = unpackInkBits(pack(js.cells), js.cols, js.rows, js.cell);
+    expect(native).toEqual(js);
+  });
+  it('reads a page-sized grid whose size is not a multiple of 8', () => {
+    const cols = 481;
+    const rows = 641;
+    const cells = new Uint8Array(cols * rows);
+    for (let i = 0; i < cells.length; i += 3) {
+      cells[i] = 1;
+    }
+    expect(unpackInkBits(pack(cells), cols, rows, 4).cells).toEqual(cells);
+  });
+  it('fails clearly when the bits are too short', () => {
+    expect(() => unpackInkBits('AAAA', 100, 100, 4)).toThrow(/fewer cells/);
   });
 });
 
