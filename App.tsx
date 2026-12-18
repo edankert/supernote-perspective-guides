@@ -107,19 +107,23 @@ let horizonMemory: HorizonChoice = 'thick';
 /** The last "Old guides" choice (Replace or Keep), kept the same way; Replace until the user chooses Keep (TASK-0064). */
 let oldGuidesMemory: OldGuidesChoice = OLD_GUIDES_DEFAULT;
 
-/** The black bar across the top of every screen: ✕ closes the plugin, ‹ (on a sub-page) goes back, the title is centred. */
+/**
+ * The black bar across the top of every screen, the title centred. A main screen shows ✕, which closes the plugin. A sub-page (with `onBack`) shows only ‹, which goes back, in the place the ✕ has. The ‹ is drawn as a shape
+ * as big as the ✕, because the text character is much smaller. The bar is shared by the plugins: see ../supernote-plugins-common/docs/reference/REF-0008-Screens-Shared-By-The-Plugins.md.
+ */
 function TitleBar({title, onBack}: {title: string; onBack?: () => void}): React.JSX.Element {
   return (
     <View style={styles.titleBar}>
       <Text style={styles.titleText} pointerEvents="none">
         {title}
       </Text>
-      <Pressable accessibilityLabel="Close" style={styles.barButton} onPress={() => closeScreen()}>
-        <Text style={styles.barIcon}>✕</Text>
-      </Pressable>
-      {onBack && (
+      {onBack ? (
         <Pressable accessibilityLabel="Back" style={styles.barButton} onPress={onBack}>
-          <Text style={styles.barIcon}>‹</Text>
+          <View style={styles.backChevron} />
+        </Pressable>
+      ) : (
+        <Pressable accessibilityLabel="Close" style={styles.barButton} onPress={() => closeScreen()}>
+          <Text style={styles.barIcon}>✕</Text>
         </Pressable>
       )}
     </View>
@@ -827,6 +831,8 @@ const styles = StyleSheet.create({
   titleText: {position: 'absolute', left: 0, right: 0, textAlign: 'center', fontSize: 26, color: '#ffffff'},
   barButton: {paddingHorizontal: 20, height: 72, justifyContent: 'center'},
   barIcon: {fontSize: 34, color: '#ffffff'},
+  /** The ‹ of a sub-page: a square's left and bottom borders turned 45 degrees, about as big as the ✕. */
+  backChevron: {width: 22, height: 22, marginLeft: 8, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: '#ffffff', transform: [{rotate: '45deg'}]},
   scroll: {flex: 1},
   moreBelow: {position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 28, paddingVertical: 6, backgroundColor: '#ffffff'},
   moreBelowText: {fontSize: 20, color: '#000000'},

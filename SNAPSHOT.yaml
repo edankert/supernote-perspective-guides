@@ -278,7 +278,7 @@ items:
       parent: FEAT-0013
     TASK-0093:
       file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0093-Sub-Pages-Show-Only-Back.md
-      status: doing
+      status: done
       parent: FEAT-0013
     TASK-0092:
       file: docs/features/fixes-from-the-1-2-0-release-test/plan/tasks/TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides.md
@@ -843,7 +843,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 111
-    tasks_done: 84
+    tasks_done: 85
     tests_total: 4
     tests_passing: 0
     tests_failing: 0

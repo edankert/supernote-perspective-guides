@@ -92,14 +92,14 @@ Shows that the guides screen looks like a Supernote settings page and that every
 - The horizon is dark grey and as thin as the guides.
 - While it draws, "Reading the template" shows with a bar, and this draw takes longer than others. The guides stay inside the box.
 - "Reading the template" does not show this time. The guides stay inside the second box.
-- A "Panel edges" page opens with ‹ at the left of the bar. It lists the layers top first, without "Guides", then "Template only" and "None". "Main Layer" has the ✓.
+- A "Panel edges" page opens with only ‹ at the left of the bar, and no ✕. It lists the layers top first, without "Guides", then "Template only" and "None". "Main Layer" has the ✓.
 - The guides fill the whole page and cross the template's box lines.
 - The "Panel edges" row shows "None", the choice of step 12.
 - The "Panel edges" row showed "Main Layer" before the screen closed.
 - The screen stays open and says, for example, "Done. Kept 40 old guides in this panel. Close this screen to see the lines."
 - The page shows the old light grey guides and the new ones together. The screen opens with "Old guides: Keep" still chosen.
 - The screen closes by itself. Only one set of guides is on the page.
-- A "Layer" page opens with ‹ at the left of the bar. It lists "Sketch", "Guides" and "Main Layer", with no "Background Layer". "Guides" has the ✓, and "+ New layer" is the last row.
+- A "Layer" page opens with only ‹ at the left of the bar, and no ✕. It lists "Sketch", "Guides" and "Main Layer", with no "Background Layer". "Guides" has the ✓, and "+ New layer" is the last row.
 - The plugin's list is in the same order as the Layers panel.
 - Choosing "Sketch" went back to the main screen, and the "Layer" row showed "Sketch". After the draw, the strokes on "Sketch" are still there, and the guides on "Guides" are still there.
 - Hiding "Sketch" hides its strokes and the guides drawn on it. The guides on "Guides" stay.

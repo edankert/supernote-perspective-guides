@@ -52,6 +52,8 @@ describe('part 1: straight guides', () => {
     expect(screen.isChosen('Straight', 'Lines')).toBe(true);
     expect(screen.isChosen('Curved', 'Lines')).toBe(false);
     expect(screen.hasButton('Draw')).toBe(true);
+    expect(screen.hasButton('Close')).toBe(true);
+    expect(screen.hasButton('Back')).toBe(false);
     expect(screen.isDisabled('Draw')).toBe(false);
   });
 
@@ -243,6 +245,7 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     await screen.press('Panel edges');
     expect(screen.texts()[0]).toBe('Panel edges');
     expect(screen.hasButton('Back')).toBe(true);
+    expect(screen.hasButton('Close')).toBe(false);
     expect(screen.rows(['Sketch', 'Guides', 'Main Layer', 'Background Layer', 'Template only', 'None'])).toEqual(['Sketch', 'Main Layer', 'Template only', 'None']);
     expect(screen.isTicked('Main Layer')).toBe(true);
     expect(screen.isTicked('Sketch')).toBe(false);
@@ -289,6 +292,7 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     await screen.press('Layer');
     expect(screen.texts()[0]).toBe('Layer');
     expect(screen.hasButton('Back')).toBe(true);
+    expect(screen.hasButton('Close')).toBe(false);
     expect(screen.rows(['Sketch', 'Guides', 'Main Layer', 'Background Layer', '+ New layer'])).toEqual(['Sketch', 'Guides', 'Main Layer', '+ New layer']);
     expect(screen.isTicked('Guides')).toBe(true);
     expect(screen.isTicked('Sketch')).toBe(false);
@@ -357,6 +361,8 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     expect(screen.has('Page 1: 1920 × 2560 px')).toBe(true);
     expect(screen.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Horizon']);
     expect(screen.hasButton('Draw fan')).toBe(true);
+    expect(screen.hasButton('Close')).toBe(true);
+    expect(screen.hasButton('Back')).toBe(false);
     expect(screen.isDisabled('Draw fan')).toBe(false);
     expect(screen.lineCount()).toBe(24);
   });
