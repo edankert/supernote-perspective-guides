@@ -14,9 +14,12 @@ describe('progressBar and drawShare (TASK-0046)', () => {
     expect(drawShare('strokes', undefined, 0, 6.5, false)).toBe(0);
     expect(drawShare('remove', undefined, 0, 3, false)).toBeCloseTo(8 / 19);
     expect(drawShare('draw', undefined, 4, 8, false)).toBeCloseTo(15 / 19);
-    // With the template the first 26 of 45 s are the template's, filled by the decode's own share.
-    expect(drawShare('template', 0.5, 0, 26, true)).toBeCloseTo(13 / 45);
-    expect(drawShare('strokes', undefined, 0, 6.5, true)).toBeCloseTo(26 / 45);
+    // With the native decode the first 1 of 20 s are the template's.
+    expect(drawShare('template', 0.5, 0, 1, true)).toBeCloseTo(0.5 / 20);
+    expect(drawShare('strokes', undefined, 0, 6.5, true)).toBeCloseTo(1 / 20);
+    // With the JavaScript fallback (templateSeconds 26) the first 26 of 45 s are the template's, filled by the decode's own share.
+    expect(drawShare('template', 0.5, 0, 26, true, true, 26)).toBeCloseTo(13 / 45);
+    expect(drawShare('strokes', undefined, 0, 6.5, true, true, 26)).toBeCloseTo(26 / 45);
   });
   it('stops a step at 90 % of its share until the next starts, and never fills the bar', () => {
     expect(drawShare('strokes', undefined, 60, 6.5, false)).toBeCloseTo((0.9 * 6.5) / 19);
@@ -32,7 +35,7 @@ describe('progressBar and drawShare (TASK-0046)', () => {
     // Without the template and without removing: strokes 6.5, panel 1, save 0.5, draw 8 = 16 s.
     expect(drawShare('draw', undefined, 0, 8, false, false)).toBeCloseTo(8 / 16);
     expect(drawShare('draw', undefined, 4, 8, false, false)).toBeCloseTo(12 / 16);
-    expect(drawShare('draw', undefined, 0, 8, true, false)).toBeCloseTo(34 / 42);
+    expect(drawShare('draw', undefined, 0, 8, true, false, 26)).toBeCloseTo(34 / 42);
     // With Replace (the default) the step still counts, as before.
     expect(drawShare('draw', undefined, 4, 8, false, true)).toBeCloseTo(15 / 19);
     expect(drawShare('draw', undefined, 4, 8, false)).toBeCloseTo(15 / 19);

@@ -56,6 +56,7 @@ import {
   stopAtChoices,
   progressBar,
   drawShare,
+  TEMPLATE_SECONDS_NATIVE,
   type DrawStage,
   OLD_GUIDES_CHOICES,
   OLD_GUIDES_DEFAULT,
@@ -238,7 +239,7 @@ function App(): React.JSX.Element {
   /** The draw step running now, from the device code, and when it started; it sets how full the one bar of the draw is. */
   const [step, setStep] = useState<{stage: DrawStage; label: string; fraction?: number; expected?: number; since: number} | null>(null);
   /** Whether this draw reads the template, so the bar counts its share; and the fullest the bar has been, so it never goes back. */
-  const drawRun = useRef({withTemplate: false, peak: 0, full: false});
+  const drawRun = useRef({withTemplate: false, templateSeconds: TEMPLATE_SECONDS_NATIVE, peak: 0, full: false});
   const [, setTick] = useState(0);
   useEffect(() => {
     setProgressListener((stage, label, fraction, expected) =>
@@ -247,7 +248,7 @@ function App(): React.JSX.Element {
     return () => setProgressListener(null);
   }, []);
   useEffect(() => {
-    drawRun.current = {withTemplate: false, peak: 0, full: false};
+    drawRun.current = {withTemplate: false, templateSeconds: TEMPLATE_SECONDS_NATIVE, peak: 0, full: false};
     if (!busy) {
       setStep(null);
       return;
@@ -621,9 +622,11 @@ function App(): React.JSX.Element {
     }
     if (step?.stage === 'template') {
       drawRun.current.withTemplate = true;
+      // The step says how long it expects: 1 s in the native module, 26 s once the JavaScript decode has taken over.
+      drawRun.current.templateSeconds = step.expected ?? drawRun.current.templateSeconds;
     }
     const share = step
-      ? drawShare(step.stage, step.fraction, (Date.now() - step.since) / 1000, step.expected ?? 1, drawRun.current.withTemplate, oldGuides !== 'keep')
+      ? drawShare(step.stage, step.fraction, (Date.now() - step.since) / 1000, step.expected ?? 1, drawRun.current.withTemplate, oldGuides !== 'keep', drawRun.current.templateSeconds)
       : 0;
     drawRun.current.peak = Math.max(drawRun.current.peak, share);
     return progressBar(drawRun.current.peak);

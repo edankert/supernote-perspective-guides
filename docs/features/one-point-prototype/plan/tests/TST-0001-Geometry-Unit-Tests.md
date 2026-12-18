@@ -12,7 +12,7 @@ level: unit
 entrypoint: "__tests__/"
 command: "npm test"
 last_verified: 2026-12-15
-covers: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]"]
+covers: ["[[FEAT-0001-One-Point-Prototype]]", "[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[FEAT-0007-Floor-Grid-And-Tilted-Uprights]]", "[[FEAT-0016-Panel-Found-In-About-A-Second]]"]
 issues: []
 tasks: ["[[TASK-0001-Scaffold-And-Fan]]"]
 artifacts: []
@@ -36,7 +36,7 @@ Checks the line maths in `src/perspective.ts` without a device: lines are cut of
 - Run `npm test`.
 
 ## Expected results
-- All tests under `__tests__/` pass. For [[FEAT-0006-Panels-Drawn-On-The-Page]] these include the panel search (`__tests__/pixels.test.ts`, and `__tests__/comic-page.test.ts` on Edwin's page), which page elements count as panel edges (`pageStrokeKind` in `__tests__/plan.test.ts`), and the progress bar (`__tests__/progress.test.ts`).
+- All tests under `__tests__/` pass. For [[FEAT-0006-Panels-Drawn-On-The-Page]] these include the panel search (`__tests__/pixels.test.ts`, and `__tests__/comic-page.test.ts` on Edwin's page), which page elements count as panel edges (`pageStrokeKind` in `__tests__/plan.test.ts`), and the progress bar (`__tests__/progress.test.ts`). For [[FEAT-0016-Panel-Found-In-About-A-Second]] they include `unpackInkBits` (`__tests__/pixels.test.ts`) and the native branch of the template read, driven through a fake native module (`__tests__/native-decode.test.ts`): the module's answer is used with no fetch and no JavaScript decode, a missing, rejecting or mismatched module falls back and logs "native decode unavailable", and the bar plans 1 s for the native read and 26 s for the fallback. The Kotlin decode itself is checked only on the tablet, in [[TST-0015-Panel-Found-In-About-A-Second-On-Device]].
 
 ## Adequacy (who verifies this test?)
 - Run 2026-12-15 (close-out of FEAT-0007 review round 1): `npm test` passed, 544 tests in 10 suites, including `grid`, `guides`, `marks` and `fanOverRect`.

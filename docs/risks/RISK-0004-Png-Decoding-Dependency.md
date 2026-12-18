@@ -31,6 +31,9 @@ To stop guides at template lines, the plugin must read the pixels of a PNG the S
 ## The hazard that is left
 A firmware update could stop PluginHost loading `app.npk`, or change how it loads a native package. The plugin then logs "PGTIME panel: native decode unavailable: <reason>" and decodes in JavaScript, so the panel search still works but the first draw on each template takes about 25 s again. Each template is decoded once per plugin start, so the cost is one slow draw per template.
 
+## The colour hazard
+Android's `BitmapFactory` may apply a PNG's colour chunks (iCCP, gAMA, sRGB) when it decodes, and the JavaScript decode ignored them. On a template picture that carries one, the two decodes could give different pixels, so a few cells near the ink threshold could differ and the panel could change. One template has been compared on the tablet (build 1.2.1, 4,422 ink cells in both, 0 cells differ). The comparison is no longer in the build, so a template that carries a colour chunk shows up only as a panel that differs from before. If one does, decode with colour conversion off, or read the raw bytes of the bitmap.
+
 ## Mitigation
 - The JavaScript decode stays as the fallback when the native module is missing or throws.
 - The "native decode N ms" and "native decode unavailable" log lines show which path ran, so the slow first draw is explained in the log.

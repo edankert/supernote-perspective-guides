@@ -67,7 +67,7 @@ These are the readings the request most directly supports. The implementer build
 
 ## Acceptance
 - After a plugin restart, the first draw on a template page logs "PGTIME panel: native decode N ms" with N under 2000.
-- That draw finds the same panel as the JavaScript decode: the same panel sentence on the screen, and the same count of ink cells in the device log.
+- That draw finds the same panel as a build that decodes in JavaScript: on the same page and with the same crosses, the same panel sentence on the screen and the same number of guide lines as build 1.2.0 gave. Build 1.2.1 also logged the count of ink cells for both decodes (4,422 and 4,422); build 1.2.2 and later do not, so the count is no longer part of the check.
 - When the native module is not there, the draw still works through the JavaScript decode and logs "PGTIME panel: native decode unavailable: …".
 - `npm run build:plugin` makes a `.snplg` that holds `app.npk`, and its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"`.
 

@@ -694,8 +694,12 @@ export const PROGRESS_BLOCKS = 20;
 
 /** The steps of a draw, in order, and how long each usually takes on the device, in seconds (TASK-0044 timings). */
 export type DrawStage = 'template' | 'strokes' | 'panel' | 'save' | 'remove' | 'draw';
+/** How long reading the template usually takes in the plugin's Android module (573 ms on the Nomad, 2026-12-18). */
+export const TEMPLATE_SECONDS_NATIVE = 1;
+/** How long reading the template takes when the module is missing and JavaScript decodes the picture (25 to 26 s on the Nomad). */
+export const TEMPLATE_SECONDS_JS = 26;
 export const DRAW_STAGES: {stage: DrawStage; seconds: number}[] = [
-  {stage: 'template', seconds: 26},
+  {stage: 'template', seconds: TEMPLATE_SECONDS_NATIVE},
   {stage: 'strokes', seconds: 6.5},
   {stage: 'panel', seconds: 1},
   {stage: 'save', seconds: 0.5},
@@ -712,7 +716,8 @@ export const DRAW_STAGES: {stage: DrawStage; seconds: number}[] = [
  * draw (`withTemplate`); it is cached after the first draw. The result never reaches 1, as the screen closes when
  * the draw ends. Edwin, 2026-12-11: "can we have all the blocks visible when starting and increase throughout and have
  * the text then achored to the right?" The removing step counts only when old guides are removed (`withRemove`;
- * "Old guides: Keep" skips it, TASK-0064).
+ * "Old guides: Keep" skips it, TASK-0064). `templateSeconds` is how long this draw's template step is planned to take: the
+ * native figure unless the JavaScript decode ran, which takes 26.
  */
 export function drawShare(
   stage: DrawStage,
@@ -721,14 +726,16 @@ export function drawShare(
   stepSeconds: number,
   withTemplate: boolean,
   withRemove: boolean = true,
+  templateSeconds: number = TEMPLATE_SECONDS_NATIVE,
 ): number {
   const counted = DRAW_STAGES.filter(
     s => (s.stage !== 'template' || withTemplate || stage === 'template') && (s.stage !== 'remove' || withRemove || stage === 'remove'),
   );
   const index = counted.findIndex(s => s.stage === stage);
   const own = Math.max(0.1, stepSeconds);
-  const total = counted.reduce((sum, s, i) => sum + (i === index ? own : s.seconds), 0);
-  const before = counted.slice(0, Math.max(0, index)).reduce((sum, s) => sum + s.seconds, 0);
+  const planned = (s: {stage: DrawStage; seconds: number}) => (s.stage === 'template' ? templateSeconds : s.seconds);
+  const total = counted.reduce((sum, s, i) => sum + (i === index ? own : planned(s)), 0);
+  const before = counted.slice(0, Math.max(0, index)).reduce((sum, s) => sum + planned(s), 0);
   const inStep = fraction !== undefined ? Math.max(0, Math.min(1, fraction)) : Math.min(0.9, Math.max(0, elapsed) / own);
   return Math.min((PROGRESS_BLOCKS - 0.5) / PROGRESS_BLOCKS, (before + inStep * own) / total);
 }

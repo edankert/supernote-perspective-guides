@@ -30,10 +30,10 @@ after: ["[[TST-0007-Drawn-Panels-On-Device]]"]
 # The panel is found in about a second on a Supernote
 
 ## Purpose
-Shows on the device that the plugin's native module decodes the template picture in under 2 seconds and finds the same panel as the JavaScript decode.
+Shows on the device that the plugin's native module decodes the template picture in under 2 seconds and finds the same panel as a decode in JavaScript did.
 
 ## Setup
-A note page with a comic template of several panels, and the probe build from [[TASK-0097-Probe-Native-Template-Decoding]] installed. The Supernote is connected by USB, so logcat (tag ReactNativeJS) can be read. Before the steps, restart the plugin, so its memory of templates read is empty; for example, restart the Supernote.
+A note page with a comic template of several panels, and the build of the 1.3.0 tablet session ([[TASK-0096-Run-The-Fixes-On-The-Tablet]]) installed; any build from 1.2.2 on shows what is checked here. Note, from build 1.2.0 or earlier or from the tablet's notes, the panel sentence and the number of guide lines that the same page and crosses gave. The Supernote is connected by USB, so logcat (tag ReactNativeJS) can be read. Before the steps, restart the plugin, so its memory of templates read is empty; for example, restart the Supernote.
 
 ## Steps
 1. Draw two crosses inside one template box. Lasso them and tap "Draw guides".
@@ -44,8 +44,7 @@ A note page with a comic template of several panels, and the probe build from [[
 ## Expect
 - The screen shows "Reading the template" briefly, and the guides fill the box the crosses are in.
 - The log has "PGTIME panel: native decode N ms" with N under 2000, not "native decode unavailable".
-- The log line comparing the two decodes shows the same count of ink cells for native and JavaScript, and 0 cells that differ.
-- The panel sentence is the same as the 1.2.0 build gives for the same page and crosses.
+- The panel sentence and the number of guide lines are the same as the 1.2.0 build gave for the same page and crosses (build 1.2.0 decoded in JavaScript). The shipped build no longer runs the JavaScript decode beside the native one, so it logs no count of ink cells to compare.
 
 ## Not this check
 - Whether the panel is the right one for a drawn or a whited-out line: that is [[TST-0007-Drawn-Panels-On-Device]].

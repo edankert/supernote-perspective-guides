@@ -6,7 +6,7 @@ import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
-import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, chooseGuidesLayer, holdPattern, guideElementsToRemove, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
+import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, chooseGuidesLayer, holdPattern, guideElementsToRemove, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 
 /** Pen colours the SDK accepts. */
@@ -223,7 +223,7 @@ async function decodeTemplate(png: Uint8Array, label: string): Promise<CellGrid 
     const share = total > 0 ? (UNPACK_SHARE * end) / total : UNPACK_SHARE;
     if (Math.floor(share * PROGRESS_BLOCKS) !== shown) {
       shown = Math.floor(share * PROGRESS_BLOCKS);
-      say('template', label, share, 26);
+      say('template', label, share, TEMPLATE_SECONDS_JS);
       await letScreenUpdate();
     }
     if (total === 0) {
@@ -238,7 +238,7 @@ async function decodeTemplate(png: Uint8Array, label: string): Promise<CellGrid 
     const share = UNPACK_SHARE + (1 - UNPACK_SHARE) * step.value;
     if (Math.floor(share * PROGRESS_BLOCKS) !== shown) {
       shown = Math.floor(share * PROGRESS_BLOCKS);
-      say('template', label, share, 26);
+      say('template', label, share, TEMPLATE_SECONDS_JS);
       await letScreenUpdate();
     }
     step = rows.next();
@@ -263,6 +263,9 @@ async function decodeTemplateNative(path: string): Promise<(CellGrid & {width: n
     }
     const t = Date.now();
     const r = await mod.inkMapFromPng(path, CELL);
+    if (!r || r.cell !== CELL || !(r.width > 0) || !(r.height > 0) || r.cols !== Math.ceil(r.width / CELL) || r.rows !== Math.ceil(r.height / CELL)) {
+      throw new Error('the module answered a grid that does not match its picture');
+    }
     const grid = unpackInkBits(r.bits, r.cols, r.rows, r.cell);
     console.log('PGTIME panel: native decode ' + (Date.now() - t) + ' ms (in Kotlin ' + Math.round(r.ms) + ' ms)');
     return {...grid, width: r.width, height: r.height};
@@ -517,7 +520,7 @@ async function readTemplateInkMap(
     return {map: hit, timings: {cached: true, generateMs: 0, readMs: 0, decodeMs: 0, strokesMs: null, strokeCount: null}};
   }
   onReading?.();
-  say('template', TEMPLATE_STEP, 0, 26);
+  say('template', TEMPLATE_STEP, 0, TEMPLATE_SECONDS_NATIVE);
   const dir = (await PluginManager.getPluginDirPath()) as string | null | undefined;
   if (!dir) {
     throw new Error('The plugin has no folder to write the template picture to.');
@@ -533,9 +536,11 @@ async function readTemplateInkMap(
   const t2 = Date.now();
   if (!map) {
     const bytes = new Uint8Array(await (await fetch('file://' + path)).arrayBuffer());
+    // The module did not decode: the bar now plans the JavaScript decode's 26 s, not the native 1 s.
+    say('template', TEMPLATE_STEP, 0, TEMPLATE_SECONDS_JS);
     map = await decodeTemplate(bytes, TEMPLATE_STEP);
   } else {
-    say('template', TEMPLATE_STEP, 1, 26);
+    say('template', TEMPLATE_STEP, 1, TEMPLATE_SECONDS_NATIVE);
   }
   const t3 = Date.now();
   try {
