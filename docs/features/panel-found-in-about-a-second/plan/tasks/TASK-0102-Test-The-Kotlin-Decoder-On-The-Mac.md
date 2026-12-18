@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0102
 title: "Test the Kotlin decoder's ink rule and bit order on the Mac with JUnit"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-18
