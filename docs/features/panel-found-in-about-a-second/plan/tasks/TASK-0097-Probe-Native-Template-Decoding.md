@@ -51,3 +51,10 @@ The plugin gets a small Android module that decodes the template picture in nati
 - `npm run build:plugin` made version 1.2.1 (versionCode 77) in 164 s. The `.snplg` holds `app.npk` (7.0 MB, its `classes14.dex` holds the module), and the generated `PluginConfig.json` has `nativeCodePackage` and `reactPackages`. The build time before the native module was not measured; the gradle step is the whole addition.
 - Reading chosen: in the timings, `readMs` now covers the native decode on the native path and `decodeMs` is near zero; the PGTIME native line gives the real figure.
 - Not done here: nothing was sent to the tablet; [[TASK-0098-Run-The-Native-Decode-On-The-Tablet]] runs 1.2.1 there. Not ticked by evidence on the tablet: none of this task's boxes needed it.
+
+## Handoff (2026-12-18)
+- **Done:** the native decoder and its JavaScript fallback are built and committed (77d5295). Build 1.2.1 is in `build/outputs/PerspectiveGuides.snplg` with `app.npk` inside it. `npm test`: 14 suites, 632 passed.
+- **Why the status is doing, not done:** every box is ticked, but validate-docs refuses `done` while TST-0015, the acceptance check covering this task, has no ledger verdict (VERIFY-ACCEPTANCE). The task closes with TASK-0098.
+- **Next:** Edwin installs 1.2.1 (`npm run install:device` with the tablet connected), restarts the plugin, draws on a template page twice, and says when. Then read `adb logcat -d | rg PGTIME`: pass if "PGTIME panel: native decode" is under 2000 ms, the ink-cell counts of the native and JavaScript decodes match, and the panel sentence is unchanged. Record the result in the ledger for TST-0015, then set this task and TASK-0098 done.
+- **Set aside:** writing our own JavaScript decoder (the slowness is the tablet's JavaScript engine, and half of the 26 s is already our own code); restricting panels to straight lines for speed (not needed if the native decode works).
+- **Edwin's decision, in his words:** "Make it so." (2026-12-18, to the proposal on card 8507d776400e to probe native PNG decoding).
