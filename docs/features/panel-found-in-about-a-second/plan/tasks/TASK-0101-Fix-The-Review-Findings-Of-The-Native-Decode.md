@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0101
 title: "Fix the review findings of the native decode: a tablet check the shipped build can pass, tests for the native branch, and a bar that expects a fast read"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-18
