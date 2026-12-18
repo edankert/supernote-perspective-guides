@@ -564,4 +564,38 @@ describe('readMarks: the tilt of a lone cross', () => {
     expect(r.points).toHaveLength(1);
     expect(r.tilt).toBeUndefined();
   });
+  it('a long bar leaning -5 degrees through a long upright bar gives one point and a tilt of -5 degrees (Edwin, 2026-12-15)', () => {
+    const lean = -5 * deg;
+    const h = line(700 - 142.5 * Math.cos(lean), 900 - 142.5 * Math.sin(lean), 700 + 142.5 * Math.cos(lean), 900 + 142.5 * Math.sin(lean));
+    const r = ok(readMarks([h, line(705, 781, 695, 1019)]));
+    expect(Math.hypot(142.5 * 2, 0)).toBeGreaterThan(X_MAX_LINE_LENGTH);
+    expect(r.points).toHaveLength(1);
+    expect(r.tilt).toBeCloseTo(lean, 10);
+  });
+  it('a long level horizon with one long line across it keeps a level horizon', () => {
+    const r = ok(readMarks([line(300, 900, 1500, 900), line(900, 500, 900, 1300)]));
+    expect(r.points).toHaveLength(1);
+    expect(r.tilt).toBeUndefined();
+  });
+  it('a long horizon with two lines across it still gives two points and no tilt', () => {
+    const r = ok(readMarks([line(300, 900, 1500, 930), line(600, 500, 610, 1300), line(1200, 500, 1190, 1300)]));
+    expect(r.points).toHaveLength(2);
+    expect(r.tilt).toBeUndefined();
+  });
+  it('two long lines at 50 degrees to each other give no tilt', () => {
+    const a = 50 * deg;
+    const r = ok(readMarks([line(300, 900, 1500, 900), line(900 - 400 * Math.cos(a), 900 - 400 * Math.sin(a), 900 + 400 * Math.cos(a), 900 + 400 * Math.sin(a))]));
+    expect(r.points).toHaveLength(1);
+    expect(r.tilt).toBeUndefined();
+  });
+  it('two long lines near square that do not cross within their lengths give no tilt', () => {
+    const r = ok(readMarks([line(300, 900, 1000, 940), line(1100, 500, 1105, 700)]));
+    expect(r.points).toHaveLength(1);
+    expect(r.tilt).toBeUndefined();
+  });
+  it('a long "+" whose flatter line leans more than CROSS_TILT_MAX_DEG gives no tilt', () => {
+    const a = (CROSS_TILT_MAX_DEG + 5) * deg;
+    const r = ok(readMarks([line(700 - 300 * Math.cos(a), 900 - 300 * Math.sin(a), 700 + 300 * Math.cos(a), 900 + 300 * Math.sin(a)), line(700 + 300 * Math.sin(a), 900 - 300 * Math.cos(a), 700 - 300 * Math.sin(a), 900 + 300 * Math.cos(a))]));
+    expect(r.tilt).toBeUndefined();
+  });
 });

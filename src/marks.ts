@@ -11,6 +11,8 @@
  * 3. An X (two short lines that cross within both of their lengths) is a point where they cross. Face lines are not reused.
  *    When that cross is the only point, its flatter bar sets the horizon's tilt (`tilt`): its lean in whole degrees,
  *    when that is not 0 and at most CROSS_TILT_MAX_DEG. A steeper flatter bar means an X, which keeps a level horizon.
+ *    Two lines of any length that are all that is left, cross within both lengths and meet within PLUS_SQUARE_DEG of a right
+ *    angle are a "+" as well, so a long leaning horizon with one line across it tilts the horizon (TASK-0111).
  * 4. A four-corner polygon is a panel (its bounding box), never a source of points. Polygons and circles are kept in case
  *    a firmware or another app stores them; nothing depends on them.
  * 5. A circle with a radius of at most SMALL_CIRCLE_RADIUS px is a point at its centre. A larger circle is not a point:
@@ -61,6 +63,8 @@ export const FRAME_TILT_DEG = 10;
  * about 45 degrees) and gives no tilt, so an X keeps a level horizon. A "+" whose flatter bar leans less tilts the horizon.
  */
 export const CROSS_TILT_MAX_DEG = 30;
+/** Two lines left over that cross within both lengths and meet within this many degrees of a right angle are a "+", at any length. */
+export const PLUS_SQUARE_DEG = 20;
 
 export type MarksResult =
   /** Draw from these points, inside each panel (no panels: the page). `boxes` holds the points each drawn box gave; `leftOut` counts lines that fit no mark. */
@@ -432,11 +436,18 @@ export function readMarks(shapes: MarkShape[]): MarksResult {
   }
   let linePoints: Point[] = [];
   let leftOut = lines.length;
+  let plusLean: number | undefined;
   if (lines.length === 2) {
     const c = crossing(lines[0], lines[1]);
     if (c) {
       linePoints = [c];
       leftOut = 0;
+      // A "+" of any length: the lines cross within both lengths at nearly a right angle, so the flatter one sets the tilt.
+      const [p, q] = lines;
+      if (segmentCrossing(p, q) && angleBetween({...p, tilt: 0, n: 0}, {...q, tilt: 0, n: 0}) >= 90 - PLUS_SQUARE_DEG) {
+        const [lp, lq] = [leanDeg(p), leanDeg(q)];
+        plusLean = Math.abs(lq) < Math.abs(lp) ? lq : lp;
+      }
     } else if (marked === 0) {
       return {kind: 'error', message: PARALLEL_MESSAGE, ...withCircle};
     }
@@ -453,8 +464,8 @@ export function readMarks(shapes: MarkShape[]): MarksResult {
       message: faced.boxes.length > 0 ? noPointBox : 'These lines make no vanishing point. Draw a box in perspective with the line tool, or a small X.',
     };
   }
-  // A lone cross whose flatter bar leans sets the horizon's tilt; an X (steeper bars) and every other mark keep it level.
-  const lean = points.length === 1 && xed.points.length === 1 ? xed.leans[0] : 0;
+  // A lone cross (small, or a "+" of two longer lines) whose flatter bar leans sets the horizon's tilt; an X (steeper bars) and every other mark keep it level.
+  const lean = points.length === 1 ? (xed.points.length === 1 ? xed.leans[0] : plusLean ?? 0) : 0;
   const tilted = lean !== 0 && Math.abs(lean) <= CROSS_TILT_MAX_DEG ? {tilt: (lean * Math.PI) / 180} : {};
   return {kind: 'ok', points, panels, boxes: faced.boxes, leftOut, ...(big ? {circle: big} : {}), ...tilted};
 }
