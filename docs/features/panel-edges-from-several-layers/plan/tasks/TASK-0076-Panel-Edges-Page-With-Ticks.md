@@ -52,3 +52,8 @@ The screen tests for steps 45 and 47 already used ticks; the rest of the work wa
 Tests: `npm test`, 18 suites, 781 tests, all pass; `npx tsc --noEmit` is clean; eslint on `App.tsx`, `src`, `__tests__` and `test-support` has 0 errors (4 old warnings in `native-decode.test.ts`). `npm run lint` for the whole repo still reports errors only in `tools/cockpit/.../static/*.js`, which this task did not touch. `src/panels.ts` and `src/pixels.ts` are untouched and the shared-files test passes.
 
 Status stays `doing`: `validate-docs` refuses `done` while the acceptance test TST-0009 covering this task has no ledger verdict, and that verdict needs the tablet (TASK-0077 and TASK-0096). Not done: the install on the tablet and the look at the page there (the unticked box above). Nothing was run on the tablet.
+
+## Handoff (2026-12-18)
+- **Done:** built in 1.2.20 (commit 4c65c00); the last 1.3.0 build task. The status stays `doing` until [[TST-0009-Panel-Edges-From-Several-Layers-On-Device]] has a tablet verdict ([[TASK-0077-Run-Panel-Edges-From-Several-Layers-On-Device]] inside [[TASK-0096-Run-The-Fixes-On-The-Tablet]]). 1.2.20 was copied to `MyStyle` on 2026-12-18 for Edwin's test.
+- **Open:** the row cuts "Background Layer, Main Layer" to "Background Lay…"; showing it whole needs the shared `SUMMARY_MAX` lowered or shorter names, a change to the shared file (follow-up for the other plugins, Edwin's call after he sees it).
+- **Edwin's words:** "start building 1.3.0 in the planned order".
