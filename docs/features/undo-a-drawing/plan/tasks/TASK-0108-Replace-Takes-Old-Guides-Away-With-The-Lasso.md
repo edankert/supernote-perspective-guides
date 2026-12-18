@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0108
 title: "Replace takes the old guides away with the lasso, so the second undo brings them back"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-18
