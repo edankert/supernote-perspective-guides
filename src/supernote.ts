@@ -5,7 +5,7 @@ import {Inflate} from 'pako';
 import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
-import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
+import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, fillInkIslands, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
 import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, chooseGuidesLayer, holdPattern, guideElementsToRemove, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 
@@ -654,7 +654,9 @@ export async function prepareTemplateRegion(
   if (!open) {
     return {target: null, timings, notes: [...notes, 'The marks are not inside a panel, so the guides cover the page.'], listed};
   }
-  const region = await timed('panel: flood fill', async () => floodFill(walls, open));
+  const flooded = await timed('panel: flood fill', async () => floodFill(walls, open));
+  // Ink inside the panel that closes nothing off (a lone line, an X) belongs to the panel, so guides run across it.
+  const region = await timed('panel: fill islands', async () => fillInkIslands(flooded, walls));
   const bounds = regionBounds(region);
   if (!bounds || touchesAllEdges(region)) {
     return {target: null, timings, notes: [...notes, 'No panel around the marks, so the guides cover the page.'], listed};

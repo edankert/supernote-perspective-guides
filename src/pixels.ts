@@ -280,6 +280,60 @@ export function floodFill(grid: CellGrid, start: {col: number; row: number}): Ce
   return {...grid, cells: region};
 }
 
+/**
+ * Adds to the panel every patch of ink inside it that closes nothing off, so a lone line or an X drawn in a panel no longer
+ * cuts the guides (ISS-0007). The cells outside the region are grouped into patches, joined at corners as well as sides, so a
+ * diagonal line is one patch. A patch is added when it holds only ink and does not touch the page's edge. A patch with an
+ * empty cell encloses an area (a window, an inset panel) and stays out; a patch at the page's edge is the outside of the
+ * panel; a line that touches the panel's wall joins the wall's patch and stays out with it. Gives a new grid.
+ */
+export function fillInkIslands(region: CellGrid, walls: CellGrid): CellGrid {
+  const {cols, rows} = region;
+  const out = new Uint8Array(region.cells);
+  const seen = new Uint8Array(region.cells.length);
+  const stack = new Int32Array(region.cells.length);
+  const patch = new Int32Array(region.cells.length);
+  for (let start = 0; start < region.cells.length; start++) {
+    if (region.cells[start] === 1 || seen[start] === 1) {
+      continue;
+    }
+    let top = 0;
+    let size = 0;
+    let fillable = true;
+    stack[top++] = start;
+    seen[start] = 1;
+    while (top > 0) {
+      const at = stack[--top];
+      patch[size++] = at;
+      const c = at % cols;
+      const r = (at - c) / cols;
+      if (walls.cells[at] === 0 || c === 0 || r === 0 || c === cols - 1 || r === rows - 1) {
+        fillable = false;
+      }
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nc = c + dc;
+          const nr = r + dr;
+          if ((dc === 0 && dr === 0) || nc < 0 || nr < 0 || nc >= cols || nr >= rows) {
+            continue;
+          }
+          const n = nr * cols + nc;
+          if (region.cells[n] === 0 && seen[n] === 0) {
+            seen[n] = 1;
+            stack[top++] = n;
+          }
+        }
+      }
+    }
+    if (fillable) {
+      for (let i = 0; i < size; i++) {
+        out[patch[i]] = 1;
+      }
+    }
+  }
+  return {...region, cells: out};
+}
+
 /** True when the region reaches all four edges of the page, as the whole of a blank template does: there is no box. */
 export function touchesAllEdges(region: CellGrid): boolean {
   let top = false;

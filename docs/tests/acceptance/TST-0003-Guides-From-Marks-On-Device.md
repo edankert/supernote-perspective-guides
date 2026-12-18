@@ -77,7 +77,7 @@ Shows that straight-line marks give the right vanishing points and panels, and t
 - Every guide comes back.
 - Every guide is gone, and the X stays.
 - The screen said "Found 1 vanishing point." Every fan line crosses the page and runs towards one point off the right edge.
-- "Found 2 vanishing points." A horizon through both crossings, a fan from each, vertical lines. The guides from the top two lines are gone.
+- "Found 2 vanishing points." A horizon through both crossings, a fan from each, vertical lines. The guides from the top two lines are gone. The guides run past the X of step 1 without a gap.
 - The screen said "Found 1 vanishing point." and named the frame's size, for example "Panel 1200 × 900 px.", and showed no "Panel edges" row. Every guide stays inside the first frame.
 - The second frame fills with its own guides, and the first frame's guides are still there.
 - The first frame gets the denser guides, with none of its old guides left. The second frame's guides are unchanged.
@@ -106,7 +106,7 @@ Of 19 steps, 9 are computer only, 5 are both, and 5 are tablet only.
 | 7 | None | Line 6 |
 | 8 | None | Line 8 |
 | 9 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.9 (step 13): two converging lines give one point right of the page; every inserted line goes through it or is vertical, and the layer is made" | None |
-| 10 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.10 (step 14, computer part): drawing again deletes exactly the guides of step 13, and the note then holds a horizon, two fans and vertical lines" | Line 7 |
+| 10 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.10 (step 14, computer part): drawing again deletes exactly the guides of step 13, and the note then holds a horizon, two fans and vertical lines"; "TST-0003.10 (step 10, computer part): an X on Main Layer inside the template box does not stop the guides" | Line 7 |
 | 11 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.11 (step 15): a frame and an X give the panel sentence and no "Panel edges" row, and every inserted point lies inside the frame" | None |
 | 12 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.12 (step 16): a second frame deletes nothing in the first, and every new element lies inside the second" | None |
 | 13 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0003.13 (step 17): 48 lines in the first frame delete exactly its old guides; the second frame's elements stay" | None |

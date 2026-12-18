@@ -9,6 +9,7 @@ import {
   cellOf,
   cutPolyline,
   cutSegment,
+  fillInkIslands,
   floodFill,
   inkMapFromPng,
   inkMapFromRaw,
@@ -215,6 +216,96 @@ describe('nearestEmptyCell and floodFill', () => {
   });
   it('an ink start gives an empty region', () => {
     expect(regionBounds(floodFill(two, {col: 0, row: 0}))).toBeNull();
+  });
+});
+
+describe('fillInkIslands', () => {
+  const panelOf = (rows: string[], col = 1, row = 1) => {
+    const walls = grid(rows);
+    return {walls, flooded: floodFill(walls, {col, row})};
+  };
+  const filled = (rows: string[], col = 1, row = 1) => {
+    const {walls, flooded} = panelOf(rows, col, row);
+    return ascii(fillInkIslands(flooded, walls));
+  };
+  it('adds a lone line inside the box to the panel', () => {
+    const rows = ['#########', '#.......#', '#..###..#', '#.......#', '#########'];
+    expect(ascii(panelOf(rows).flooded)).toBe('000000000/011111110/011000110/011111110/000000000');
+    expect(filled(rows)).toBe('000000000/011111110/011111110/011111110/000000000');
+  });
+  it('adds an X inside the box, with the cells of its crossing', () => {
+    const rows = ['#########', '#.......#', '#..#.#..#', '#...#...#', '#..#.#..#', '#.......#', '#########'];
+    expect(filled(rows)).toBe('000000000/011111110/011111110/011111110/011111110/011111110/000000000');
+  });
+  it('leaves out a line that runs from the box edge into the box', () => {
+    const rows = ['#########', '#.......#', '#.####..#', '#.......#', '#########'];
+    // the line is not joined to the left wall here, so it is added; this one touches the wall:
+    const touching = ['#########', '#.......#', '######..#', '#.......#', '#########'];
+    expect(filled(rows)).toBe('000000000/011111110/011111110/011111110/000000000');
+    const {walls, flooded} = panelOf(touching);
+    expect(ascii(fillInkIslands(flooded, walls))).toBe(ascii(flooded));
+  });
+  it('leaves out a closed square inside the box, and its inside', () => {
+    const rows = ['#########', '#.......#', '#..###..#', '#..#.#..#', '#..###..#', '#.......#', '#########'];
+    const {walls, flooded} = panelOf(rows);
+    const result = fillInkIslands(flooded, walls);
+    expect(ascii(result)).toBe(ascii(flooded));
+    expect(result.cells[3 * walls.cols + 4]).toBe(0);
+    expect(result.cells[2 * walls.cols + 3]).toBe(0);
+  });
+  it('adds a diagonal line whole', () => {
+    const rows = ['##########', '#........#', '#.#......#', '#..#.....#', '#...#....#', '#........#', '##########'];
+    const {walls, flooded} = panelOf(rows);
+    const result = fillInkIslands(flooded, walls);
+    expect(ascii(result)).toBe('0000000000/0111111110/0111111110/0111111110/0111111110/0111111110/0000000000');
+    expect(result.cells.filter(v => v === 1)).toHaveLength(40);
+  });
+  it('leaves out ink that touches the page edge', () => {
+    const rows = ['#.........', '#.#####...', '#.#...#...', '#.#...#...', '#.#####...', '#.........'];
+    const {walls, flooded} = panelOf(rows, 4, 2);
+    expect(ascii(fillInkIslands(flooded, walls))).toBe(ascii(flooded));
+    // the ink along the left edge is not part of the panel either
+    expect(fillInkIslands(flooded, walls).cells[0]).toBe(0);
+  });
+  it('adds an X drawn at a shallow angle, with the empty cells next to its crossing', () => {
+    // the flood fill moves up, down, left and right only, so no empty cell here is cut off from the panel
+    const rows = [
+      '###############',
+      '#.............#',
+      '#..#.......#..#',
+      '#...###.###...#',
+      '#......#......#',
+      '#...###.###...#',
+      '#..#.......#..#',
+      '#.............#',
+      '###############',
+    ];
+    const {walls, flooded} = panelOf(rows);
+    const result = fillInkIslands(flooded, walls);
+    expect(Math.min(...Array.from(result.cells.slice(walls.cols * 1 + 1, walls.cols * 1 + 14)))).toBe(1);
+    expect(result.cells[4 * walls.cols + 7]).toBe(1);
+  });
+  it('does not change the grid it is given', () => {
+    const {walls, flooded} = panelOf(['#####', '#.#.#', '#####']);
+    const before = Array.from(flooded.cells);
+    fillInkIslands(flooded, walls);
+    expect(Array.from(flooded.cells)).toEqual(before);
+  });
+  it('lets cutSegment run the full length of a panel that holds a lone line', () => {
+    const rows = ['######', '#....#', '#.##.#', '#....#', '######'];
+    const {walls, flooded} = panelOf(rows);
+    const vp = [{x: -500, y: 25}];
+    const line = {a: {x: 0, y: 25}, b: {x: 60, y: 25}};
+    const before = cutSegment(line, flooded, null, vp);
+    expect(before!.b.x).toBeLessThan(30);
+    const after = cutSegment(line, fillInkIslands(flooded, walls), null, vp);
+    expect(after!.a.x).toBeLessThanOrEqual(11);
+    expect(after!.b.x).toBeGreaterThanOrEqual(49);
+  });
+  it('still gives the panel from a closed shape of straight lines around the marks', () => {
+    const walls = grid(['#######', '#.....#', '#.....#', '#######']);
+    const flooded = floodFill(walls, {col: 3, row: 1});
+    expect(regionBounds(fillInkIslands(flooded, walls))).toEqual({left: 10, top: 10, right: 60, bottom: 30});
   });
 });
 

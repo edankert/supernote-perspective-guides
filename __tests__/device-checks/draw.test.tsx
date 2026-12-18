@@ -10,7 +10,8 @@
  * (test-support/draw.ts), because the plugin rounds every point to a whole pixel.
  */
 import {DONE_MESSAGE, PDF_LAYER_MESSAGE, progressBar} from '../../src/plan';
-import {BACKGROUND, MAIN, sdk, type Pt} from '../../test-support/sdk';
+import {BACKGROUND, MAIN, installFileFetch, sdk, type Pt} from '../../test-support/sdk';
+import {encodePng} from '../../test-support/template';
 import {
   distance,
   distanceToLine,
@@ -778,5 +779,125 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     expect(sorted.thick).toHaveLength(1);
     expect(isHorizontal(sorted.thick[0])).toBe(true);
     expect(Math.abs(sorted.thick[0].points[0].y - vp.y)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('a panel from the template that holds ink which closes nothing off', () => {
+  // A template with one box, 8 px lines. Three marks lie low in it; the ink under test lies in its middle.
+  const BOX = rect(300, 300, 1620, 2300);
+  const BOX_LINE = 8;
+  const TEMPLATE = {name: 'style_one_box', md5: 'one-box'};
+  const SKETCH = {name: 'Sketch', layerId: 2, isVisible: true};
+  const MIDDLE = at(960, 1100);
+  const SQUARE = rect(MIDDLE.x - 150, MIDDLE.y - 150, MIDDLE.x + 150, MIDDLE.y + 150);
+  /** Page A of step 10: a nearly level line across the box and two lines crossing it, low in the box. */
+  const lowMarks = [line(420, 1900, 1500, 1880), line(560, 1760, 640, 2040), line(1280, 1760, 1360, 2040)];
+  let restoreFetch: () => void;
+  let picture: Uint8Array;
+  beforeAll(() => {
+    picture = encodePng(PAGE.width, PAGE.height, (x, y) => {
+      const inside = x >= BOX.left && x <= BOX.right && y >= BOX.top && y <= BOX.bottom;
+      return inside && (x < BOX.left + BOX_LINE || x > BOX.right - BOX_LINE || y < BOX.top + BOX_LINE || y > BOX.bottom - BOX_LINE);
+    });
+    restoreFetch = installFileFetch();
+  });
+  afterAll(() => restoreFetch());
+  beforeEach(() => sdk.setTemplatePicture(picture));
+
+  /** The note: the template, the layers, the three marks on Main Layer. */
+  function boxNote(layers = [MAIN, BACKGROUND]): void {
+    sdk.setNote({layers, template: TEMPLATE});
+    putMarksInNote(lowMarks);
+  }
+  /** True when the guide has a point inside the rectangle, looking every 4 px along each segment. */
+  const entersRect = (g: Guide, r: RectPx): boolean =>
+    g.points.some((p, i) => {
+      const q = g.points[i + 1] ?? p;
+      const steps = Math.max(1, Math.ceil(distance(p, q) / 4));
+      return Array.from({length: steps + 1}, (_, k) => at(p.x + ((q.x - p.x) * k) / steps, p.y + ((q.y - p.y) * k) / steps)).some(s => s.x > r.left && s.x < r.right && s.y > r.top && s.y < r.bottom);
+    });
+  /** The vertical lines: long, and leaning only a little (the page's vertical vanishing point is far away). */
+  const upright = (g: Guide): boolean => {
+    const a = g.points[0];
+    const b = g.points[g.points.length - 1];
+    return Math.abs(b.y - a.y) > 1000 && Math.abs(b.x - a.x) < 100;
+  };
+  /** Where a vertical line is at the height y. */
+  const xAt = (g: Guide, y: number): number => {
+    const a = g.points[0];
+    const b = g.points[g.points.length - 1];
+    return a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+  };
+
+  it('TST-0003.10 (step 10, computer part): an X on Main Layer inside the template box does not stop the guides', async () => {
+    boxNote();
+    const x = [...xMark(960, 1100, 120)];
+    putMarksInNote(x);
+    await drawFrom(lowMarks);
+    const verticals = lastInserted().filter(upright);
+    // The vertical lines that pass the X's centre column on their way up reach the top edge of the box.
+    const underX = verticals.filter(g => Math.abs(xAt(g, 1100) - 960) < 120);
+    expect(verticals.length).toBeGreaterThan(10);
+    expect(underX.length).toBeGreaterThan(1);
+    for (const g of underX) {
+      expect(Math.min(...g.points.map(p => p.y))).toBeLessThanOrEqual(BOX.top + BOX_LINE + 8);
+    }
+  });
+
+  it('TST-0003.10 (step 10, computer part): a shallow X on Main Layer inside the template box does not stop the guides', async () => {
+    boxNote();
+    putMarksInNote([line(700, 1060, 1220, 1140), line(700, 1140, 1220, 1060)]);
+    await drawFrom(lowMarks);
+    const underX = lastInserted().filter(g => upright(g) && Math.abs(xAt(g, 1100) - 960) < 300);
+    expect(underX.length).toBeGreaterThan(3);
+    for (const g of underX) {
+      expect(Math.min(...g.points.map(p => p.y))).toBeLessThanOrEqual(BOX.top + BOX_LINE + 8);
+    }
+  });
+
+  it('TST-0013 (Edwin 2026-12-17, a): with "Panel edges: Main Layer", a closed square on Main Layer keeps every guide out of it', async () => {
+    boxNote();
+    putMarksInNote(frame(SQUARE.left, SQUARE.top, SQUARE.right, SQUARE.bottom));
+    await drawFrom(lowMarks);
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(5);
+    expect(inserted.filter(g => entersRect(g, rect(SQUARE.left + 20, SQUARE.top + 20, SQUARE.right - 20, SQUARE.bottom - 20)))).toEqual([]);
+    // The guides still run in the box and nowhere outside it.
+    expect(inserted.every(g => isInside(g, BOX, 2))).toBe(true);
+  });
+
+  it('TST-0013 (Edwin 2026-12-17, b): with "Panel edges: Template only", a closed square on Main Layer lets the guides through', async () => {
+    boxNote();
+    putMarksInNote(frame(SQUARE.left, SQUARE.top, SQUARE.right, SQUARE.bottom));
+    const screen = await open(lowMarks);
+    await screen.press('Panel edges');
+    await screen.press('Template only');
+    await draw(screen);
+    const inserted = lastInserted();
+    const inner = rect(SQUARE.left + 20, SQUARE.top + 20, SQUARE.right - 20, SQUARE.bottom - 20);
+    expect(inserted.filter(g => entersRect(g, inner)).length).toBeGreaterThan(0);
+    for (const g of inserted.filter(h => upright(h) && Math.abs(xAt(h, 1100) - 960) < 120)) {
+      expect(Math.min(...g.points.map(p => p.y))).toBeLessThanOrEqual(BOX.top + BOX_LINE + 8);
+    }
+  });
+
+  it('TST-0013 (Edwin 2026-12-17, c): with "Panel edges: Main Layer", a closed square on a layer that is not chosen lets the guides through', async () => {
+    boxNote([SKETCH, MAIN, BACKGROUND]);
+    putMarksInNote(frame(SQUARE.left, SQUARE.top, SQUARE.right, SQUARE.bottom), SKETCH.layerId);
+    await drawFrom(lowMarks);
+    const inserted = lastInserted();
+    const inner = rect(SQUARE.left + 20, SQUARE.top + 20, SQUARE.right - 20, SQUARE.bottom - 20);
+    expect(inserted.filter(g => entersRect(g, inner)).length).toBeGreaterThan(0);
+  });
+
+  it('TST-0003.10 (step 10, computer part): the device log gets a "panel: fill islands" time', async () => {
+    boxNote();
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await drawFrom(lowMarks);
+      expect(log.mock.calls.some(c => /^PGTIME panel: fill islands \d+ ms$/.test(String(c[0])))).toBe(true);
+    } finally {
+      log.mockRestore();
+    }
   });
 });
