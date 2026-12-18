@@ -49,6 +49,15 @@ In a real-time recognition note (a note that turns handwriting into text as it i
 - After [[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]], because both change which rows the two screens show and when Draw is enabled.
 - [[FEAT-0004-Guides-Screen-Redesign]] promises the refusal, but it is done and released, so its note is not changed (ADR-0048). This task and the change note at close-out record the reversal.
 
+
+## Recognition notes use the sticker route too (added 2026-12-18)
+Edwin, 2026-12-18: "On Step 6 TASK-0104 this should now no longer be an issue for real-time notes if they use the sticker solution?" A recognition note has no layers, so a sticker lands on the page and the layer switching of [[TASK-0107-Guides-Go-On-The-Page-As-One-Sticker]] is not needed. Whether the device accepts `insertSticker` in a recognition note, and whether it then reads the lines as handwriting, has not been tried.
+
+- [ ] A draw in a recognition note puts its guides on the page as one sticker, through the same code as TASK-0107, skipping every layer call (no `getLayers` beyond the one that answers 804, no layer switch or restore).
+- [ ] If any sticker step is refused, the draw falls back to the one `insertPageElements` call built earlier in this task, and the screen then says the undo sentence. The sentence no longer shows before the draw; it shows only after a draw that went the old way, as in a standard note. The recognition-note sentence ("It has no layers, so the guides go on the page with your writing.") stays before the draw.
+- [ ] Computer tests (`__tests__/device-checks/draw.test.tsx` and `screen.test.tsx`): a recognition-note draw makes no layer call and places one sticker; a refused `insertSticker` falls back to one `insertPageElements` and shows the undo sentence; a good sticker draw shows no undo sentence.
+- [ ] [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] and [[TASK-0106-Run-Guides-In-A-Recognition-Note-On-Device]] say what the tablet must show: whether the sticker went in (the device log names the route), whether one undo removes the guides, whether earlier writing stays undoable, and whether the note turns the guides into text. FEAT-0008's acceptance criteria say the same.
+
 ## Outcome
 Built as 1.2.14. The task stays `doing`: the validator will not accept `done` while the acceptance check [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] has no tablet verdict. A real-time recognition note now draws guides the way a PDF does, and both screens warn about undo first.
 
