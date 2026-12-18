@@ -73,3 +73,8 @@ Built in build 1.2.12, 2026-12-18. The guides screen and the fan screen now have
 - Decided here, not settled by the note: the default Thick horizon is now 144 (one size above 0.05), where it was 200, so the existing draw tests and the `test-support` guide helper look for `THICK_HORIZON_WIDTH` (144) in place of 200. `HORIZON_WIDTH_THICK` (200) stays in `src/marks.ts` only for the old-guide pen rule. The horizon row's approved text is unchanged ("Thick also makes it wider."). The row lies between "Line colour" and "Horizon" as the note says ("after Line colour").
 - The status stays doing: the validator will not accept done while the acceptance test TST-0010 is unsettled (VERIFY-ACCEPTANCE), and that test runs on the tablet.
 - Left for the tablet (TASK-0080, in TASK-0096): the SDK check of every size and 144 in particular, and installing the build.
+
+## Handoff (2026-12-18)
+- **Done:** built in 1.2.12 (commit d294350); every box but the tablet one is ticked. The status stays `doing` because the validator refuses `done` while [[TST-0010-Line-Width-On-Device]] is unsettled; TASK-0080 runs it inside [[TASK-0096-Run-The-Fixes-On-The-Tablet]].
+- **Next in the 1.3.0 order:** steps 5 (TASK-0111) and 6 (TASK-0104) wait for Edwin's answers on cockpit card 54e942c19747. Steps 10 and 11 (FEAT-0015) need step 6. Step 13 on (FEAT-0009) comes after the early tablet sitting, and another session has uncommitted edits in the FEAT-0009 note.
+- **Edwin's words:** "start building 1.3.0 in the planned order".
