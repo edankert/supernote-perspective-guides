@@ -18,7 +18,7 @@ design: ""
 reviewed_by: "independent-reviewer x2 (model:claude-opus-5-5, clean context)"
 review_date: "2026-12-18"
 review_verdict: "changes-requested"
-review_round: "1"
+review_round: "2"
 related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0004-Png-Decoding-Dependency]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]", "[[RISK-0002-Line-Insert-Speed]]", "[[TASK-0016-Probe-Page-Pictures]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[TASK-0046-Show-Progress-While-Drawing]]", "[[FEAT-0009-Panel-Edges-From-Several-Layers]]"]
 ---
 
@@ -110,6 +110,10 @@ Round 1, 2026-12-18, two independent reviewers on packet review-packet-FEAT-0016
 | A2 | The Kotlin ink rule, cell pooling and bit order match `src/pixels.ts` | holds by reading and the one device run (differ 0) | no automated check of the Kotlin |
 
 Other observations, to fix in this feature: the bar still plans 26 s for "Reading the template" on the native path (`say('template', …, 26)`); `decodeTemplateNative` trusts the module's `cell`, `cols` and `rows`; `BitmapFactory` may apply a PNG's colour chunks (iCCP, gAMA, sRGB) that the JavaScript decode ignored, which only one template has tested.
+
+Round 2, 2026-12-18, one reviewer on review-packet-FEAT-0016-r2 (commits since 0480957, fixes in d2623fd, build 1.2.3). Criterion 2 and TST-0015: **fixed** (reworded to the same panel sentence and line count as 1.2.0). The native branch of `readTemplateInkMap`: **fixed** (`__tests__/native-decode.test.ts`; forcing `map = null` failed it). The answer check and the bar: **fixed**. The Kotlin decode itself: **not fixed**: no computer test runs `TemplateDecoderModule.kt`; it is checked only on the tablet (TST-0015), as TST-0001 now says. Also noted: the colour-chunk hazard is recorded in RISK-0004 but not tested, and the fallback's own `say('template', …, 26)` call has no test that fails without it.
+
+Verdict stays **changes requested** on that one point. There is no round three (QUALITY.md); Edwin decides whether the tablet check is enough for the Kotlin decode, or whether a computer test of it is added first.
 
 ## Links
 - Shared note for the other panel plugins: `supernote-plugins-common/docs/reference/REF-0013-Native-Code-In-A-Plugin.md`.
