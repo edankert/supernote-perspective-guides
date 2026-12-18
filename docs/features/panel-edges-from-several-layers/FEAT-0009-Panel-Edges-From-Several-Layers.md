@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0009
 title: "Panel edges from several layers, with the template as one choice that can be left out"
-status: planned
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-16

@@ -166,7 +166,7 @@ items:
     FEAT-0009:
       file: "docs/features/panel-edges-from-several-layers/FEAT-0009-Panel-Edges-From-Several-Layers.md"
       title: "Panel edges from several layers, with the template as one choice that can be left out"
-      status: planned
+      status: doing
       owner: "user:edwin"
       tasks: ["TASK-0074", "TASK-0075", "TASK-0076", "TASK-0077"]
       risks: ["RISK-0008", "RISK-0010"]
@@ -366,7 +366,7 @@ items:
       depends: [TASK-0074, TASK-0092]
     TASK-0074:
       file: docs/features/panel-edges-from-several-layers/plan/tasks/TASK-0074-Panel-Edge-Choices-Become-A-Set.md
-      status: backlog
+      status: doing
       parent: FEAT-0009
       depends: [TASK-0078]
     TASK-0073:

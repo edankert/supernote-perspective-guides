@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0074
 title: "Copy the shared panel files, and make the panel edge choice a set of ticks"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-16
