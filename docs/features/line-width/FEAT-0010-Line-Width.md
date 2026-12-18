@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0010
 title: "A Line width choice with every Supernote pen size, plus two thinner ones"
-status: planned
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-16

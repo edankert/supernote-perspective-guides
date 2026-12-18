@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0078
 title: "The lasso and the panel search skip the plugin's tagged guides, at any width"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-16
