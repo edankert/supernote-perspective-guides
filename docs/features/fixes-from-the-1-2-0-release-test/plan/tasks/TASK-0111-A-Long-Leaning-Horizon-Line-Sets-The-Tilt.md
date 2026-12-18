@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0111
 title: "A long leaning horizon line with one line across it sets the horizon tilt"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-18
