@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0093
 title: "The Layer and Panel edges pages show only ‹, with no ✕, and the ‹ is as big as the ✕"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-17
