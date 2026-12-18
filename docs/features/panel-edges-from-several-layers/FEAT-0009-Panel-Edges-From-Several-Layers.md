@@ -110,6 +110,10 @@ Checked: [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`) and its [[TASK-0043-Sto
 
 ## Decision record
 
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-18 (user:edwin)
+> Steps 1–11 of 1.3.0 are built (1.2.16). Only FEAT-0009 (panel edges from several layers) is left before the tablet session. Another session added to its note that it should use the panel picker Composition Guides and Comic Panels are building in shared files (REF-0012); that picker is still being built and has not run on a Supernote. How should FEAT-0009 go?
+> → Accept — option 3: Wait in 1.3.0: Keep it in 1.3.0 and wait until the shared picker files are finished, then build on them; the tablet session waits too.
+
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-16 (user:edwin)
 > 4 questions
 > → Accept:

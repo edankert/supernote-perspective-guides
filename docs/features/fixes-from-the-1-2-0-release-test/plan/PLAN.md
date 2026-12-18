@@ -29,6 +29,8 @@ related: ["[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]", "[[FEAT-0012-Guide-
 9. [[TASK-0079-Line-Width-Lists-Every-Pen-Size]] (FEAT-0010): the "Line width" row on both screens. It needs steps 4, 7 and 8.
 10. [[TASK-0107-Guides-Go-On-The-Page-As-One-Sticker]] (FEAT-0015): a draw in a note puts its guides on the page as one sticker, so one undo takes them away. It needs steps 4, 6, 7 and 9, which all change `drawSegments` or the fan's draw.
 11. [[TASK-0108-Replace-Takes-Old-Guides-Away-With-The-Lasso]] (FEAT-0015): Replace takes tagged old guides away with the lasso.
+
+**Waiting (Edwin, 2026-12-18, cockpit card d3f206582ddb: "Wait in 1.3.0").** The FEAT-0009 steps wait until the shared panel picker of supernote-composition-guides and supernote-comic-panels (supernote-plugins-common REF-0012) is finished, and are then built on it. The final tablet session waits for them. Steps 1 to 11 are built (1.2.17).
 12. [[TASK-0074-Panel-Edge-Choices-Become-A-Set]] (FEAT-0009): the "Panel edges" choice becomes a set of ticks, in the pure code. FEAT-0009 comes last of the build work: nothing else depends on it, so it can move to the next release without undoing anything if 1.3.0 has to be shortened.
 13. [[TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order]] (FEAT-0009): the panel is read from the ticked layers. It needs step 12, and step 1 in the same function.
 14. [[TASK-0076-Panel-Edges-Page-With-Ticks]] (FEAT-0009): the ticked "Panel edges" page. It needs step 12, and step 2 on the same page. Steps 13 and 14 touch different files and can be built in either order.
