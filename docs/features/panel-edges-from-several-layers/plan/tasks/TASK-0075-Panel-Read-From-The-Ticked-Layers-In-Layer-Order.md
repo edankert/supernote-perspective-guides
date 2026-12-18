@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0075
 title: "The panel is read from the ticked layers in stacking order, with the shared wall rules, and the template only when ticked"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-16

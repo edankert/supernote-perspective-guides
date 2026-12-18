@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0009"
-  task: "TASK-0074"
+  task: "TASK-0075"
   note: "Next: FEAT-0009, steps 12 to 14 of the 1.3.0 build order in FEAT-0013's plan, built on the panel files shared with Composition Guides and Comic Panels (TASK-0074 copies them). Steps 1 to 11 are built (1.2.17). Then the one tablet session (TASK-0096 with TASK-0077, TASK-0080, TASK-0106 and TASK-0110)."
   issue: ""
   release: ""
@@ -361,7 +361,7 @@ items:
       depends: [TASK-0074, TASK-0093]
     TASK-0075:
       file: docs/features/panel-edges-from-several-layers/plan/tasks/TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order.md
-      status: backlog
+      status: doing
       parent: FEAT-0009
       depends: [TASK-0074, TASK-0092]
     TASK-0074:
