@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0107
 title: "A draw in a note puts its guides on the page as one sticker, so one undo takes them all away"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-18

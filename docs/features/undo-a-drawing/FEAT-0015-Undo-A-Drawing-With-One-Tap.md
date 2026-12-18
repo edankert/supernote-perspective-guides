@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0015
 title: "Undo a drawing with one tap"
-status: planned
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-17
