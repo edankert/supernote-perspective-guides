@@ -4,7 +4,7 @@
 import {isPluginGuide, type MarkShape, type MarksResult} from './marks';
 import {cutPolyline, cutSegment, pointInRegion, type CellGrid} from './pixels';
 import {fitView, floorGridApplies, isVerticalPoint, partsOfOthers, type BendDirection, type CurvedLines, type GuideLines, type TwoPointsChoice} from './guides';
-import {isOtherPluginTag, readTag, type GuidePart} from './tag';
+import {isOtherPluginTag, readTag, type GuidePart, type Tag} from './tag';
 import {pageRect, type Point, type Rect, type Segment, type Size} from './perspective';
 
 /** The layer the plugin draws on. */
@@ -498,6 +498,56 @@ export function lassoMarks(geometries: MarkShape[] | null, elements: LassoElemen
     return {shapes: untaggedShapes, tagged: taggedEls.length, how: unmatched + ' tagged shapes matching no geometry, so the type 700 elements'};
   }
   return {shapes: geometries.filter((_, j) => !taken.has(j)), tagged: taggedEls.length, how: 'the geometries without the tagged ones'};
+}
+
+// ---- Taking old guides away with the lasso, so undo can bring them back (TASK-0108) --------------------------------------
+
+/** How far the lasso goes beyond the old guides, in page pixels: the guides have a pen width. */
+export const LASSO_EDGE = 20;
+
+/** What the lasso route needs for the old guides numbered `nums`: the rectangle round them and the ids of their drawings. */
+export type OldGuidesLasso = {rect: Rect; count: number; ids: string[]};
+
+/**
+ * The lasso for old guides, or null when the lasso route is not allowed. It is allowed only when every old guide carries this
+ * plugin's `pg1` tag (a guide drawn by 1.2.0 or earlier has none, so it goes the old way), and has a line to measure.
+ * The rectangle is a little wider than the guides and starts inside the page. It may hold other things too; what the lasso
+ * holds is read before anything is deleted (`lassoVerdict`).
+ */
+export function oldGuidesLasso(elements: LayerElement[], nums: number[]): OldGuidesLasso | null {
+  const wanted = new Set(nums);
+  const old = elements.filter(el => typeof el?.numInPage === 'number' && wanted.has(el.numInPage));
+  if (old.length === 0 || old.length !== wanted.size) {
+    return null;
+  }
+  const tags = old.map(el => readTag(el.userData));
+  const points = old.flatMap(el => el.geometry?.points ?? []);
+  if (tags.some(t => t === null) || points.length < 2) {
+    return null;
+  }
+  const b = boundsOf(points);
+  return {
+    rect: {left: Math.max(0, Math.floor(b.left - LASSO_EDGE)), top: Math.max(0, Math.floor(b.top - LASSO_EDGE)), right: Math.ceil(b.right + LASSO_EDGE), bottom: Math.ceil(b.bottom + LASSO_EDGE)},
+    count: old.length,
+    ids: [...new Set(tags.map(t => (t as Tag).drawingId))],
+  };
+}
+
+/**
+ * Whether what the lasso holds may be deleted: 'works' only when it is exactly the old guides. Each item must carry this
+ * plugin's tag with the id of one of the old drawings and, when it names a layer, be on the guides' layer, and the count must
+ * match. 'strokes': the lasso holds more than the old guides (a stroke of the user's lies between them). 'refused': it
+ * holds the right number but not these guides, or fewer.
+ */
+export function lassoVerdict(held: LayerElement[], layerId: number, lasso: OldGuidesLasso): 'works' | 'strokes' | 'refused' {
+  if (held.length > lasso.count) {
+    return 'strokes';
+  }
+  const own = held.filter(el => {
+    const tag = readTag(el?.userData);
+    return tag !== null && lasso.ids.includes(tag.drawingId) && (el.layerNum === undefined || el.layerNum === layerId);
+  });
+  return own.length === held.length && held.length === lasso.count ? 'works' : 'refused';
 }
 
 /** How many of the elements numbered `nums` carry this plugin's tag; the device log says it after a draw with Replace. */

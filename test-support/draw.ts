@@ -43,10 +43,17 @@ export function lastInserted(): Guide[] {
   return elements.map(toGuide);
 }
 
-/** The element numbers the last `deleteElements` call received, in the order sent; null when no call was made. */
+/**
+ * The element numbers the last removal of old guides took, in the order sent; null when none was made. The removal is a
+ * `deleteElements` call or, since TASK-0108, a `deleteLassoElements` call after `lassoElements` selected the old guides.
+ */
 export function lastDeleted(): number[] | null {
-  const call = [...sdk.calls].reverse().find(c => c.name === 'deleteElements');
-  return call ? (call.args[2] as number[]) : null;
+  const index = sdk.calls.map(c => c.name).lastIndexOf('deleteElements');
+  const lasso = sdk.lassoDeletions[sdk.lassoDeletions.length - 1];
+  if (lasso && lasso.at > index) {
+    return lasso.nums;
+  }
+  return index >= 0 ? (sdk.calls[index].args[2] as number[]) : null;
 }
 
 /** Puts lasso shapes into the note as the user's own elements (straight lines in the lasso's pen, strokes as strokes); gives the elements. */

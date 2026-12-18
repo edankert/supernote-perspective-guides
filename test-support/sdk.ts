@@ -109,6 +109,11 @@ export function createSdk() {
   let stickers = new Map<string, NoteElement[]>();
   let box: {left: number; top: number; right: number; bottom: number} | null = null;
   let placed: number[] = [];
+  /** The numbers of the elements the lasso holds after `lassoElements` (TASK-0108), and the old-guide deletions made with the lasso. */
+  let selected: number[] = [];
+  let lassoDeletions: {at: number; nums: number[]}[] = [];
+  /** Whether `lassoElements` takes elements of every layer (true) or only of the open layer (false, the default). Not known on the tablet yet. */
+  let lassoEveryLayer = false;
 
   /** Records the call, then fails it when a test asked for that, else runs it. */
   function call<T>(api: string, name: string, args: unknown[], run: () => T): Promise<unknown> {
@@ -150,6 +155,14 @@ export function createSdk() {
     /** Sets what getLassoElements returns (the lasso's elements, with their tags); null, the default, makes the call fail. */
     setLassoElements(elements: unknown[] | null): void {
       lassoElements = elements;
+    },
+    /** Makes `lassoElements` take elements of every layer, not only the open one. */
+    setLassoEveryLayer(value: boolean): void {
+      lassoEveryLayer = value;
+    },
+    /** The deletions made with `deleteLassoElements` of elements selected by `lassoElements` (not of a placed sticker), in call order; `at` is how many calls had been made. */
+    get lassoDeletions(): {at: number; nums: number[]}[] {
+      return lassoDeletions;
     },
     /** 1 or 2 grants the permission, 0 or -1 refuses it. */
     setPermission(value: number): void {
@@ -202,6 +215,9 @@ export function createSdk() {
       note = makeNote();
       lasso = [];
       lassoElements = null;
+      selected = [];
+      lassoDeletions = [];
+      lassoEveryLayer = false;
       calls = [];
       failures = new Map();
       listeners = [];
@@ -242,10 +258,30 @@ export function createSdk() {
       getCurrentFilePath: (...args: unknown[]) => call('PluginCommAPI', 'getCurrentFilePath', args, () => ok(note.filePath)),
       getCurrentPageNum: (...args: unknown[]) => call('PluginCommAPI', 'getCurrentPageNum', args, () => ok(note.page)),
       getLassoGeometries: (...args: unknown[]) => call('PluginCommAPI', 'getLassoGeometries', args, () => ok(clone(lasso))),
+      /** Selects the elements of the open layer (every layer when a test said so) that lie wholly inside the rectangle. */
+      lassoElements: (...args: unknown[]) =>
+        call('PluginCommAPI', 'lassoElements', args, () => {
+          const r = args[0] as {left: number; top: number; right: number; bottom: number};
+          const open = note.layers.find(l => l.isCurrentLayer)?.layerId;
+          selected = note.elements
+            .filter(e => lassoEveryLayer || e.layerNum === open)
+            .filter(e => {
+              const pts = ((e.geometry?.points ?? (e.stroke?.points as Pt[] | undefined)) ?? []) as Pt[];
+              return pts.length > 0 && pts.every(p => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom);
+            })
+            .map(e => e.numInPage as number);
+          return ok(true);
+        }),
       getLassoElements: (...args: unknown[]) =>
-        call('PluginCommAPI', 'getLassoElements', args, () =>
-          lassoElements === null ? {success: false, error: {code: 500, message: 'no lasso elements'}} : ok(clone(lassoElements)),
-        ),
+        call('PluginCommAPI', 'getLassoElements', args, () => {
+          if (lassoElements !== null) {
+            return ok(clone(lassoElements));
+          }
+          if (selected.length > 0) {
+            return ok(clone(note.elements.filter(e => selected.includes(e.numInPage as number))));
+          }
+          return {success: false, error: {code: 500, message: 'no lasso elements'}};
+        }),
       recycleElement: (...args: unknown[]) => call('PluginCommAPI', 'recycleElement', args, () => true),
       /** A blank element, as the device makes one; the plugin fills in the layer, page and geometry. */
       createElement: (...args: unknown[]) => call('PluginCommAPI', 'createElement', args, () => ok({type: args[0] as number})),
@@ -290,8 +326,16 @@ export function createSdk() {
         }),
       deleteLassoElements: (...args: unknown[]) =>
         call('PluginCommAPI', 'deleteLassoElements', args, () => {
-          note.elements = note.elements.filter(e => !placed.includes(e.numInPage as number));
+          // What the lasso selected goes; with no selection, a just-placed sticker goes.
+          const gone = selected.length > 0 ? selected : placed;
+          if (selected.length > 0) {
+            lassoDeletions.push({at: calls.length, nums: [...selected]});
+          }
+          note.elements = note.elements.filter(e => !gone.includes(e.numInPage as number));
+          selected = [];
+          placed = [];
           box = null;
+          selected = [];
           return ok(true);
         }),
       /** A PDF has no layers: the lines are kept beside the others, with no layer number. */

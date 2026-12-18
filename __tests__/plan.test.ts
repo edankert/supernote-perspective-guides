@@ -1187,3 +1187,27 @@ describe('the sticker route helpers (TASK-0107)', () => {
     expect(plan.afterDrawMessage({...ok, note: ok.note + ' ' + plan.UNDO_LOST_MESSAGE})).toContain('undo will not take this drawing away');
   });
 });
+
+describe('the lasso route for old guides (TASK-0108)', () => {
+  const tagged = (num: number, id: string, x: number, layerNum = 1) => ({numInPage: num, layerNum, userData: 'pg1|' + id + '|guide', geometry: {points: [{x, y: 100}, {x: x + 100, y: 300}]}});
+  const mixed = [tagged(4, 'aaaaaa', 50), tagged(5, 'aaaaaa', 400), {numInPage: 6, layerNum: 1, geometry: {points: [{x: 10, y: 10}, {x: 20, y: 20}]}}];
+
+  it('draws a rectangle 20 px wider than the guides, never left of or above the page', () => {
+    expect(plan.oldGuidesLasso(mixed, [4, 5])?.rect).toEqual({left: 30, top: 80, right: 520, bottom: 320});
+    expect(plan.oldGuidesLasso([tagged(1, 'aaaaaa', 5)], [1])?.rect.left).toBe(0);
+  });
+  it('refuses a plan when an old guide has no tag, is missing from the list, or there is nothing to measure', () => {
+    expect(plan.oldGuidesLasso(mixed, [4, 6])).toBeNull();
+    expect(plan.oldGuidesLasso(mixed, [4, 9])).toBeNull();
+    expect(plan.oldGuidesLasso(mixed, [])).toBeNull();
+  });
+  it('lets the lasso delete only exactly the old guides', () => {
+    const lasso = plan.oldGuidesLasso(mixed, [4, 5]) as plan.OldGuidesLasso;
+    expect(plan.lassoVerdict([tagged(4, 'aaaaaa', 50), tagged(5, 'aaaaaa', 400)], 1, lasso)).toBe('works');
+    expect(plan.lassoVerdict([tagged(4, 'aaaaaa', 50), tagged(5, 'aaaaaa', 400), mixed[2]], 1, lasso)).toBe('strokes');
+    expect(plan.lassoVerdict([tagged(4, 'aaaaaa', 50)], 1, lasso)).toBe('refused');
+    expect(plan.lassoVerdict([tagged(4, 'bbbbbb', 50), tagged(5, 'aaaaaa', 400)], 1, lasso)).toBe('refused');
+    expect(plan.lassoVerdict([tagged(4, 'aaaaaa', 50, 2), tagged(5, 'aaaaaa', 400)], 1, lasso)).toBe('refused');
+    expect(plan.lassoVerdict([mixed[2], mixed[2]], 1, lasso)).toBe('refused');
+  });
+});

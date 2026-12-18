@@ -768,7 +768,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     expect(sdk.callsTo('deleteElements')).toHaveLength(0);
   });
 
-  it('TST-0005.17 (step 51): Replace after Keep closes the screen and removes every guide on the page in one call', async () => {
+  it('TST-0005.17 (step 51): Replace after Keep closes the screen and removes every guide on the page in one lasso (TASK-0108)', async () => {
     noteWith(xOnly);
     await drawFrom(xOnly);
     await drawFrom(xOnly, s => s.press('Keep', 'Old guides'));
@@ -780,8 +780,8 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
 
     await drawFrom(xOnly, s => s.press('Replace', 'Old guides'));
     expect(sdk.callsTo('closePluginView')).toHaveLength(closed + 1);
-    const deletes = sdk.callsTo('deleteElements');
-    expect(deletes).toHaveLength(1);
+    expect(sdk.callsTo('deleteElements')).toHaveLength(0);
+    expect(sdk.callsTo('deleteLassoElements').length).toBeGreaterThan(0);
     expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(both.map(g => g.numInPage as number)));
     expect(noteGuides(GUIDES_ID)).toHaveLength(oneSet);
     expect(userBefore.every(n => noteNumbers().includes(n))).toBe(true);
@@ -963,7 +963,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     expect(screen.isDisabled('Draw fan')).toBe(false);
   });
 
-  it('TST-0005.31 (step 65, computer part): the fan screen clears the "Guides" layer, and the note keeps only the fan, which meets near (960, 1024)', async () => {
+  it('TST-0005.31 (step 65, computer part): the fan screen takes the old guides off the "Guides" layer with the lasso, and the note keeps only the fan, which meets near (960, 1024)', async () => {
     noteWith(xOnly);
     await drawFrom(xOnly);
     const earlier = noteGuides(GUIDES_ID).map(g => g.numInPage as number);
@@ -977,9 +977,8 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     await screen.press('Draw fan');
     await screen.wait(CLOSE_WAIT_MS);
 
-    const cleared = sdk.callsTo('clearLayerElements');
-    expect(cleared).toHaveLength(1);
-    expect(cleared[0].args[2]).toBe(GUIDES_ID);
+    expect(sdk.callsTo('clearLayerElements')).toHaveLength(0);
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(earlier));
     const remaining = noteGuides();
     expect(remaining.some(g => earlier.includes(g.numInPage as number))).toBe(false);
     expect(remaining.length).toBe(lastInserted().length);
@@ -1292,5 +1291,161 @@ describe('every guide line carries the pg1 tag (TASK-0073)', () => {
     } finally {
       log.mockRestore();
     }
+  });
+});
+
+
+describe('TASK-0108 (TST-0013): Replace takes the old guides away with the lasso, so the second undo brings them back', () => {
+  const names = (from: number): string[] => sdk.calls.slice(from).map(c => c.name);
+  const before = (list: string[], a: string, b: string): boolean => list.indexOf(a) >= 0 && list.indexOf(a) < list.indexOf(b);
+  const sentence = "The Supernote's undo will not take this drawing away";
+  /** A stroke of the user's: black, wide, nowhere near the guide pen, lying where the old guides lie. */
+  const userStroke = (layer: number) => sdk.addElement(lineElement(layer, [at(500, 1500), at(700, 1600)], {penColor: 0, penWidth: 300}));
+
+  /** A first draw, then a second with Replace; returns the numbers of the first draw's guides and the index of the second draw's first call. */
+  async function drawTwice(between: () => void = () => {}): Promise<{old: number[]; from: number; screen: Screen}> {
+    noteWith(xOnly);
+    await drawFrom(xOnly);
+    const old = noteGuides(GUIDES_ID).map(g => g.numInPage as number);
+    between();
+    unmountAll();
+    const screen = await open(xOnly);
+    const from = sdk.calls.length;
+    await screen.press('Draw');
+    await screen.wait(CLOSE_WAIT_MS);
+    return {old, from, screen};
+  }
+
+  it('with only tagged guides in the lasso: lasso, read, delete with the lasso, then the sticker; no deleteElements and no reloadFile', async () => {
+    const {old, from, screen} = await drawTwice();
+    const list = names(from);
+    expect(before(list, 'modifyLayers', 'lassoElements')).toBe(true);
+    expect(before(list, 'lassoElements', 'getLassoElements')).toBe(true);
+    expect(before(list, 'getLassoElements', 'deleteLassoElements')).toBe(true);
+    expect(before(list, 'deleteLassoElements', 'insertSticker')).toBe(true);
+    expect(list).not.toContain('deleteElements');
+    expect(list).not.toContain('clearLayerElements');
+    expect(list).not.toContain('reloadFile');
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(old));
+    expect(old.some(n => noteNumbers().includes(n))).toBe(false);
+    expect(noteGuides(GUIDES_ID).length).toBe(old.length);
+    expect(sdk.callsTo('closePluginView')).toHaveLength(2);
+    expect(screen.hasPart(sentence)).toBe(false);
+  });
+
+  it('with a stroke of the user\'s in the lasso: nothing is deleted with the lasso, the old guides go through the file, the stroke stays and the screen says so', async () => {
+    let mine = 0;
+    const {old, from, screen} = await drawTwice(() => {
+      mine = userStroke(GUIDES_ID).numInPage as number;
+    });
+    const list = names(from);
+    expect(list).toContain('lassoElements');
+    expect(list).toContain('getLassoElements');
+    expect(list).not.toContain('deleteLassoElements');
+    expect(sdk.lassoDeletions).toHaveLength(0);
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(old));
+    expect(noteNumbers()).toContain(mine);
+    expect(list).toContain('reloadFile');
+    expect(sdk.callsTo('closePluginView')).toHaveLength(1);
+    expect(screen.hasPart(sentence)).toBe(true);
+  });
+
+  it('with a stroke on another layer that the lasso also takes: the same, and the stroke stays', async () => {
+    let mine = 0;
+    const {old, screen} = await drawTwice(() => {
+      sdk.setLassoEveryLayer(true);
+      mine = userStroke(0).numInPage as number;
+    });
+    expect(sdk.lassoDeletions).toHaveLength(0);
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(old));
+    expect(noteNumbers()).toContain(mine);
+    expect(screen.hasPart(sentence)).toBe(true);
+  });
+
+  it('with an old guide that has no tag (drawn by 1.2.0 or earlier): no lasso at all, the old way, the sentence', async () => {
+    const {old, from, screen} = await drawTwice(() => {
+      const first = sdk.note.elements.find(e => e.layerNum === GUIDES_ID && String(e.userData).endsWith('|guide')) as {userData?: string};
+      delete first.userData;
+    });
+    const list = names(from);
+    expect(list).not.toContain('lassoElements');
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(old));
+    expect(list).toContain('reloadFile');
+    expect(screen.hasPart(sentence)).toBe(true);
+  });
+
+  it('when the lasso is refused: the old way and the sentence, and the selection is closed', async () => {
+    const {old, from, screen} = await drawTwice(() => sdk.fail('PluginCommAPI', 'lassoElements', 1, 'refused'));
+    expect(names(from)).not.toContain('deleteLassoElements');
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(old));
+    expect(screen.hasPart(sentence)).toBe(true);
+  });
+
+  it('when getLassoElements fails: nothing is deleted with the lasso, the selection is closed, the old way', async () => {
+    const {old, from, screen} = await drawTwice(() => sdk.fail('PluginCommAPI', 'getLassoElements', 1, 'cannot read'));
+    const list = names(from);
+    expect(sdk.lassoDeletions).toHaveLength(0);
+    expect(list).toContain('setLassoBoxState');
+    expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(old));
+    expect(screen.hasPart(sentence)).toBe(true);
+  });
+
+  it('when the sticker file cannot be written: the old guides are not taken with the lasso, since the new ones could not follow', async () => {
+    const {from} = await drawTwice(() => sdk.fail('PluginCommAPI', 'convertElement2Sticker', 1, 'no file'));
+    expect(names(from)).not.toContain('lassoElements');
+  });
+
+  it('opens the user\'s layer again after a lasso removal', async () => {
+    await drawTwice();
+    expect(sdk.note.layers.find(l => l.isCurrentLayer)?.layerId).toBe(0);
+  });
+
+  describe('the fan screen', () => {
+    async function fanTwice(between: () => void = () => {}): Promise<{old: number[]; from: number; screen: Screen}> {
+      noteWith(xOnly);
+      await drawFrom(xOnly);
+      const old = noteGuides(GUIDES_ID).map(g => g.numInPage as number);
+      between();
+      unmountAll();
+      sdk.setLasso([]);
+      const screen = await mountScreen();
+      await screen.pressFan();
+      const from = sdk.calls.length;
+      await screen.press('Draw fan');
+      await screen.wait(CLOSE_WAIT_MS);
+      return {old, from, screen};
+    }
+
+    it('with only tagged guides on its layer: lasso, read, delete with the lasso, then the sticker; no clearLayerElements', async () => {
+      const {old, from} = await fanTwice();
+      const list = names(from);
+      expect(before(list, 'lassoElements', 'deleteLassoElements')).toBe(true);
+      expect(before(list, 'deleteLassoElements', 'insertSticker')).toBe(true);
+      expect(list).not.toContain('clearLayerElements');
+      expect(list).not.toContain('reloadFile');
+      expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(old));
+    });
+
+    it('with a stroke of the user\'s on the layer: the layer is cleared the old way, with the sentence', async () => {
+      const {from, screen} = await fanTwice(() => {
+        userStroke(GUIDES_ID);
+      });
+      const list = names(from);
+      expect(sdk.lassoDeletions).toHaveLength(0);
+      expect(list).toContain('clearLayerElements');
+      expect(list).toContain('reloadFile');
+      expect(screen.hasPart(sentence)).toBe(true);
+    });
+
+    it('with an untagged guide on the layer: no lasso, the layer is cleared the old way, with the sentence', async () => {
+      const {from, screen} = await fanTwice(() => {
+        const first = sdk.note.elements.find(e => e.layerNum === GUIDES_ID && String(e.userData).endsWith('|guide')) as {userData?: string};
+        delete first.userData;
+      });
+      const list = names(from);
+      expect(list).not.toContain('lassoElements');
+      expect(list).toContain('clearLayerElements');
+      expect(screen.hasPart(sentence)).toBe(true);
+    });
   });
 });

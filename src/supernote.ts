@@ -6,7 +6,7 @@ import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, fillInkIslands, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
-import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, LEFT_ON_LAYER_MESSAGE, MAKE_SECONDS_PER_GUIDE, MISPLACED_MESSAGE, PLACE_SECONDS, UNDO_LOST_MESSAGE, boundsOf, boxFor, lassoBox, sameBox, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, pickableLayers, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
+import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, LEFT_ON_LAYER_MESSAGE, MAKE_SECONDS_PER_GUIDE, MISPLACED_MESSAGE, PLACE_SECONDS, UNDO_LOST_MESSAGE, boundsOf, lassoVerdict, oldGuidesLasso, type OldGuidesLasso, boxFor, lassoBox, sameBox, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, pickableLayers, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 import {newDrawingId, writeTag} from './tag';
 
@@ -451,7 +451,34 @@ export async function drawSegments(
   let removed = 0;
   let changedFile = false;
   let layerMade = false;
+  // TASK-0108: old guides go with the lasso when they can, so the second undo brings them back. `oldWay` is true when guides
+  // had to go through the file instead (which empties the undo list). `switched` is true while the guides' layer is the open one.
   let note = exists ? 'Cleared the old guides first.' : 'Made the layer.';
+  let oldWay = false;
+  let lassoed = false;
+  let switched = false;
+  const known: Layer[] = layersRes.result;
+  const home = pickableLayers(known).find(l => l.isCurrentLayer)?.layerId ?? null;
+  const prepared: {value: {elements: Record<string, unknown>[]; stickerPath: string | null} | null} = {value: null};
+  /** The new guides as elements and as a sticker file, made once; before old guides go, so the lasso is never used when the sticker cannot follow. */
+  const prepare = async (): Promise<{elements: Record<string, unknown>[]; stickerPath: string | null}> => {
+    if (!prepared.value) {
+      say('make', 'Preparing the guides', undefined, Math.max(1, segments.length * MAKE_SECONDS_PER_GUIDE));
+      const made = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths, tags));
+      prepared.value = {elements: made, stickerPath: await writeSticker(made)};
+    }
+    return prepared.value;
+  };
+  /** Takes the old guides numbered `nums` away with the lasso when the plan allows it; true when they are gone. */
+  const lassoOff = async (listed: LayerElement[], nums: number[]): Promise<boolean> => {
+    const plan = oldGuidesLasso(listed, nums);
+    if (!plan || (await prepare()).stickerPath === null) {
+      return false;
+    }
+    const res = await lassoOldGuides(page, known, layerId, home, plan);
+    switched = res.switched;
+    return res.deleted;
+  };
   const action = oldGuidesAction(exists, panels !== null, extra.oldGuides);
   if (action === 'keep') {
     // Nothing is removed. The guides in the panel are counted only from a list already read for the panel.
@@ -460,11 +487,23 @@ export async function drawSegments(
     note = keptSentence(count, panels !== null);
   } else if (action === 'clear-layer') {
     say('remove', 'Removing the old guides', undefined, CLEAR_LAYER_SECONDS);
-    const cleared = (await PluginFileAPI.clearLayerElements(page.filePath, page.page, layerId)) as ApiResponse<boolean>;
-    if (!cleared?.success) {
-      throw new Error('clearLayerElements failed: ' + describeError(cleared));
+    // The fan screen's layer holds the plugin's guides; they go with the lasso when every element on it is one of them.
+    const listed = await listElements(page);
+    const onLayer = (listed ?? []).filter(el => el?.layerNum === layerId && typeof el.numInPage === 'number').map(el => el.numInPage as number);
+    if (listed && onLayer.length === 0) {
+      note = 'No old guides on this layer.';
+    } else if (listed && (await lassoOff(listed, onLayer))) {
+      removed = onLayer.length;
+      lassoed = true;
+      note = 'Removed the old guides.';
+    } else {
+      const cleared = (await PluginFileAPI.clearLayerElements(page.filePath, page.page, layerId)) as ApiResponse<boolean>;
+      if (!cleared?.success) {
+        throw new Error('clearLayerElements failed: ' + describeError(cleared));
+      }
+      changedFile = true;
+      oldWay = true;
     }
-    changedFile = true;
   } else if (action === 'remove-in-panel' && panels) {
     // getElements and deleteElements had not run on the device when this was written; a failure must not stop the draw.
     note = 'Could not remove the old guides in this panel.';
@@ -479,12 +518,20 @@ export async function drawSegments(
           note = 'No old guides in this panel.';
         } else {
           say('remove', nums.length === 1 ? 'Removing 1 old guide' : 'Removing ' + nums.length + ' old guides', undefined, Math.max(1, nums.length * 0.065));
-          const del = (await timed('draw: deleteElements ' + nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, nums))) as ApiResponse<boolean>;
-          if (del?.success && del.result !== false) {
+          if (await lassoOff(listed.result, nums)) {
             removed = nums.length;
-            changedFile = true;
+            lassoed = true;
             note = 'Removed the old guides in this panel.';
-            console.log('PGLOG removed ' + nums.length + ' old guides, ' + taggedAmong(listed.result, nums) + ' with the pg1 tag');
+            console.log('PGLOG removed ' + nums.length + ' old guides with the lasso, ' + taggedAmong(listed.result, nums) + ' with the pg1 tag');
+          } else {
+            oldWay = true;
+            const del = (await timed('draw: deleteElements ' + nums.length, () => PluginFileAPI.deleteElements(page.filePath, page.page, nums))) as ApiResponse<boolean>;
+            if (del?.success && del.result !== false) {
+              removed = nums.length;
+              changedFile = true;
+              note = 'Removed the old guides in this panel.';
+              console.log('PGLOG removed ' + nums.length + ' old guides, ' + taggedAmong(listed.result, nums) + ' with the pg1 tag');
+            }
           }
         }
       }
@@ -512,21 +559,17 @@ export async function drawSegments(
       note += ' Could not reload the note; close and reopen it to see the lines.';
     }
   }
-  const layers: Layer[] = layerMade ? [{layerId, name: target.name, isCurrentLayer: false, isVisible: true}, ...layersRes.result] : layersRes.result;
-  const home = pickableLayers(layers).find(l => l.isCurrentLayer)?.layerId ?? null;
-  say('make', 'Preparing the guides', undefined, Math.max(1, segments.length * MAKE_SECONDS_PER_GUIDE));
-  const elements = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths, tags));
+  const layers: Layer[] = layerMade ? [{layerId, name: target.name, isCurrentLayer: false, isVisible: true}, ...known] : known;
+  const {elements, stickerPath} = await prepare();
   const label = elements.length === 1 ? 'Drawing 1 guide' : 'Drawing ' + elements.length + ' guides';
 
   // The route of TASK-0107: the guides go on the page as one sticker, which is one step of the Supernote's undo.
-  const stickerPath = await writeSticker(elements);
   let undo: 'works' | 'refused' | 'lost' = 'refused';
-  let switched = false;
   let leftOnLayer = false;
   if (stickerPath !== null) {
     try {
       // A sticker lands on the open layer, so the guides' layer is opened first (when it is not already).
-      switched = home !== layerId && (await openLayer(page, layers, layerId));
+      switched = switched || (home !== layerId && (await openLayer(page, layers, layerId)));
       if (home === layerId || switched) {
         say('draw', label, undefined, PLACE_SECONDS);
         undo = await placeSticker(stickerPath, boundsOf(segments.flatMap(pointsOf)));
@@ -535,7 +578,7 @@ export async function drawSegments(
       await removeStickerFile(stickerPath);
       if (switched) {
         // Lines the file does not hold yet are on the page, so the note is saved before the layer changes in the file.
-        const saved = undo === 'refused' || (await accepted('saveCurrentNote', () => PluginNoteAPI.saveCurrentNote()));
+        const saved = (undo === 'refused' && !lassoed) || (await accepted('saveCurrentNote', () => PluginNoteAPI.saveCurrentNote()));
         leftOnLayer = !saved || home === null || !(await openLayer(page, layers, home));
       }
     }
@@ -547,8 +590,8 @@ export async function drawSegments(
     note += ' ' + LEFT_ON_LAYER_MESSAGE;
   }
   if (undo === 'works') {
-    console.log('PGLOG draw: undo works, guides left on the guides layer ' + leftOnLayer);
-    return {...report(true, null, layerId, !exists, removed, note), undoLost: false};
+    console.log('PGLOG draw: undo works, guides left on the guides layer ' + leftOnLayer + ', old guides gone ' + (lassoed ? 'with the lasso' : oldWay ? 'through the file' : 'not at all'));
+    return {...report(true, null, layerId, !exists, removed, oldWay ? note + ' ' + UNDO_LOST_MESSAGE : note), undoLost: oldWay};
   }
 
   // The old way, for when the device refused a step of the sticker route: insert in the note's file, then reload.
@@ -667,6 +710,57 @@ async function placeSticker(stickerPath: string, bounds: Rect): Promise<'works' 
   await accepted('setLassoBoxState', () => PluginCommAPI.setLassoBoxState(LASSO_GONE));
   await wait(SETTLE_MS);
   return 'works';
+}
+
+/** The elements of the page, or null when they cannot be read (the device log says why). */
+async function listElements(page: {filePath: string; page: number}): Promise<LayerElement[] | null> {
+  try {
+    const listed = (await timed('draw: getElements (old guides)', () => PluginFileAPI.getElements(page.page, page.filePath))) as ApiResponse<LayerElement[]>;
+    if (listed?.success && Array.isArray(listed.result)) {
+      return listed.result;
+    }
+    console.log('PGERR getElements failed: ' + describeError(listed));
+  } catch (e) {
+    console.log('PGERR getElements failed: ' + messageOf(e));
+  }
+  return null;
+}
+
+/**
+ * Takes old guides away with the lasso, which the Supernote's undo can bring back (supernote-event-probe TST-0008). The guides'
+ * layer is opened first, because the lasso takes what is on the open layer. What the lasso holds is read before anything is
+ * deleted, and it is deleted only when it is exactly the old guides (`lassoVerdict`); anything else, such as a stroke of the
+ * user's, stays and the caller goes the old way. `switched` says the guides' layer is now the open one, so the caller opens
+ * the user's layer again when it is done.
+ */
+async function lassoOldGuides(page: {filePath: string; page: number}, layers: Layer[], layerId: number, home: number | null, plan: OldGuidesLasso): Promise<{deleted: boolean; switched: boolean}> {
+  let switched = false;
+  if (home !== layerId) {
+    switched = await openLayer(page, layers, layerId);
+    if (!switched) {
+      return {deleted: false, switched};
+    }
+  }
+  if (!(await accepted('lassoElements', () => PluginCommAPI.lassoElements(plan.rect)))) {
+    return {deleted: false, switched};
+  }
+  let verdict: 'works' | 'strokes' | 'refused' = 'refused';
+  try {
+    const held = (await timed('draw: getLassoElements (old guides)', () => PluginCommAPI.getLassoElements())) as ApiResponse<LayerElement[]>;
+    if (held?.success && Array.isArray(held.result)) {
+      verdict = lassoVerdict(held.result, layerId, plan);
+      console.log('PGLOG lasso: holds ' + held.result.length + ', old guides ' + plan.count + ': ' + verdict);
+    } else {
+      console.log('PGERR getLassoElements failed: ' + describeError(held));
+    }
+  } catch (e) {
+    console.log('PGERR getLassoElements failed: ' + messageOf(e));
+  }
+  if (verdict === 'works' && (await accepted('deleteLassoElements ' + plan.count, () => PluginCommAPI.deleteLassoElements()))) {
+    return {deleted: true, switched};
+  }
+  await accepted('setLassoBoxState', () => PluginCommAPI.setLassoBoxState(LASSO_GONE));
+  return {deleted: false, switched};
 }
 
 /** Reloads the open note after its file changed, so the page matches it. */
