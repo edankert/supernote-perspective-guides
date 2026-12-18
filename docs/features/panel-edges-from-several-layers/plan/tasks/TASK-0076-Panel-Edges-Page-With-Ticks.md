@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0076
 title: "The Panel edges page lets several sources be ticked, and the row shows them on one line"
-status: backlog
+status: doing
 phase:
 owner: unassigned
 created: 2026-12-16
