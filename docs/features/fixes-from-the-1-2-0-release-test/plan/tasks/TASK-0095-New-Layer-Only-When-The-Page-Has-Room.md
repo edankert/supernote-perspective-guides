@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0095
 title: "No \"+ New layer\" on a page that has no room for one, a new layer takes the lowest free id, and the fan screen lets you pick a layer on such a page"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-17
