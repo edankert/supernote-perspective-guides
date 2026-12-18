@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0097
 title: "Probe native decoding of the template picture"
-status: backlog
+status: doing
 phase:
 owner: user:edwin
 created: 2026-12-18

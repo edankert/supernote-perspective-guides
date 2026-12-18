@@ -189,7 +189,7 @@ items:
   tasks:
     TASK-0097:
       file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0097-Probe-Native-Template-Decoding.md
-      status: backlog
+      status: doing
       parent: FEAT-0016
     TASK-0098:
       file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0098-Run-The-Native-Decode-On-The-Tablet.md
