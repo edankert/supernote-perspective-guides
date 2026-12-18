@@ -10,7 +10,7 @@ updated: 2026-12-18
 source: ["Edwin, 2026-12-18, answering the proposal on cockpit card 8507d776400e to probe native PNG decoding: \"Make it so.\"", "Edwin, 2026-12-18, his reason: \"The reason why I think this is currently not fast enough is because it seems to be extremely fast to paint the page + panels on the composition guides settings screen (this must have read the data and then have taken that data and parsed it and displayed it on this page) but really slow to then parse it again and identify the panels. So, yes we need to find a faster way to parse this data, do we need this javascript utility for this can we not just write this ourselves?\""]
 goal: "The first draw on a template page after the plugin starts takes about a second to read the template, not 26 seconds, because Android decodes the template picture natively and the plugin no longer unpacks it in JavaScript."
 requirements: []
-tasks: ["[[TASK-0097-Probe-Native-Template-Decoding]]", "[[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]", "[[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]"]
+tasks: ["[[TASK-0097-Probe-Native-Template-Decoding]]", "[[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]", "[[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]", "[[TASK-0100-Remember-Template-Ink-Maps-And-Read-Early]]"]
 release: ""
 acceptance_exception: ""
 acceptance: ""
@@ -101,3 +101,15 @@ Checked: [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`), [[TASK-0016-Probe-Page
 - Tests: [[TST-0015-Panel-Found-In-About-A-Second-On-Device]], [[TST-0001-Geometry-Unit-Tests]]
 - Code: `src/supernote.ts` (`readTemplateInkMap`, `decodeTemplate`, `inkMaps`), `src/pixels.ts` (`isInkPixel`, `inkMapRows`, `inkMapFromRaw`, `CellGrid`, `CELL`), `android/app/src/main/java/com/perspectiveguides/MainApplication.kt`, `buildPlugin.sh`
 - Shared panel rules for Composition Guides and Comic Panels: `/Users/Edwin/Dev/repos/supernote-plugins-common/docs/reference/REF-0012-Picking-A-Panel.md`
+
+## Decision record
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-18 (user:edwin)
+> Panel finding speed: which options should I plan? Today the first draw on a template after each plugin start spends 26 s decoding the template picture; later draws spend 1-3 s on the panel. (any number may be chosen)
+> → Accept — None of the above, let's try and build a native solution.
+
+> [!note] Answered in the bar, asked by agent:claude — 2026-12-18 (user:edwin)
+> Panel speed: should I plan a probe of native PNG decoding (a small Kotlin module built by Supernote's own build script, shipped as app.npk) to replace the 26 s JavaScript decode? This replaces the earlier speed card 646c352f1070.
+> → Accept — option 2: Probe + cache: Plan the probe, and also the safe fallback now: save each template's ink map to a file and start reading when the screen opens.; It depends on where these saved files are going to exist and how many we expect.
+
+The cockpit wrote both answers into FEAT-0013, the focus item when the cards were filed; they were moved here. The cache and the early read are [[TASK-0100-Remember-Template-Ink-Maps-And-Read-Early]], which answers where the files live and how many there are.

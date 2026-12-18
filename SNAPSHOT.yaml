@@ -55,7 +55,7 @@ counters:
   REQ: 0
   RISK: 9
   REL: 3
-  TASK: 99
+  TASK: 100
   TST: 15
   WF: 3 # high-water mark only. WF-0001..0003 were removed 2026-08-14 (they restated tools/); counters never fall, so 3 stays and the next project-authored workflow is WF-0004
 
@@ -153,7 +153,7 @@ items:
       title: "The panel is found in about a second: the template picture is decoded natively"
       status: planned
       owner: "user:edwin"
-      tasks: ["TASK-0097", "TASK-0098", "TASK-0099"]
+      tasks: ["TASK-0097", "TASK-0098", "TASK-0099", "TASK-0100"]
       risks: ["RISK-0004", "RISK-0008"]
     FEAT-0009:
       file: "docs/features/panel-edges-from-several-layers/FEAT-0009-Panel-Edges-From-Several-Layers.md"
@@ -197,6 +197,10 @@ items:
       parent: FEAT-0016
     TASK-0099:
       file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0099-Native-Decoding-In-Every-Panel-Plugin.md
+      status: backlog
+      parent: FEAT-0016
+    TASK-0100:
+      file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0100-Remember-Template-Ink-Maps-And-Read-Early.md
       status: backlog
       parent: FEAT-0016
     TASK-0096:
@@ -763,7 +767,7 @@ metrics:
     features_done: 8
     phases_total: 1
     phases_done: 0
-    tasks_total: 99
+    tasks_total: 100
     tasks_done: 77
     tests_total: 4
     tests_passing: 0
