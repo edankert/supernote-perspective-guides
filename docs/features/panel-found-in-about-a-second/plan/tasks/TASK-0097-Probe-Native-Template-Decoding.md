@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0097
 title: "Probe native decoding of the template picture"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-18
@@ -51,6 +51,9 @@ The plugin gets a small Android module that decodes the template picture in nati
 - `npm run build:plugin` made version 1.2.1 (versionCode 77) in 164 s. The `.snplg` holds `app.npk` (7.0 MB, its `classes14.dex` holds the module), and the generated `PluginConfig.json` has `nativeCodePackage` and `reactPackages`. The build time before the native module was not measured; the gradle step is the whole addition.
 - Reading chosen: in the timings, `readMs` now covers the native decode on the native path and `decodeMs` is near zero; the PGTIME native line gives the real figure.
 - Not done here: nothing was sent to the tablet; [[TASK-0098-Run-The-Native-Decode-On-The-Tablet]] runs 1.2.1 there. Not ticked by evidence on the tablet: none of this task's boxes needed it.
+
+## Closed (2026-12-18)
+- The tablet run in [[TASK-0098-Run-The-Native-Decode-On-The-Tablet]] passed on 1.2.1, so this task is done. The first template read took 573 ms natively, against 25268 ms for the JavaScript decode of the same picture.
 
 ## Handoff (2026-12-18)
 - **Done:** the native decoder and its JavaScript fallback are built and committed (77d5295). Build 1.2.1 is in `build/outputs/PerspectiveGuides.snplg` with `app.npk` inside it. `npm test`: 14 suites, 632 passed.

@@ -2,7 +2,7 @@
 type: "[[test]]"
 id: TST-0015
 title: "The panel is found in about a second on a Supernote"
-status: draft
+status: active
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-18
@@ -52,4 +52,9 @@ A note page with a comic template of several panels, and the probe build from [[
 - The time of the rest of the draw (inserting lines): that is [[RISK-0002-Line-Insert-Speed]].
 
 ## Evidence (fill after running)
-- Not run yet.
+- Build 1.2.1 (versionCode 77), run by Edwin on 2026-12-18 at 13:21 on the Supernote Nomad, a comic-template page; the device log was read over USB. The result is in the working ledger for the Supernote as a pass.
+- The package loaded: "load nativeCodePackage:.../app_1797600067029.npk" and "getPackages packageName:com.perspectiveguides.TemplateDecoderPackage".
+- First draw after a plugin start: "PGTIME panel: native decode 573 ms (in Kotlin 253 ms)", under 2000. The JavaScript decode of the same picture took 25268 ms (unpack 11851, unfilter 13417).
+- "ink cells native 4422, js 4422, differ 0".
+- Both draws made 57 lines, the same as the 1.2.0 build on the same page at 13:18 and 13:19, so the panel is the same. The second draw read the template from memory in 23 ms.
+- Other times: getElements 1609 ms, flood fill about 750 ms, insertElements for 57 lines about 6.5 s.

@@ -28,7 +28,7 @@ retention:
   derive_fields: true      # title/goal derived from the note
   derive_lists: true       # reverse lists follow the child notes (ADR-0048)
   prune_window: 25         # keep N most recent terminal items per collection
-  note: "Now: section 1 of the 1.2.0 release test is recorded (TST-0004 and TST-0005 pass; ISS-0008, ISS-0009 and ISS-0010 filed). FEAT-0003 and FEAT-0004 each need an independent review. FEAT-0002 is done (round 2 approved, TST-0003 a fail under Edwin's waiver, ISS-0007 open). FEAT-0011 is done."
+  note: "Now: nothing is being worked. FEAT-0016 (native template decode) passed its tablet run on 1.2.1: the first template read takes 573 ms, not 26 s (TASK-0097 and TASK-0098 are done); TASK-0099 and TASK-0100 wait for Edwin's decision. 1.3.0 (FEAT-0013, FEAT-0012, FEAT-0010, FEAT-0009) stays planned in the order in FEAT-0013's plan."
 
 docs_system:
   source_of_truth: SNAPSHOT.yaml
@@ -63,7 +63,7 @@ counters:
 focus:
   phase: ""        # Active development phase (PHASE-### note link/ID preferred)
   feature: "FEAT-0016"
-  task: "TASK-0097"
+  task: ""
   note: "Now: Edwin said \"Make it so\" on 2026-12-18 (cockpit card 8507d776400e) to a probe of native template decoding, FEAT-0016. TASK-0097 builds a Kotlin module that decodes the template picture natively, to cut the 26 s first template read to about a second; TASK-0098 is Edwin's tablet run. 1.3.0 (FEAT-0013, FEAT-0012, FEAT-0010, FEAT-0009) stays planned in the order in FEAT-0013's plan; FEAT-0016 has no release and is a candidate for 1.3.0 if the probe passes."
   issue: ""
   release: ""
@@ -189,11 +189,11 @@ items:
   tasks:
     TASK-0097:
       file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0097-Probe-Native-Template-Decoding.md
-      status: doing
+      status: done
       parent: FEAT-0016
     TASK-0098:
       file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0098-Run-The-Native-Decode-On-The-Tablet.md
-      status: backlog
+      status: done
       parent: FEAT-0016
     TASK-0099:
       file: docs/features/panel-found-in-about-a-second/plan/tasks/TASK-0099-Native-Decoding-In-Every-Panel-Plugin.md
@@ -768,7 +768,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 100
-    tasks_done: 77
+    tasks_done: 79
     tests_total: 4
     tests_passing: 0
     tests_failing: 0
