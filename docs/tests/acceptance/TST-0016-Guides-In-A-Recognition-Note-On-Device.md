@@ -30,7 +30,7 @@ after: ["[[TST-0005-Redesigned-Guides-Screen-On-Device]]"]
 # Guides in a real-time recognition note on a Supernote
 
 ## Purpose
-Shows on the tablet that Perspective Guides draws its guides in a real-time recognition note the way it does in a PDF, that the note does not turn the guides into text, and what one tap on undo does afterwards.
+Shows on the tablet that Perspective Guides draws its guides in a real-time recognition note the way it does in a PDF, that the note does not turn the guides into text, whether the sticker route (one undo) works there, and what one tap on undo does afterwards.
 
 ## Setup
 A real-time recognition note with a few lines of handwriting that the note has already turned into text, and room on the page for marks. The 1.3.0 build installed. A USB cable for the device log is optional; the steps can be read without it.
@@ -45,12 +45,12 @@ A real-time recognition note with a few lines of handwriting that the note has a
 7. Open the toolbar's "Perspective" button on the same page, set a point, and tap "Draw fan".
 
 ## Expect
-- Step 2: no "Old guides", "Panel edges" or "Layer" row, and a sentence saying the guides go on the page because these notes have no layers. Under it, word for word: "Drawing here clears undo, so writing from before the guides can't be undone." The refusal sentence of 1.2.0 ("These notes have no layers, so Perspective Guides can't draw in them") is gone.
-- Step 3: the guides are on the page, as in a PDF.
+- Step 2: no "Old guides", "Panel edges" or "Layer" row, and a sentence saying the guides go on the page because these notes have no layers. No undo sentence yet. The refusal sentence of 1.2.0 ("These notes have no layers, so Perspective Guides can't draw in them") is gone.
+- Step 3: the guides are on the page, as in a PDF. The device log (`PGLOG draw:` lines) names the route: "recognition note, sticker placed; undo works" when the device accepted the sticker, or "by way of insertPageElements, because the sticker route was refused". Write down which. After the second route only, the screen stays open and says word for word: "Drawing here clears undo, so writing from before the guides can't be undone."
 - Step 4: the recognised text is the same as before the draw. No guide line has become a letter, a word or a shape in it.
 - Step 5: the new word is recognised as usual, also where it crosses a guide.
-- Step 6: what undo takes away is written down: all the guides, one line, the handwritten word, or nothing because undo is greyed out. Undo greyed out passes, because step 2 said so: Edwin accepted a cleared undo for 1.3.0 on 2026-12-18 ([[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]] open question 4). If undo still works, the undo sentence of step 2 is untrue; the step fails until that sentence is taken out.
-- Step 7: the fan screen shows the same undo sentence before "Draw fan", and the fan is drawn on the page, with no "Old guides" row.
+- Step 6: what undo takes away is written down. After a sticker draw one undo takes away all the guides (and not the handwriting from before them); the word of step 5 comes off first if it was written after. After an `insertPageElements` draw, undo may be greyed out, which passes, because the screen said so (Edwin accepted a cleared undo for 1.3.0 on 2026-12-18, [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]] open question 4). If that draw leaves undo working, the sentence is untrue and is taken out before the release.
+- Step 7: the fan is drawn on the page, with no "Old guides" row, by the same route as step 3, and the undo sentence shows after it only when that route was the second.
 
 ## Not this check
 - Guides in a standard note or a PDF: [[TST-0005-Redesigned-Guides-Screen-On-Device]].

@@ -9,7 +9,7 @@
  * points of each inserted element, and which elements were deleted. Geometry is compared with a tolerance in page pixels
  * (test-support/draw.ts), because the plugin rounds every point to a whole pixel.
  */
-import {PDF_LAYER_MESSAGE, RECOGNITION_NOTE_MESSAGE, progressBar} from '../../src/plan';
+import {PDF_LAYER_MESSAGE, RECOGNITION_NOTE_MESSAGE, RECOGNITION_UNDO_WARNING, progressBar} from '../../src/plan';
 import {BACKGROUND, MAIN, installFileFetch, lineElement, sdk, type Pt} from '../../test-support/sdk';
 import {encodePng} from '../../test-support/template';
 import {
@@ -412,13 +412,36 @@ describe('part 1: straight guides', () => {
     });
   });
 
-  it('TASK-0104 (TST-0013): a draw in a recognition note inserts every guide in one insertPageElements call and makes, clears and removes nothing', async () => {
+  it('TASK-0104 (TST-0013): a draw in a recognition note places one sticker, makes no layer call and shows no undo sentence', async () => {
     sdk.setNote({layers: [MAIN, BACKGROUND]});
     putMarksInNote(xOnly);
     sdk.fail('PluginFileAPI', 'getLayers', 804, 'real-time recognition note');
     const screen = await open(xOnly);
     expect(screen.has(RECOGNITION_NOTE_MESSAGE)).toBe(true);
+    const readsBefore = sdk.callsTo('getLayers').length;
     await draw(screen);
+
+    // The one getLayers of the draw is how it learns the note has no layers.
+    expect(sdk.callsTo('getLayers').length - readsBefore).toBe(1);
+    expect(sdk.callsTo('convertElement2Sticker')).toHaveLength(1);
+    expect(sdk.callsTo('insertSticker')).toHaveLength(1);
+    for (const name of ['insertPageElements', 'insertElements', 'insertLayer', 'modifyLayers', 'deleteElements', 'clearLayerElements', 'reloadFile']) {
+      expect(sdk.callsTo(name)).toHaveLength(0);
+    }
+    expect(screen.hasPart('clears undo')).toBe(false);
+    expect(sdk.callsTo('closePluginView')).toHaveLength(1);
+  });
+
+  it('TASK-0104 (TST-0013): a refused insertSticker in a recognition note falls back to one insertPageElements call and shows the undo sentence', async () => {
+    sdk.setNote({layers: [MAIN, BACKGROUND]});
+    putMarksInNote(xOnly);
+    sdk.fail('PluginFileAPI', 'getLayers', 804, 'real-time recognition note');
+    sdk.fail('PluginCommAPI', 'insertSticker', 1, 'refused');
+    const screen = await open(xOnly);
+    await screen.press('Draw');
+    await screen.wait(CLOSE_WAIT_MS);
+    expect(screen.hasPart(RECOGNITION_UNDO_WARNING)).toBe(true);
+    expect(sdk.callsTo('closePluginView')).toHaveLength(0);
 
     expect(sdk.callsTo('insertPageElements')).toHaveLength(1);
     for (const name of ['insertElements', 'insertLayer', 'modifyLayers', 'deleteElements', 'clearLayerElements']) {
@@ -428,7 +451,6 @@ describe('part 1: straight guides', () => {
     expect(inserted.length).toBeGreaterThan(24);
     expect(inserted.every(g => g.layerNum === undefined)).toBe(true);
     expect(sortGuides(inserted, [X_CENTRE], 2).rest).toEqual([]);
-    expect(sdk.callsTo('closePluginView')).toHaveLength(1);
   });
 
   it('TST-0003.17 (step 21): a box face gives fans from both box points, one of them off the page, and vertical lines', async () => {

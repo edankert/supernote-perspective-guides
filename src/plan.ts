@@ -117,7 +117,7 @@ export const NO_LAYERS_MESSAGE = "This note has no layer to draw on, so Perspect
 /** What a real-time recognition note shows in place of the layer row: it has no layers, and the guides go on the page with the writing (TASK-0104). */
 export const RECOGNITION_NOTE_MESSAGE = 'This is a real-time recognition note. It has no layers, so the guides go on the page with your writing.';
 
-/** The warning under it, on both screens, before every draw: the plugin cannot read the undo state, so it always warns (Edwin, 2026-12-18). */
+/** The warning shown after a draw in a recognition note that went through insertPageElements (the sticker was refused), which may clear undo (Edwin, 2026-12-18). */
 export const RECOGNITION_UNDO_WARNING = "Drawing here clears undo, so writing from before the guides can't be undone.";
 
 /** The error code the device gives when a plugin asks for the layers of a real-time recognition note (seen 2026-12-10). */

@@ -6,7 +6,7 @@
  *
  * The tests render App.tsx as it is. Nothing here checks how the screen looks on the tablet (step 67).
  */
-import {CURVED_NEEDS_MESSAGE, PAGE_FULL_MESSAGE, RECOGNITION_NOTE_MESSAGE, RECOGNITION_UNDO_WARNING, ROW_DESCRIPTIONS} from '../../src/plan';
+import {CURVED_NEEDS_MESSAGE, PAGE_FULL_MESSAGE, RECOGNITION_NOTE_MESSAGE, ROW_DESCRIPTIONS} from '../../src/plan';
 import {lineElement, MAIN, BACKGROUND, sdk} from '../../test-support/sdk';
 import {boxFace, frame, parallelLines, xMark} from '../../test-support/shapes';
 import {forgetModules, mountScreen, unmountAll, type Screen} from '../../test-support/screen';
@@ -478,17 +478,17 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     expect(screen.isDisabled('Draw')).toBe(false);
   });
 
-  it('TASK-0104: the guides screen and the fan screen of a recognition note both say, word for word, that drawing clears undo', async () => {
+  it('TASK-0104: the guides screen and the fan screen of a recognition note keep the undo sentence back until a draw went the old way', async () => {
     setUp(xMark(960, 1000));
     sdk.fail('PluginFileAPI', 'getLayers', 804, 'real-time recognition note');
     const guidesScreen = await openGuides();
-    expect(guidesScreen.has("Drawing here clears undo, so writing from before the guides can't be undone.")).toBe(true);
-    expect(guidesScreen.has(RECOGNITION_UNDO_WARNING)).toBe(true);
+    expect(guidesScreen.has(RECOGNITION_NOTE_MESSAGE)).toBe(true);
+    expect(guidesScreen.hasPart('clears undo')).toBe(false);
     unmountAll();
 
     const fanScreen = await mountScreen();
     await fanScreen.pressFan();
-    expect(fanScreen.has("Drawing here clears undo, so writing from before the guides can't be undone.")).toBe(true);
+    expect(fanScreen.hasPart('clears undo')).toBe(false);
     expect(fanScreen.has(RECOGNITION_NOTE_MESSAGE)).toBe(true);
     expect(fanScreen.rows()).toEqual(['Number of lines', 'Line colour', 'Line width', 'Horizon']);
     expect(fanScreen.isDisabled('Draw fan')).toBe(false);

@@ -72,8 +72,8 @@ The build order across all of 1.3.0 is in FEAT-0013's plan; this feature's own o
 ## Acceptance
 - In a real-time recognition note, "Draw guides" and "Draw fan" draw the guides on the page, with the same rows as in a PDF and a sentence that says why.
 - The note's recognised text does not change because of the guides.
-- Before a draw in a recognition note, the guides screen and the fan screen say that drawing clears undo, in the exact sentence of [[TASK-0104-A-Recognition-Note-Draws-Guides-As-A-PDF-Does]]. A computer test checks that sentence on both screens, and that a standard note and a PDF do not show it.
-- If a draw in a recognition note empties the undo history, that is accepted for 1.3.0 (Edwin, 2026-12-18, open question 4). If it does not, the undo sentence is taken out before the release.
+- A draw in a recognition note puts its guides on the page as one sticker (the route of [[FEAT-0015-Undo-A-Drawing-With-One-Tap]], without layer switching), so one undo takes them away. If the device refuses a sticker step, one `insertPageElements` call follows and the screen then says, in the exact sentence of [[TASK-0104-A-Recognition-Note-Draws-Guides-As-A-PDF-Does]], that drawing clears undo. Computer tests check both routes, and that a standard note and a PDF do not show the sentence. The tablet shows which route the device accepts ([[TST-0016-Guides-In-A-Recognition-Note-On-Device]]).
+- If a draw by way of `insertPageElements` in a recognition note empties the undo history, that is accepted for 1.3.0 (Edwin, 2026-12-18, open question 4). If it does not, the undo sentence is taken out before the release.
 - In a standard note and in a PDF nothing changes.
 - `npm test` passes, and CI is green.
 

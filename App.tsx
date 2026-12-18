@@ -41,7 +41,6 @@ import {
   horizonWidth,
   layersVerdict,
   layersTopFirst,
-  RECOGNITION_UNDO_WARNING,
   guidesRows,
   ROW_DESCRIPTIONS,
   type RowKey,
@@ -858,7 +857,6 @@ function App(): React.JSX.Element {
                 () => setSubPage('layer'),
               )}
             {layerVerdict.message && (input || (page && (isNote || recognition))) && <Text style={styles.found}>{layerVerdict.message}</Text>}
-            {recognition && page && <Text style={styles.found}>{RECOGNITION_UNDO_WARNING}</Text>}
 
           </ListWindow>
           {footer('Draw', canDraw, drawGuides)}
@@ -885,7 +883,6 @@ function App(): React.JSX.Element {
                 () => setSubPage('layer'),
               )}
             {(noLayers || recognition) && <Text style={styles.found}>{layerVerdict.message}</Text>}
-            {recognition && <Text style={styles.found}>{RECOGNITION_UNDO_WARNING}</Text>}
           </ListWindow>
           {footer('Draw fan', !!page && !busy && !noLayers, draw)}
         </>

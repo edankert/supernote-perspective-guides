@@ -26,7 +26,7 @@ This is the first time the plugin draws in a recognition note on the tablet. Edw
 ## Definition of Done
 - [ ] [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] is set from `draft` to `active` before the session.
 - [ ] Every step of TST-0016 on the build of TASK-0096, with one ledger entry in `docs/releases/ledgers/WORKING-supernote.json`.
-- [ ] The device log (`adb logcat -d -s ReactNativeJS` for PGTIME lines, and `adb logcat | grep -E "RedoUndoStack|setUndoState"` for the undo list) is read after the run. Notes say whether `insertPageElements` answered with an error code, whether the recognised text changed, and what one undo took away.
+- [ ] The device log (`adb logcat -d -s ReactNativeJS` for PGTIME lines, and `adb logcat | grep -E "RedoUndoStack|setUndoState"` for the undo list) is read after the run. Notes say whether the sticker went in (the `PGLOG draw:` line names the route), whether one undo then removes the guides and earlier writing stays undoable, whether `insertPageElements` answered with an error code, whether the recognised text changed, and what one undo took away.
 - [ ] Step 6, undo, is judged against Edwin's answer to FEAT-0008 open question 4 ("Accept, say so"): undo may be cleared, as long as the screen said so in step 2. If undo was not cleared, the sentence about undo is untrue, and it is taken out before the release.
 - [ ] If the tablet refused the lines, or the note read them as handwriting: Edwin is asked whether to keep refusing recognition notes (the recommendation in FEAT-0008 open question 3), and TASK-0104 is taken back out of the release build if he agrees.
 - [ ] Anything that does not hold is fixed in this feature, or filed as an issue when its cause is not known.

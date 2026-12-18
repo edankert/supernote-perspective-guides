@@ -6,7 +6,7 @@ import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, fillInkIslands, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
-import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, LEFT_ON_LAYER_MESSAGE, MAKE_SECONDS_PER_GUIDE, MISPLACED_MESSAGE, PLACE_SECONDS, UNDO_LOST_MESSAGE, boundsOf, lassoVerdict, oldGuidesLasso, type OldGuidesLasso, boxFor, lassoBox, sameBox, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, pickableLayers, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
+import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, LEFT_ON_LAYER_MESSAGE, MAKE_SECONDS_PER_GUIDE, MISPLACED_MESSAGE, PLACE_SECONDS, RECOGNITION_UNDO_WARNING, UNDO_LOST_MESSAGE, boundsOf, lassoVerdict, oldGuidesLasso, type OldGuidesLasso, boxFor, lassoBox, sameBox, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, pickableLayers, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 import {newDrawingId, writeTag} from './tag';
 
@@ -419,12 +419,12 @@ export async function drawSegments(
   });
 
   /** A PDF, and a recognition note, have no layers: every line goes in one call on the page's current layer. */
-  const insertOnCurrentLayer = async (note: string): Promise<DrawReport> => {
-    const elements = await makeElements(segments, page.page, null, style, colours, extra.widths, tags);
+  const insertOnCurrentLayer = async (note: string, made?: Record<string, unknown>[], undoLost?: boolean): Promise<DrawReport> => {
+    const elements = made ?? (await makeElements(segments, page.page, null, style, colours, extra.widths, tags));
     layerName = 'current layer';
     const res = (await PluginCommAPI.insertPageElements(elements, page.page, null)) as ApiResponse<boolean>;
     const ok = !!res?.success && res.result !== false;
-    return report(ok, ok ? null : describeError(res), -1, false, 0, note);
+    return {...report(ok, ok ? null : describeError(res), -1, false, 0, note), ...(undoLost && ok ? {undoLost: true} : {})};
   };
 
   if (!isNoteFile(page.filePath)) {
@@ -435,8 +435,30 @@ export async function drawSegments(
   await timed('draw: save note', () => saveNote());
   const layersRes = (await timed('draw: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
   if (isRecognitionNote(layersRes)) {
-    // TASK-0104: no layers, so no layer call and no removal; the insert may clear the undo history, which the screens say.
-    return insertOnCurrentLayer('Recognition note: guides go on the page with your writing.');
+    // TASK-0104: no layers, so no layer call and no removal. The guides go on as one sticker (the route of TASK-0107, without
+    // the layer switching); when a step is refused, one insertPageElements call follows, which may clear the undo history.
+    say('make', 'Preparing the guides', undefined, Math.max(1, segments.length * MAKE_SECONDS_PER_GUIDE));
+    const made = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, null, style, colours, extra.widths, tags));
+    const stickerPath = await writeSticker(made);
+    let placed: 'works' | 'refused' | 'lost' = 'refused';
+    if (stickerPath !== null) {
+      try {
+        say('draw', made.length === 1 ? 'Drawing 1 guide' : 'Drawing ' + made.length + ' guides', undefined, PLACE_SECONDS);
+        placed = await placeSticker(stickerPath, boundsOf(segments.flatMap(pointsOf)));
+      } finally {
+        await removeStickerFile(stickerPath);
+      }
+      if (placed === 'lost') {
+        throw new Error(MISPLACED_MESSAGE);
+      }
+    }
+    if (placed === 'works') {
+      console.log('PGLOG draw: recognition note, sticker placed; undo works');
+      layerName = 'current layer';
+      return report(true, null, -1, false, 0, 'Recognition note: guides go on the page with your writing; undo removes them.');
+    }
+    console.log('PGLOG draw: recognition note, by way of insertPageElements, because the sticker route was refused');
+    return insertOnCurrentLayer('Recognition note: guides go on the page with your writing. ' + RECOGNITION_UNDO_WARNING, made, true);
   }
   if (!layersRes?.success || !Array.isArray(layersRes.result)) {
     throw new Error('getLayers failed: ' + describeError(layersRes));
