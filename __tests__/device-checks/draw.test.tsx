@@ -1009,3 +1009,82 @@ describe('a panel from the template that holds ink which closes nothing off', ()
     }
   });
 });
+
+describe('every guide line carries the pg1 tag (TASK-0073)', () => {
+  type Tagged = {numInPage?: number; layerNum?: number; userData?: unknown; geometry?: {points?: Pt[]; penWidth?: number} | null};
+  /** The tags of the guides in the note's elements now, as [drawing id, part]. */
+  const tagsIn = (elements: Tagged[]): string[][] => elements.map(el => String(el.userData).split('|'));
+  const guideElements = (layer: number): Tagged[] => sdk.note.elements.filter(e => e.layerNum === layer) as Tagged[];
+
+  it('Draw guides: every line has pg1, one id for the draw, and the horizon, verticals and fans have their parts', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly);
+    const tags = tagsIn(guideElements(GUIDES_ID));
+    expect(tags.length).toBeGreaterThan(24);
+    expect(tags.every(t => t[0] === 'pg1' && /^[0-9a-z]{6}$/.test(t[1]))).toBe(true);
+    expect(new Set(tags.map(t => t[1])).size).toBe(1);
+    expect(tags.filter(t => t[2] === 'horizon')).toHaveLength(1);
+    expect(tags.filter(t => t[2] === 'vertical').length).toBeGreaterThanOrEqual(1);
+    expect(tags.filter(t => t[2] === 'guide').length).toBeGreaterThanOrEqual(24);
+    expect(tags.every(t => ['horizon', 'vertical', 'guide'].includes(t[2]))).toBe(true);
+    // The horizon is the thick one and each vertical line is vertical: the part matches the line.
+    for (const el of guideElements(GUIDES_ID)) {
+      const part = String(el.userData).split('|')[2];
+      const pts = el.geometry?.points as Pt[];
+      expect(part === 'horizon').toBe(el.geometry?.penWidth === 200);
+      expect(part === 'vertical').toBe(pts.every(p => p.x === pts[0].x));
+    }
+  });
+
+  it('Draw guides with Curved: every curve has pg1 and one id, with a horizon and vertical, guide and grid lines', async () => {
+    noteWith(curvedMarks);
+    await drawFrom(curvedMarks, async s => {
+      await s.press('Curved');
+      await s.press('OFF', 'Floor grid');
+    });
+    const tags = tagsIn(guideElements(GUIDES_ID));
+    expect(tags.length).toBeGreaterThan(10);
+    expect(tags.every(t => t[0] === 'pg1')).toBe(true);
+    expect(new Set(tags.map(t => t[1])).size).toBe(1);
+    expect(new Set(tags.map(t => t[2]))).toEqual(new Set(['horizon', 'guide', 'vertical', 'grid']));
+  });
+
+  it('Draw fan: every line has pg1 and one id, one horizon and the rest guide lines', async () => {
+    sdk.setLasso([]);
+    sdk.setNote({layers: [MAIN, BACKGROUND]});
+    const screen = await mountScreen();
+    await screen.pressFan();
+    await screen.press('Draw fan');
+    await screen.wait(CLOSE_WAIT_MS);
+    const tags = tagsIn(guideElements(GUIDES_ID));
+    expect(tags.length).toBeGreaterThan(24);
+    expect(tags.every(t => t[0] === 'pg1')).toBe(true);
+    expect(new Set(tags.map(t => t[1])).size).toBe(1);
+    expect(tags.filter(t => t[2] === 'horizon')).toHaveLength(1);
+    expect(tags.filter(t => t[2] === 'guide')).toHaveLength(tags.length - 1);
+  });
+
+  it('two draws have two ids; a second draw with Replace removes the tagged lines of the first and leaves an fg1 line and the log says how many were tagged', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly);
+    const firstId = String(guideElements(GUIDES_ID)[0].userData).split('|')[1];
+    const first = guideElements(GUIDES_ID).map(e => e.numInPage as number);
+    // Figure Guides' default pen is this plugin's own pen: width 100, colour 201.
+    const figure = sdk.addElement({...lineElement(GUIDES_ID, [at(300, 1500), at(900, 1700)], {penColor: 201, penWidth: 100}), userData: 'fg1|k3x9a2|ball'});
+    unmountAll();
+
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await drawFrom(xOnly, async () => {}, 'carry');
+      expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(first));
+      expect(noteNumbers()).toContain(figure.numInPage);
+      const after = guideElements(GUIDES_ID).filter(e => e.numInPage !== figure.numInPage);
+      const ids = new Set(tagsIn(after).map(t => t[1]));
+      expect(ids.size).toBe(1);
+      expect(ids.has(firstId)).toBe(false);
+      expect(log.mock.calls.map(c => String(c[0]))).toContain('PGLOG removed ' + first.length + ' old guides, ' + first.length + ' with the pg1 tag');
+    } finally {
+      log.mockRestore();
+    }
+  });
+});

@@ -7,7 +7,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
 import {BUTTON_GUIDES} from './src/buttons';
-import {curvedGuides, fanWithHorizon, guideLines, paintCurves, paintGuides, type CurvedLines, type GuideLines, type TwoPointsChoice} from './src/guides';
+import {addCurvedLines, addGuideLines, curvedGuides, fanWithHorizon, guideLines, paintCurves, paintGuides, type CurvedLines, type GuideLines, type TwoPointsChoice} from './src/guides';
 import {readMarks, type MarksResult} from './src/marks';
 import {fanTowardHorizon, pageRect, type Rect} from './src/perspective';
 import {
@@ -24,8 +24,8 @@ import {
   BEND_DEFAULT,
   type BendChoice,
   TWO_POINTS_CHOICES,
-  cutCurves,
-  cutGuides,
+  cutCurvedLines,
+  cutGuideLines,
   describeMarks,
   guidesInput,
   guidesScreenState,
@@ -407,7 +407,7 @@ function App(): React.JSX.Element {
           onPicked ? [pageRect(page.size)] : null,
           {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
           painted.map(p => p.penColor),
-          {widths: painted.map(p => p.penWidth), oldGuides, ...(onPicked ? {layer: {kind: 'existing' as const, layerId: layerPick as number}} : {})},
+          {widths: painted.map(p => p.penWidth), parts: painted.map(p => p.part), oldGuides, ...(onPicked ? {layer: {kind: 'existing' as const, layerId: layerPick as number}} : {})},
         ),
       );
       await finishDraw(drawn);
@@ -449,8 +449,7 @@ function App(): React.JSX.Element {
           setMessage(CURVED_NEEDS_MESSAGE);
           return;
         }
-        curves.horizons.push(...one.horizons);
-        curves.others.push(...one.others);
+        addCurvedLines(curves, one);
       }
     } else {
       found = await prepareTemplateRegion(p, markCentre(lasso), lasso, stopAt, () => setMessage(READING_TEMPLATE_MESSAGE));
@@ -462,12 +461,10 @@ function App(): React.JSX.Element {
       }
       if (found.target) {
         const {region} = found.target;
-        curves.horizons.push(...cutCurves(whole.horizons, region, null));
-        curves.others.push(...cutCurves(whole.others, region, null));
+        addCurvedLines(curves, cutCurvedLines(whole, region, null));
         removeIn = [found.target.bounds];
       } else {
-        curves.horizons.push(...whole.horizons);
-        curves.others.push(...whole.others);
+        addCurvedLines(curves, whole);
       }
     }
     if (curves.horizons.length + curves.others.length === 0) {
@@ -482,7 +479,7 @@ function App(): React.JSX.Element {
       removeIn,
       {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
       painted.map(c => c.penColor),
-      {widths: painted.map(c => c.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
+      {widths: painted.map(c => c.penWidth), parts: painted.map(c => c.part), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
     );
     await finishDraw(drawn);
   }, [count, spokes, bend, twoPoints, grid, shade, horizon, lasso, stopAt, layerChoice, oldGuides, finishDraw]);
@@ -514,18 +511,14 @@ function App(): React.JSX.Element {
           // Frames drawn by hand win over template boxes.
           for (const rect of targetRects(panels, page.size)) {
             const one = guideLines(points, rect, count, {verticals, tilt, floorGrid: grid});
-            lines.horizons.push(...one.horizons);
-            lines.others.push(...one.others);
+            addGuideLines(lines, one);
           }
         } else {
           found = await prepareTemplateRegion(page, markCentre(lasso), lasso, stopAt, () => setMessage(READING_TEMPLATE_MESSAGE));
           if (found.target) {
             const whole = guideLines(points, found.target.bounds, count, {verticals, tilt, floorGrid: grid});
             const region = found.target.region;
-            lines = await timed('panel: cut guides', async () => ({
-              horizons: cutGuides(whole.horizons, points, region, null),
-              others: cutGuides(whole.others, points, region, null),
-            }));
+            lines = await timed('panel: cut guides', async () => cutGuideLines(whole, points, region, null));
             removeIn = [found.target.bounds];
           } else {
             lines = guideLines(points, targetRects([], page.size)[0], count, {verticals, tilt, floorGrid: grid});
@@ -543,7 +536,7 @@ function App(): React.JSX.Element {
           removeIn,
           {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
           painted.map(p => p.penColor),
-          {widths: painted.map(p => p.penWidth), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
+          {widths: painted.map(p => p.penWidth), parts: painted.map(p => p.part), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
         );
         await finishDraw(drawn);
       });

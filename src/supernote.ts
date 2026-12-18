@@ -6,8 +6,9 @@ import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, fillInkIslands, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
-import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, PAGE_FULL_MESSAGE, guideElementsToRemove, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
+import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, PAGE_FULL_MESSAGE, guideElementsToRemove, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
+import {newDrawingId, writeTag} from './tag';
 
 /** Pen colours the SDK accepts. */
 export const PEN_COLOR = {black: 0, darkGray: 157, lightGray: 201, white: WHITE_PEN} as const;
@@ -341,6 +342,7 @@ export async function makeElements(
   style: {penColor: number; penWidth: number},
   colours?: number[],
   widths?: number[],
+  tags?: string[],
 ): Promise<Record<string, unknown>[]> {
   const elements: Record<string, unknown>[] = [];
   for (const [i, s] of segments.entries()) {
@@ -357,6 +359,9 @@ export async function makeElements(
       penColor: colours?.[i] ?? style.penColor,
       penWidth: widths?.[i] ?? style.penWidth,
     });
+    if (tags?.[i]) {
+      el.userData = tags[i];
+    }
     elements.push(el);
   }
   return elements;
@@ -377,6 +382,8 @@ export async function makeElements(
  * A segment may be a list of points: it is inserted as one `straightLine` element with many points, which the device
  * draws as a smooth curve (probe, 2026-12-10), still in the guide pen so `isPluginGuide` knows it.
  * `colours` and `extra.widths` (optional) give each segment its own pen colour and width, in the same order; the style is the fallback.
+ * `extra.parts` (optional, same order) names what each line is (`GuidePart`); with it every element carries the tag
+ * `pg1|<drawing id>|<part>` in its `userData`, one new id for the whole call (TASK-0073).
  */
 export async function drawSegments(
   segments: Drawable[],
@@ -384,10 +391,12 @@ export async function drawSegments(
   panels: Rect[] | null,
   style: {penColor: number; penWidth: number} = {penColor: PEN_COLOR.lightGray, penWidth: PEN_WIDTH_MIN},
   colours?: number[],
-  extra: {widths?: number[]; layer?: LayerChoice; region?: CellGrid | null; listed?: LayerElement[]; oldGuides?: OldGuidesChoice} = {},
+  extra: {widths?: number[]; parts?: string[]; layer?: LayerChoice; region?: CellGrid | null; listed?: LayerElement[]; oldGuides?: OldGuidesChoice} = {},
 ): Promise<DrawReport> {
   await ensurePermission(FILE_WRITE);
   const started = Date.now();
+  const drawingId = newDrawingId(started, Math.random());
+  const tags = extra.parts?.map(part => writeTag({drawingId, part}));
   let layerName = GUIDES_LAYER_NAME;
   let kept = false;
   const report = (inserted: boolean, error: string | null, layerId: number, created: boolean, removed: number, note: string): DrawReport => ({
@@ -405,7 +414,7 @@ export async function drawSegments(
   });
 
   if (!isNoteFile(page.filePath)) {
-    const elements = await makeElements(segments, page.page, null, style, colours, extra.widths);
+    const elements = await makeElements(segments, page.page, null, style, colours, extra.widths, tags);
     layerName = 'current layer';
     const res = (await PluginCommAPI.insertPageElements(elements, page.page, null)) as ApiResponse<boolean>;
     const ok = !!res?.success && res.result !== false;
@@ -460,6 +469,7 @@ export async function drawSegments(
           if (del?.success && del.result !== false) {
             removed = nums.length;
             note = 'Removed the old guides in this panel.';
+            console.log('PGLOG removed ' + nums.length + ' old guides, ' + taggedAmong(listed.result, nums) + ' with the pg1 tag');
           }
         }
       }
@@ -479,7 +489,7 @@ export async function drawSegments(
       throw new Error(`Could not make the layer "${target.name}". Nothing was drawn.`);
     }
   }
-  const elements = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths));
+  const elements = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths, tags));
   say('draw', elements.length === 1 ? 'Drawing 1 guide' : 'Drawing ' + elements.length + ' guides', undefined, Math.max(1, elements.length * INSERT_SECONDS_PER_GUIDE));
   const res = (await timed('draw: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
   const ok = !!res?.success && res.result !== false;

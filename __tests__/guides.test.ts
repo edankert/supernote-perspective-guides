@@ -1461,14 +1461,14 @@ describe('the 4-point grid with the floor grid (TASK-0063)', () => {
   }
 
   it('with the flag off, the guides are exactly those drawn before TASK-0063', () => {
-    expect(fourPointGuides({x: 180, y: 420}, {x: 1540, y: 420}, comic, 24)).toEqual(before.level);
-    expect(fourPointGuides({x: 180, y: 420}, {x: 1540, y: 420}, comic, 24, false)).toEqual(before.level);
-    expect(fourPointGuides({x: 180, y: 520}, {x: 1540, y: 340}, comic, 24, false)).toEqual(before.tilted);
-    expect(fourPointGuides({x: 340, y: 900}, {x: 1260, y: 900}, tall, 24, false)).toEqual(before.tall);
-    expect(fourPointGuides({x: 200, y: 1000}, {x: 1200, y: 1000}, above, 24, false)).toEqual(before.ceiling);
-    expect(fourPointGuides({x: 200, y: 900}, {x: 1200, y: 800}, fpPage, 12, false)).toEqual(before.page12);
-    expect(curvedGuides([{x: 200, y: 900}, {x: 1200, y: 900}], fpPage, 24, {twoPoints: 'ends'})).toEqual(before.curvedEnds);
-    expect(curvedGuides([{x: 200, y: 900}, {x: 1200, y: 900}], fpPage, 24, {twoPoints: 'ends', floorGrid: false})).toEqual(before.curvedEnds);
+    expect(bare(fourPointGuides({x: 180, y: 420}, {x: 1540, y: 420}, comic, 24))).toEqual(before.level);
+    expect(bare(fourPointGuides({x: 180, y: 420}, {x: 1540, y: 420}, comic, 24, false))).toEqual(before.level);
+    expect(bare(fourPointGuides({x: 180, y: 520}, {x: 1540, y: 340}, comic, 24, false))).toEqual(before.tilted);
+    expect(bare(fourPointGuides({x: 340, y: 900}, {x: 1260, y: 900}, tall, 24, false))).toEqual(before.tall);
+    expect(bare(fourPointGuides({x: 200, y: 1000}, {x: 1200, y: 1000}, above, 24, false))).toEqual(before.ceiling);
+    expect(bare(fourPointGuides({x: 200, y: 900}, {x: 1200, y: 800}, fpPage, 12, false))).toEqual(before.page12);
+    expect(bare(curvedGuides([{x: 200, y: 900}, {x: 1200, y: 900}], fpPage, 24, {twoPoints: 'ends'})!)).toEqual(before.curvedEnds);
+    expect(bare(curvedGuides([{x: 200, y: 900}, {x: 1200, y: 900}], fpPage, 24, {twoPoints: 'ends', floorGrid: false})!)).toEqual(before.curvedEnds);
   });
 
   it('a level pair in a comic panel: Q is the bottom left corner pulled onto the circle, and the six arcs below give way to 13', () => {
@@ -1782,5 +1782,46 @@ describe('fish-eye spokes closer near the horizon, and a tilted fish-eye horizon
     }
     const three = [{x: -3000, y: 1500}, {x: 4000, y: 1700}, {x: 700, y: -2500}];
     expect(curvedGuides(three, page2, 24, {tilt: t})).toEqual(curvedGuides(three, page2, 24));
+  });
+});
+
+/** The lines of a curved set without their parts, as the saved fixtures hold them. */
+function bare(lines: CurvedLines): {horizons: unknown[]; others: unknown[]} {
+  return {horizons: lines.horizons, others: lines.others};
+}
+
+describe('the part of every guide line (TASK-0073)', () => {
+  const area = {left: 0, top: 0, right: 1404, bottom: 1872};
+  const kinds = (lines: {parts?: string[]}) => [...new Set(lines.parts ?? [])].sort();
+  it('straight guides: the horizon is separate, verticals are vertical, fans are guide, the floor grid is grid; one part per line', () => {
+    const lines = guideLines([{x: 700, y: 900}], area, 12, {floorGrid: true});
+    expect(lines.parts).toHaveLength(lines.others.length);
+    expect(kinds(lines)).toEqual(['grid', 'guide', 'vertical']);
+    const vertical = lines.others.filter((_, i) => lines.parts?.[i] === 'vertical');
+    expect(vertical.length).toBe(12);
+    expect(vertical.every(s => s.a.x === s.b.x)).toBe(true);
+    expect(paintGuides(lines, 201, 157).filter(p => p.part === 'horizon')).toHaveLength(lines.horizons.length);
+  });
+  it('without verticals or grid only guide lines remain, and a tilted horizon keeps its upright lines vertical', () => {
+    expect(kinds(guideLines([{x: 700, y: 900}], area, 12, {verticals: false}))).toEqual(['guide']);
+    const tilted = guideLines([{x: 700, y: 900}], area, 12, {tilt: 0.2, floorGrid: true});
+    expect(kinds(tilted)).toEqual(['grid', 'guide', 'vertical']);
+    expect(tilted.parts).toHaveLength(tilted.others.length);
+  });
+  it('the toolbar fan: one horizon, every ray a guide', () => {
+    const fan = fanWithHorizon(area, {x: 700, y: 900}, [{a: {x: 700, y: 900}, b: {x: 0, y: 0}}]);
+    expect(paintGuides(fan, 201, 157).map(p => p.part)).toEqual(['horizon', 'guide']);
+  });
+  it('curved guides: fish-eye gives guide, vertical and grid; four-point and box give their kinds; one part per curve', () => {
+    const fish = curvedGuides([{x: 700, y: 900}], area, 12, {floorGrid: true})!;
+    expect(fish.parts).toHaveLength(fish.others.length);
+    expect(kinds(fish)).toEqual(['grid', 'guide', 'vertical']);
+    const four = curvedGuides([{x: 300, y: 900}, {x: 1100, y: 900}], area, 12, {twoPoints: 'ends', floorGrid: true})!;
+    expect(four.parts).toHaveLength(four.others.length);
+    expect(kinds(four)).toEqual(['grid', 'guide', 'vertical']);
+    const box = curvedGuides([{x: 300, y: 900}, {x: 1100, y: 900}], area, 12)!;
+    expect(box.parts).toHaveLength(box.others.length);
+    expect(kinds(box)).toEqual(['guide', 'vertical']);
+    expect(paintCurves(fish, 201, 157).filter(p => p.part === 'horizon')).toHaveLength(fish.horizons.length);
   });
 });

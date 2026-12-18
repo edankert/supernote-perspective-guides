@@ -371,7 +371,7 @@ items:
       depends: [TASK-0078]
     TASK-0073:
       file: docs/features/guide-line-tags/plan/tasks/TASK-0073-Guide-Lines-Carry-A-Tag.md
-      status: doing
+      status: done
       parent: FEAT-0012
     TASK-0071:
       file: docs/features/floor-grid-and-tilted-uprights/plan/tasks/TASK-0071-No-Tilt-Sentence-When-The-Tilt-Is-Not-Drawn.md
@@ -843,7 +843,7 @@ metrics:
     phases_total: 1
     phases_done: 0
     tasks_total: 111
-    tasks_done: 87
+    tasks_done: 88
     tests_total: 4
     tests_passing: 0
     tests_failing: 0

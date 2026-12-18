@@ -4,6 +4,7 @@
  */
 
 import {GUIDE_WIDTH} from './marks';
+import type {GuidePart} from './tag';
 import {ACROSS_MIN_GAP_PX, acrossStep, floorGrid} from './grid';
 import {clipToPage, fanDirections, fanOverRect, fanTowardHorizon, horizonQuarterAngles} from './perspective';
 import type {Point, Rect, Segment} from './perspective';
@@ -213,14 +214,30 @@ function horizonsFor(rect: Rect, points: Point[]): Segment[] {
   return line ? [line] : [];
 }
 
-/** Guide lines split into the horizons (drawn in a darker grey) and everything else; no line is in both or twice. */
-export type GuideLines = {horizons: Segment[]; others: Segment[]};
+/**
+ * Guide lines split into the horizons (drawn in a darker grey) and everything else; no line is in both or twice.
+ * `parts[i]` is the kind of `others[i]` (the tag's part, TASK-0073); a list with no `parts` is all 'guide'. Horizons are all 'horizon'.
+ */
+export type GuideLines = {horizons: Segment[]; others: Segment[]; parts?: GuidePart[]};
 
-/** Removes lines lying along an earlier one (horizons first), then splits the result back into horizons and others. */
-function splitHorizons(horizons: Segment[], others: Segment[]): GuideLines {
+/** The part of each of `lines.others`, 'guide' for every line when the lines carry no parts. */
+export function partsOfOthers(lines: {others: unknown[]; parts?: GuidePart[]}): GuidePart[] {
+  return lines.others.map((_, i) => lines.parts?.[i] ?? 'guide');
+}
+
+/** Adds `more` to `into`, horizons to horizons and other lines to other lines, each with its part. */
+export function addGuideLines(into: GuideLines, more: GuideLines): void {
+  into.parts = [...partsOfOthers(into), ...partsOfOthers(more)];
+  into.horizons.push(...more.horizons);
+  into.others.push(...more.others);
+}
+
+/** Removes lines lying along an earlier one (horizons first), then splits the result back into horizons and others. `partOf` names the part of a line of `others`; the default is 'guide'. */
+function splitHorizons(horizons: Segment[], others: Segment[], partOf: Map<Segment, GuidePart> = new Map()): GuideLines {
   const kept = withoutDuplicates([...horizons, ...others]);
   const horizonSet = new Set(horizons);
-  return {horizons: kept.filter(s => horizonSet.has(s)), others: kept.filter(s => !horizonSet.has(s))};
+  const rest = kept.filter(s => !horizonSet.has(s));
+  return {horizons: kept.filter(s => horizonSet.has(s)), others: rest, parts: rest.map(s => partOf.get(s) ?? 'guide')};
 }
 
 /**
@@ -264,20 +281,25 @@ export function guideLines(points: Point[], rect: Rect, count: number, options: 
     return tiltedOnePoint(points[0], rect, count, options.tilt as number, options.verticals !== false, grid);
   }
   const others: Segment[] = [];
+  const partOf = new Map<Segment, GuidePart>();
+  const add = (lines: Segment[], part: GuidePart) => {
+    lines.forEach(s => partOf.set(s, part));
+    others.push(...lines);
+  };
   const wantsVerticals = options.verticals !== false && (points.length < 3 || (points.length > 3 && !points.some(p => isVerticalPoint(rect, p))));
   if (wantsVerticals) {
     // Two level points make one horizon through both (see `horizonsFor`); the upright lines stand at right angles to it.
     const twoLevel = points.length === 2 && points.every(p => !isVerticalPoint(rect, p));
-    others.push(...(twoLevel ? uprightLines(rect, count, points[0], points[1]) : verticalLines(rect, count)));
+    add(twoLevel ? uprightLines(rect, count, points[0], points[1]) : verticalLines(rect, count), 'vertical');
   }
   const angle = levelFanAngle(rect, points);
   for (const p of points) {
-    others.push(...(isVerticalPoint(rect, p) ? fanOverRect(rect, p, count) : fanTowardHorizon(rect, p, count, angle)));
+    add(isVerticalPoint(rect, p) ? fanOverRect(rect, p, count) : fanTowardHorizon(rect, p, count, angle), 'guide');
   }
   if (grid) {
-    others.push(...grid);
+    add(grid, 'grid');
   }
-  return splitHorizons(horizonsFor(rect, points), others);
+  return splitHorizons(horizonsFor(rect, points), others, partOf);
 }
 
 /**
@@ -290,11 +312,14 @@ function tiltedOnePoint(p: Point, rect: Rect, count: number, tilt: number, verti
   const q = {x: p.x + 100 * Math.cos(tilt), y: p.y + 100 * Math.sin(tilt)};
   const horizon = horizonLine(rect, p, q);
   const others: Segment[] = verticals ? uprightLines(rect, count, p, q) : [];
-  others.push(...fanTowardHorizon(rect, p, count, tilt));
+  const partOf = new Map<Segment, GuidePart>(others.map(s => [s, 'vertical']));
+  const fan = fanTowardHorizon(rect, p, count, tilt);
+  others.push(...fan);
   if (grid) {
+    grid.forEach(s => partOf.set(s, 'grid'));
     others.push(...grid);
   }
-  return splitHorizons(horizon ? [horizon] : [], others);
+  return splitHorizons(horizon ? [horizon] : [], others, partOf);
 }
 
 /** The choices `guideLines` takes: "Vertical lines" on or off, the tilt of a one-point horizon in radians, and "Floor grid" on or off. */
@@ -306,14 +331,14 @@ export function guideSet(points: Point[], rect: Rect, count: number, options: Gu
   return [...horizons, ...others];
 }
 
-/** One segment with the pen colour it is drawn in. */
-export type PaintedSegment = {segment: Segment; penColor: number; penWidth: number};
+/** One segment with the pen colour it is drawn in, and its part for the tag. */
+export type PaintedSegment = {segment: Segment; penColor: number; penWidth: number; part: GuidePart};
 
 /** Gives every horizon the horizon colour and width and every other line the chosen shade and width, horizons first. */
 export function paintGuides(lines: GuideLines, shade: number, horizonColor: number, horizonWidth: number = GUIDE_WIDTH): PaintedSegment[] {
   return [
-    ...lines.horizons.map(segment => ({segment, penColor: horizonColor, penWidth: horizonWidth})),
-    ...lines.others.map(segment => ({segment, penColor: shade, penWidth: GUIDE_WIDTH})),
+    ...lines.horizons.map(segment => ({segment, penColor: horizonColor, penWidth: horizonWidth, part: 'horizon' as GuidePart})),
+    ...lines.others.map((segment, i) => ({segment, penColor: shade, penWidth: GUIDE_WIDTH, part: lines.parts?.[i] ?? ('guide' as GuidePart)})),
   ];
 }
 
@@ -322,7 +347,14 @@ export function paintGuides(lines: GuideLines, shade: number, horizonColor: numb
 /** One curve: a list of points drawn as a single element. A straight member of a family has just two. */
 export type Curve = Point[];
 /** Curved guides split the way `GuideLines` is: the horizon (drawn darker) and everything else. */
-export type CurvedLines = {horizons: Curve[]; others: Curve[]};
+export type CurvedLines = {horizons: Curve[]; others: Curve[]; parts?: GuidePart[]};
+
+/** Adds `more` to `into`, horizons to horizons and other curves to other curves, each with its part. */
+export function addCurvedLines(into: CurvedLines, more: CurvedLines): void {
+  into.parts = [...partsOfOthers(into), ...partsOfOthers(more)];
+  into.horizons.push(...more.horizons);
+  into.others.push(...more.others);
+}
 /** "Straight" spokes run straight from the centre; "Bent" ones are arcs. */
 export type SpokeStyle = 'straight' | 'bent';
 /**
@@ -426,11 +458,20 @@ export function clipCurve(curve: Curve, rect: Rect): Curve[] {
   return out;
 }
 
+/** Clips every curve to the rectangle; each piece of an `others` curve keeps that curve's part. */
 function clipAll(lines: CurvedLines, rect: Rect | undefined): CurvedLines {
   if (!rect) {
     return lines;
   }
-  return {horizons: lines.horizons.flatMap(c => clipCurve(c, rect)), others: lines.others.flatMap(c => clipCurve(c, rect))};
+  const others: Curve[] = [];
+  const parts: GuidePart[] = [];
+  lines.others.forEach((c, i) => {
+    for (const piece of clipCurve(c, rect)) {
+      others.push(piece);
+      parts.push(lines.parts?.[i] ?? 'guide');
+    }
+  });
+  return {horizons: lines.horizons.flatMap(c => clipCurve(c, rect)), others, parts};
 }
 
 /** Safety limit on how many fish-eye arcs across one floor grid may try. */
@@ -653,6 +694,11 @@ export function fishEyeGuides(
   const bottom = at(0, radius);
   const horizons: Curve[] = [];
   const others: Curve[] = [];
+  const parts: GuidePart[] = [];
+  const put = (curve: Curve, part: GuidePart) => {
+    others.push(curve);
+    parts.push(part);
+  };
   const across = withGrid ? acrossInAxes(centre, radius, u, down, count, rect) : null;
   const h = (arcsPerFamily(count) - 1) / 2;
   for (let j = -h; j <= h; j++) {
@@ -660,20 +706,24 @@ export function fishEyeGuides(
     // With the floor grid, the evenly spread arcs across on the floor side (below, or above for a ceiling) are replaced.
     const replaced = across !== null && (across.ceiling ? j < 0 : j > 0);
     if (!replaced) {
-      (j === 0 ? horizons : others).push(arcThrough(left, at(0, m), right));
+      if (j === 0) {
+        horizons.push(arcThrough(left, at(0, m), right));
+      } else {
+        put(arcThrough(left, at(0, m), right), 'guide');
+      }
     }
-    others.push(arcThrough(top, at(m, 0), bottom));
+    put(arcThrough(top, at(m, 0), bottom), 'vertical');
   }
   if (across) {
     for (const d of across.ds) {
-      others.push(arcThrough(left, at(0, across.ceiling ? -d : d), right));
+      put(arcThrough(left, at(0, across.ceiling ? -d : d), right), 'grid');
     }
   }
   const bendSign = bend === 'upright' ? 1 : -1;
   for (const theta of fanDirections(rect ?? null, centre, count, horizonAngle)) {
     const end = {x: centre.x + radius * Math.cos(theta), y: centre.y + radius * Math.sin(theta)};
     if (spokes === 'straight') {
-      others.push([centre, end]);
+      put([centre, end], 'guide');
       continue;
     }
     // The bend is measured from the tilted horizon: phi is the spoke's angle from it, psi (0 to 90 degrees) its angle
@@ -688,9 +738,9 @@ export function fishEyeGuides(
       const a = theta + turn * t * t;
       spoke.push({x: centre.x + radius * t * Math.cos(a), y: centre.y + radius * t * Math.sin(a)});
     }
-    others.push(spoke);
+    put(spoke, 'guide');
   }
-  return clipAll({horizons, others}, rect);
+  return clipAll({horizons, others, parts}, rect);
 }
 
 /**
@@ -748,6 +798,11 @@ export function fourPointGuides(p: Point, q: Point, rect: Rect, count: number, w
   const [up, downReach, rightReach, leftReach] = [reach(w), reach(down), reach(u), reach(neg(u))];
   const horizons: Curve[] = [];
   const others: Curve[] = [];
+  const parts: GuidePart[] = [];
+  const put = (curve: Curve, part: GuidePart) => {
+    others.push(curve);
+    parts.push(part);
+  };
   const horizon = horizonLine(rect, p, q);
   if (horizon) {
     horizons.push([horizon.a, horizon.b]);
@@ -761,19 +816,19 @@ export function fourPointGuides(p: Point, q: Point, rect: Rect, count: number, w
       // With the floor grid, the evenly spread arcs on the floor side (below; above for a ceiling) inside the circle are replaced.
       const replaced = across !== null && (across.ceiling ? j > 0 : j < 0) && Math.abs(m) <= radius + 1e-6;
       if (!replaced) {
-        others.push(arcThrough(p, {x: c.x + w.x * m, y: c.y + w.y * m}, q));
+        put(arcThrough(p, {x: c.x + w.x * m, y: c.y + w.y * m}, q), 'guide');
       }
     }
     const side = along * (j > 0 ? rightReach : leftReach);
-    others.push(arcThrough(top, {x: c.x + u.x * side, y: c.y + u.y * side}, bottom));
+    put(arcThrough(top, {x: c.x + u.x * side, y: c.y + u.y * side}, bottom), 'vertical');
   }
   if (across) {
     for (const d of across.ds) {
       const m = across.ceiling ? d : -d;
-      others.push(arcThrough(p, {x: c.x + w.x * m, y: c.y + w.y * m}, q));
+      put(arcThrough(p, {x: c.x + w.x * m, y: c.y + w.y * m}, q), 'grid');
     }
   }
-  return clipAll({horizons, others}, rect);
+  return clipAll({horizons, others, parts}, rect);
 }
 
 // ---- Curved guides from marked points (a box, or crosses) -----------------------------------------------------
@@ -1065,6 +1120,7 @@ export function boxGuides(points: Point[], rect: Rect, count: number): CurvedLin
   const per = Math.min(count, BOX_CURVES_PER_DIRECTION);
   const horizons: Curve[] = [];
   const others: Curve[] = [];
+  const parts: GuidePart[] = [];
   const levels = [0, 1, 2].filter(i => i !== view.up);
   const level0 = view.dirs[levels[0]];
   const level1 = view.dirs[levels[1]];
@@ -1095,10 +1151,12 @@ export function boxGuides(points: Point[], rect: Rect, count: number): CurvedLin
         Math.cos(phi) * e1[1] + Math.sin(phi) * e2[1],
         Math.cos(phi) * e1[2] + Math.sin(phi) * e2[2],
       ];
-      others.push(...greatCircle(d, w, view));
+      const circles = greatCircle(d, w, view);
+      others.push(...circles);
+      parts.push(...circles.map((): GuidePart => (i === view.up ? 'vertical' : 'guide')));
     }
   }
-  return clipAll({horizons, others}, rect);
+  return clipAll({horizons, others, parts}, rect);
 }
 
 /** What two points mean with Curved: two directions at right angles, as a box's two points do, or the two ends of a four-point horizon. */
@@ -1142,13 +1200,13 @@ export function curvedGuides(
   return null;
 }
 
-/** One curve with the pen colour it is drawn in. */
-export type PaintedCurve = {points: Point[]; penColor: number; penWidth: number};
+/** One curve with the pen colour it is drawn in, and its part for the tag. */
+export type PaintedCurve = {points: Point[]; penColor: number; penWidth: number; part: GuidePart};
 
 /** Gives every horizon the horizon colour and width and every other curve the chosen shade and width, horizons first. */
 export function paintCurves(lines: CurvedLines, shade: number, horizonColor: number, horizonWidth: number = GUIDE_WIDTH): PaintedCurve[] {
   return [
-    ...lines.horizons.map(points => ({points, penColor: horizonColor, penWidth: horizonWidth})),
-    ...lines.others.map(points => ({points, penColor: shade, penWidth: GUIDE_WIDTH})),
+    ...lines.horizons.map(points => ({points, penColor: horizonColor, penWidth: horizonWidth, part: 'horizon' as GuidePart})),
+    ...lines.others.map((points, i) => ({points, penColor: shade, penWidth: GUIDE_WIDTH, part: lines.parts?.[i] ?? ('guide' as GuidePart)})),
   ];
 }

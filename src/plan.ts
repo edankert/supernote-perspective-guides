@@ -3,7 +3,8 @@
  */
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide, type MarkShape, type MarksResult} from './marks';
 import {cutPolyline, cutSegment, pointInRegion, type CellGrid} from './pixels';
-import {fitView, floorGridApplies, isVerticalPoint, type BendDirection, type TwoPointsChoice} from './guides';
+import {fitView, floorGridApplies, isVerticalPoint, partsOfOthers, type BendDirection, type CurvedLines, type GuideLines, type TwoPointsChoice} from './guides';
+import {isOtherPluginTag, readTag, type GuidePart} from './tag';
 import {pageRect, type Point, type Rect, type Segment, type Size} from './perspective';
 
 /** The layer the plugin draws on. */
@@ -277,6 +278,8 @@ export type LayerElement = {
   layerNum?: number;
   numInPage?: number;
   geometry?: {points?: {x: number; y: number}[] | null; type?: string; penWidth?: number; penColor?: number} | null;
+  /** The text the element carries; this plugin's own guides hold a tag here (`src/tag.ts`). */
+  userData?: unknown;
 };
 
 /**
@@ -315,8 +318,11 @@ export function elementsInsideRects(
 }
 
 /**
- * What to delete before drawing again: the `numInPage` of each of the plugin's own guides (`isPluginGuide`) on the layer
- * lying inside the rects. A stroke or line of the user's on the same layer, outside the guide pen or outside the rects, stays.
+ * What to delete before drawing again: the `numInPage` of each of the plugin's own guides on the layer lying inside the
+ * rects. A line is the plugin's own when its userData holds a `pg1` tag (any pen), or when it has no tag and is in the
+ * guide pen (`isPluginGuide`), as every guide drawn before the tag was. A line with another plugin's tag, such as
+ * `fg1|…`, stays whatever its pen. A stroke or line of the user's on the same layer, outside the guide pen or outside the
+ * rects, stays.
  */
 export function guideElementsToRemove(
   elements: LayerElement[],
@@ -327,9 +333,21 @@ export function guideElementsToRemove(
 ): number[] {
   const guides = elements.filter(el => {
     const g = el?.geometry;
+    if (readTag(el?.userData)) {
+      return !!g;
+    }
+    if (isOtherPluginTag(el?.userData)) {
+      return false;
+    }
     return !!g && isPluginGuide({type: g.type ?? '', penWidth: g.penWidth, penColor: g.penColor});
   });
   return elementsInsideRects(guides, layerId, rects, tolerance, region);
+}
+
+/** How many of the elements numbered `nums` carry this plugin's tag; the device log says it after a draw with Replace. */
+export function taggedAmong(elements: LayerElement[], nums: number[]): number {
+  const wanted = new Set(nums);
+  return elements.filter(el => typeof el?.numInPage === 'number' && wanted.has(el.numInPage) && readTag(el.userData) !== null).length;
 }
 
 /** True for a Supernote note (layers, save and reload apply); false for a PDF or other document. */
@@ -724,6 +742,33 @@ export function cutGuides(segments: Segment[], points: Point[], region: CellGrid
     }
   }
   return out;
+}
+
+/** `cutGuides` for guide lines with their parts: each cut line keeps the part of the line it came from. */
+export function cutGuideLines(lines: GuideLines, points: Point[], region: CellGrid, blocked: Uint8Array | null): GuideLines {
+  const others: Segment[] = [];
+  const parts: GuidePart[] = [];
+  partsOfOthers(lines).forEach((part, i) => {
+    const cut = cutSegment(lines.others[i], region, blocked, points);
+    if (cut) {
+      others.push(cut);
+      parts.push(part);
+    }
+  });
+  return {horizons: cutGuides(lines.horizons, points, region, blocked), others, parts};
+}
+
+/** `cutCurves` for curved lines with their parts: every piece keeps the part of the curve it came from. */
+export function cutCurvedLines(lines: CurvedLines, region: CellGrid, blocked: Uint8Array | null): CurvedLines {
+  const others: Point[][] = [];
+  const parts: GuidePart[] = [];
+  partsOfOthers(lines).forEach((part, i) => {
+    for (const piece of cutPolyline(lines.others[i], region, blocked)) {
+      others.push(piece);
+      parts.push(part);
+    }
+  });
+  return {horizons: cutCurves(lines.horizons, region, blocked), others, parts};
 }
 
 /** How many blocks the draw's progress bar has; Edwin found 10 too few (2026-12-11). */

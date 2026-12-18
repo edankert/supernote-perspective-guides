@@ -1,8 +1,9 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freeLayerId, canMakeLayer, fanPicksLayer, PAGE_FULL_MESSAGE, freshLayerName, guideElementsToRemove, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, cutGuideLines, cutCurvedLines, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freeLayerId, canMakeLayer, fanPicksLayer, PAGE_FULL_MESSAGE, freshLayerName, guideElementsToRemove, taggedAmong, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
 import * as plan from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {guideLines} from '../src/guides';
+import type {GuidePart} from '../src/tag';
 import type {Point, Segment} from '../src/perspective';
 
 describe('chooseGuidesLayer', () => {
@@ -488,6 +489,30 @@ describe('guideElementsToRemove', () => {
   it('keeps guides on other layers and guides outside the area', () => {
     const els = [el(0, 1, 100, 157), el(1, 2, 100, 157, 5000)];
     expect(guideElementsToRemove(els, 2, [rect])).toEqual([]);
+  });
+  describe('with tags (TASK-0073)', () => {
+    const tagged = (n: number, userData: unknown, penWidth = 100, penColor = 157) => ({...el(n, 2, penWidth, penColor), userData});
+    it('removes a line with the pg1 tag, whatever its pen', () => {
+      const els = [tagged(0, 'pg1|k3x9a2|guide'), tagged(1, 'pg1|k3x9a2|horizon', 400, 0), tagged(2, 'pg1|k3x9a2|grid', 100, 77)];
+      expect(guideElementsToRemove(els, 2, [rect])).toEqual([0, 1, 2]);
+    });
+    it('still removes an untagged line in the guide pen, as before the tag', () => {
+      const els = [tagged(0, undefined), tagged(1, ''), tagged(2, 'a note of mine'), tagged(3, 'pg1|bad|guide')];
+      expect(guideElementsToRemove(els, 2, [rect])).toEqual([0, 1, 2, 3]);
+    });
+    it("leaves a line with another plugin's tag alone, in the guide pen too", () => {
+      const els = [tagged(0, 'fg1|k3x9a2|ball'), tagged(1, 'tf1|k3x9a2|tone', 100, 201), tagged(2, 'pg1|k3x9a2|guide')];
+      expect(guideElementsToRemove(els, 2, [rect])).toEqual([2]);
+    });
+    it('still keeps a tagged line on another layer or outside the area', () => {
+      const els = [{...tagged(0, 'pg1|k3x9a2|guide'), layerNum: 1}, {...tagged(1, 'pg1|k3x9a2|guide'), geometry: {type: 'straightLine', penWidth: 100, penColor: 157, points: [{x: 5000, y: 100}, {x: 5200, y: 300}]}}];
+      expect(guideElementsToRemove(els, 2, [rect])).toEqual([]);
+    });
+    it('counts the tagged ones among the removed', () => {
+      const els = [tagged(0, 'pg1|k3x9a2|guide'), tagged(1, undefined), tagged(2, 'pg1|k3x9a2|grid')];
+      expect(taggedAmong(els, [0, 1, 2])).toBe(2);
+      expect(taggedAmong(els, [1])).toBe(0);
+    });
   });
 });
 
@@ -1015,5 +1040,34 @@ describe('keeping the tablet awake during a draw (TASK-0070)', () => {
     expect(plan.awakeFailedLine("'Vibration' could not be found.")).toBe("PGTIME awake: asking failed: 'Vibration' could not be found.");
     expect(plan.AWAKE_RELEASED_LINE).toBe('PGTIME awake: released');
     expect(plan.awakeReleaseFailedLine('no vibrator')).toBe('PGTIME awake: release failed: no vibrator');
+  });
+});
+
+describe('cutting guide lines keeps each line part (TASK-0073)', () => {
+  const cells = new Uint8Array(25 * 25).fill(1);
+  const region = {cols: 25, rows: 25, cell: 4, cells};
+  it('a straight line keeps its part, and a dropped line drops its part', () => {
+    const lines = {
+      horizons: [{a: {x: 5, y: 40}, b: {x: 95, y: 40}}],
+      others: [{a: {x: 10, y: 10}, b: {x: 10, y: 90}}, {a: {x: 5000, y: 10}, b: {x: 5000, y: 90}}, {a: {x: 50, y: 10}, b: {x: 50, y: 90}}],
+      parts: ['vertical', 'guide', 'grid'] as GuidePart[],
+    };
+    const cut = cutGuideLines(lines, [{x: -500, y: 40}], region, null);
+    expect(cut.parts).toEqual(['vertical', 'grid']);
+    expect(cut.others).toHaveLength(2);
+    expect(cut.horizons).toHaveLength(1);
+  });
+  it('every piece of a split curve keeps the part of the curve', () => {
+    const blocked = new Uint8Array(25 * 25);
+    for (let r = 0; r < 25; r++) {
+      blocked[r * 25 + 12] = 1;
+    }
+    const cut = cutCurvedLines({horizons: [], others: [[{x: 5, y: 40}, {x: 95, y: 40}], [{x: 5, y: 60}, {x: 95, y: 60}]], parts: ['grid', 'guide']}, region, blocked);
+    expect(cut.others).toHaveLength(4);
+    expect(cut.parts).toEqual(['grid', 'grid', 'guide', 'guide']);
+  });
+  it('lines with no parts are all guide lines', () => {
+    const cut = cutCurvedLines({horizons: [], others: [[{x: 5, y: 40}, {x: 95, y: 40}]]}, region, null);
+    expect(cut.parts).toEqual(['guide']);
   });
 });
