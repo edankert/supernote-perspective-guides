@@ -45,32 +45,16 @@ class TemplateDecoderModule(context: ReactApplicationContext) : ReactContextBase
     try {
       val width = bitmap.width
       val height = bitmap.height
-      val cols = (width + cell - 1) / cell
-      val rows = (height + cell - 1) / cell
-      val bytes = ByteArray((cols * rows + 7) / 8)
+      val cols = InkCells.cellsAcross(width, cell)
+      val rows = InkCells.cellsAcross(height, cell)
+      val bytes = ByteArray(InkCells.byteCount(width, height, cell))
       val band = 64
       val pixels = IntArray(width * band)
       var y0 = 0
       while (y0 < height) {
         val n = minOf(band, height - y0)
         bitmap.getPixels(pixels, 0, width, 0, y0, width, n)
-        for (dy in 0 until n) {
-          val rowStart = ((y0 + dy) / cell) * cols
-          val base = dy * width
-          for (x in 0 until width) {
-            val p = pixels[base + x]
-            val a = p ushr 24
-            if (a > 128) {
-              val r = (p shr 16) and 0xFF
-              val g = (p shr 8) and 0xFF
-              val b = p and 0xFF
-              if (299 * r + 587 * g + 114 * b < 128000) {
-                val i = rowStart + x / cell
-                bytes[i shr 3] = (bytes[i shr 3].toInt() or (1 shl (i and 7))).toByte()
-              }
-            }
-          }
-        }
+        InkCells.packRows(pixels, width, y0, n, cell, bytes)
         y0 += n
       }
       Arguments.createMap().apply {

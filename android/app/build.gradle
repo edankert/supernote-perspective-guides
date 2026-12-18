@@ -230,4 +230,7 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+
+    // Computer tests of the Kotlin decoder's pixel loop (TASK-0102): cd android && ./gradlew :app:testDebugUnitTest
+    testImplementation 'junit:junit:4.13.2'
 }
