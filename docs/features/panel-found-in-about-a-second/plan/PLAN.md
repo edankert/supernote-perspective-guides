@@ -1,7 +1,7 @@
 ---
 type: "[[plan]]"
 title: "The panel is found in about a second plan"
-status: draft
+status: done
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-18

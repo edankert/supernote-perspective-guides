@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0103
 title: "Ship only the plugin's own native code: app.npk from 7 MB to well under 1 MB"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-18
@@ -28,11 +28,11 @@ Why the copies are likely dead weight: the host loads `app.npk` with a `DexClass
 - [x] The size before and after is recorded here: `app.npk` and the whole `.snplg`.
 - [x] The step lives in the build (`android/app/build.gradle` `processCustomApk`, or `buildPlugin.sh`), so every build is small; a build that would ship an `app.npk` without `com.perspectiveguides.TemplateDecoderPackage` fails.
 - [x] `npm test`, the gradle JUnit tests and `npm run build:plugin` pass.
-- [ ] On the tablet (TST-0015, in the next tablet session): the host logs `load nativeCodePackage` and `getPackages packageName:com.perspectiveguides.TemplateDecoderPackage`, and the first draw logs "native decode N ms", not "unavailable". If the small package fails to load, the JavaScript fallback still draws, and the full package goes back.
+- [x] On the tablet (TST-0015; Edwin installed 1.2.5 and drew on 2026-12-18 at 16:50, log read over USB): the host logs `load nativeCodePackage` and `getPackages packageName:com.perspectiveguides.TemplateDecoderPackage`, and the first draw logs "native decode N ms", not "unavailable". If the small package fails to load, the JavaScript fallback still draws, and the full package goes back. Seen: "PluginApp load nativeCodePackage:.../app_1797612620278.npk" at 16:50:24.569, "PluginApp getPackages packageName:com.perspectiveguides.TemplateDecoderPackage" at 16:50:24.930, no ClassNotFound or "Failed to load" lines, and "PGTIME panel: native decode 554 ms (in Kotlin 234 ms)".
 - [x] The finding is added to `supernote-plugins-common` REF-0013 ("What it costs"), so the other plugins ship a small `app.npk` too.
 
 ## Outcome
-Build 1.2.5 ships an `app.npk` of 678,814 bytes instead of 7,040,030, and a `.snplg` of 902,464 bytes instead of 7,210,151 (1.2.4). Not yet run on the tablet; the last Definition of Done box stays open until it is.
+Build 1.2.5 ships an `app.npk` of 678,814 bytes instead of 7,040,030, and a `.snplg` of 902,464 bytes instead of 7,210,151 (1.2.4). It ran on the tablet on 2026-12-18: Edwin installed 1.2.5 (versionCode 81, md5 b34746437a1794a4156aafb9c332360f) and drew; the host loaded the small package and found `TemplateDecoderPackage`, with no missing-class lines. The first template read took 554 ms (234 ms in Kotlin), as fast as with the full package. The rest of that draw: template 1212 ms in all, `getElements` 45 ms, flood fill 145 ms, cutting the guides 102 ms, `makeElements` for 57 lines 143 ms and `insertElements` for 57 lines 4462 ms. Edwin: "that works".
 
 **What the host does with the package** (read from `PluginHost.apk`, `NativePackLoader.loadPlugin`): it makes a `PluginContractClassLoader` (a `DexClassLoader`) over `app.npk`, with the host's own class loader as parent. For a class name it first tries the boot loader. If the name starts with a "shared contract" prefix it asks the parent first: `com.facebook.` (React Native, Fresco and the rest), `androidx.`, `com.ratta.supernote.plugin*` and `com.ratta.supernote.pluginlib.`. Any other name is looked up in the plugin's dex first and then in the host. So the note's guess above was right for React Native, sn-plugin-lib and androidx, and only partly right for Kotlin, RxJava, fastjson and Gson: those are used from the plugin's dex when it has them, otherwise from the host. The host's dex files hold `kotlin`, `kotlinx.coroutines`, RxJava, Gson and fastjson, so none are needed in the plugin. I checked every class the new dex refers to (outside `java.`, `android.`, `dalvik.` and `com.perspectiveguides`): all 22 exist in the host's two dex files, none missing.
 

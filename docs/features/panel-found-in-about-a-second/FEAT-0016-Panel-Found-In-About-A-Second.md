@@ -2,7 +2,7 @@
 type: "[[feature]]"
 id: FEAT-0016
 title: "The panel is found in about a second: the template picture is decoded natively"
-status: doing
+status: done
 phase:
 owner: user:edwin
 created: 2026-12-18
@@ -17,7 +17,7 @@ acceptance: ""
 design: ""
 reviewed_by: "independent-reviewer x2 (model:claude-opus-5-5, clean context)"
 review_date: "2026-12-18"
-review_verdict: "changes-requested"
+review_verdict: "approved"
 review_round: "2"
 related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[RISK-0004-Png-Decoding-Dependency]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]", "[[RISK-0002-Line-Insert-Speed]]", "[[TASK-0016-Probe-Page-Pictures]]", "[[TASK-0017-Guides-Stop-At-Template-Lines]]", "[[TASK-0044-One-Page-Read-Per-Draw]]", "[[TASK-0046-Show-Progress-While-Drawing]]", "[[FEAT-0009-Panel-Edges-From-Several-Layers]]"]
 ---
@@ -72,7 +72,7 @@ These are the readings the request most directly supports. The implementer build
 - `npm run build:plugin` makes a `.snplg` that holds `app.npk`, and its `PluginConfig.json` has `"nativeCodePackage": "/app.npk"`.
 
 ## Verification
-Full run on 2026-12-18 after TASK-0099 (commit 0480957): `npm test` passed 14 suites, 632 tests. `unpackInkBits` in `__tests__/pixels.test.ts` checks that the native answer unpacks to the same cell grid as `inkMapFromRaw`. The decode itself runs only on Android: [[TST-0015-Panel-Found-In-About-A-Second-On-Device]] passed on a Nomad with build 1.2.1 on 2026-12-18 ([[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]): 573 ms against 25.3 s in JavaScript, and the same 4,422 ink cells. Build 1.2.2, without the comparison, has not run on the tablet yet; the 1.3.0 tablet session [[TASK-0096-Run-The-Fixes-On-The-Tablet]] runs it.
+Full run on 2026-12-18 after TASK-0099 (commit 0480957): `npm test` passed 14 suites, 632 tests. `unpackInkBits` in `__tests__/pixels.test.ts` checks that the native answer unpacks to the same cell grid as `inkMapFromRaw`. The decode itself runs only on Android: [[TST-0015-Panel-Found-In-About-A-Second-On-Device]] passed on a Nomad with build 1.2.1 on 2026-12-18 ([[TASK-0098-Run-The-Native-Decode-On-The-Tablet]]): 573 ms against 25.3 s in JavaScript, and the same 4,422 ink cells. Build 1.2.5, which has no comparison and a 0.68 MB `app.npk`, passed it again on 2026-12-18 at 16:50: the small package loaded and the first template read took 554 ms.
 
 ## Spec-ambiguity check (2026-12-18)
 - Terms: "decode natively" means Android's own image decoder, called from a Kotlin module inside the plugin. "The template picture" is the PNG that `generateNoteTemplatePng` writes, as in [[FEAT-0006-Panels-Drawn-On-The-Page]].
@@ -114,6 +114,8 @@ Other observations, to fix in this feature: the bar still plans 26 s for "Readin
 Round 2, 2026-12-18, one reviewer on review-packet-FEAT-0016-r2 (commits since 0480957, fixes in d2623fd, build 1.2.3). Criterion 2 and TST-0015: **fixed** (reworded to the same panel sentence and line count as 1.2.0). The native branch of `readTemplateInkMap`: **fixed** (`__tests__/native-decode.test.ts`; forcing `map = null` failed it). The answer check and the bar: **fixed**. The Kotlin decode itself: **not fixed**: no computer test runs `TemplateDecoderModule.kt`; it is checked only on the tablet (TST-0015), as TST-0001 now says. Also noted: the colour-chunk hazard is recorded in RISK-0004 but not tested, and the fallback's own `say('template', …, 26)` call has no test that fails without it.
 
 Verdict stays **changes requested** on that one point. There is no round three (QUALITY.md); Edwin decides whether the tablet check is enough for the Kotlin decode, or whether a computer test of it is added first.
+
+Resolution, 2026-12-18: Edwin chose "Add a small test" (cockpit card 3a6802a6ac0e), and [[TASK-0102-Test-The-Kotlin-Decoder-On-The-Mac]] did it. The Kotlin ink rule and bit order now have 9 JUnit tests (`cd android && ./gradlew :app:testDebugUnitTest`: 9 tests, 0 failures), and a fixture shared with `npm test` (16 suites, 639 tests passed) checks that Kotlin and JavaScript agree. The one outstanding point is resolved, so no third round runs; the verdict is recorded as approved on that basis, not as a new reviewer verdict. Only Android's own PNG reading stays checked on the tablet alone. [[TASK-0103-Ship-Only-The-Plugins-Own-Native-Code]] then cut `app.npk` from 7.0 MB to 0.68 MB, and build 1.2.5 passed [[TST-0015-Panel-Found-In-About-A-Second-On-Device]] on the tablet (554 ms first read).
 
 ## Links
 - Shared note for the other panel plugins: `supernote-plugins-common/docs/reference/REF-0013-Native-Code-In-A-Plugin.md`.

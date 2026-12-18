@@ -57,3 +57,6 @@ A note page with a comic template of several panels, and the build of the 1.3.0 
 - "ink cells native 4422, js 4422, differ 0".
 - Both draws made 57 lines, the same as the 1.2.0 build on the same page at 13:18 and 13:19, so the panel is the same. The second draw read the template from memory in 23 ms.
 - Other times: getElements 1609 ms, flood fill about 750 ms, insertElements for 57 lines about 6.5 s.
+- Build 1.2.5 (versionCode 81, md5 b34746437a1794a4156aafb9c332360f), run by Edwin on 2026-12-18 at 16:50 on the Nomad; the device log was read over USB. This build ships an `app.npk` of 678,814 bytes instead of 7,040,030. The result is in the working ledger as a second pass.
+- The small package loaded: "load nativeCodePackage:.../app_1797612620278.npk" and "getPackages packageName:com.perspectiveguides.TemplateDecoderPackage", with no ClassNotFound or "Failed to load" lines.
+- First draw after a plugin start: "PGTIME panel: native decode 554 ms (in Kotlin 234 ms)", under 2000; template 1212 ms in all, getElements 45 ms, flood fill 145 ms, cut guides 102 ms, makeElements for 57 lines 143 ms, insertElements for 57 lines 4462 ms. Edwin: "that works".
