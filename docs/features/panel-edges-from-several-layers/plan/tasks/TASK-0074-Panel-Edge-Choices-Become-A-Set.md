@@ -1,44 +1,48 @@
 ---
 type: "[[task]]"
 id: TASK-0074
-title: "Panel edge choices become a set: the template and any number of layers"
+title: "Copy the shared panel files, and make the panel edge choice a set of ticks"
 status: backlog
 phase:
 owner: unassigned
 created: 2026-12-16
-updated: 2026-12-17
-source: ["Edwin, 2026-12-16: \"Create the following features: We need to be able to select the layers (including the template layer) used for the panels. This also means that we need to be able to ignore the template layer as well. We need to be able to specify the thickness of the lines (this needs to be standardised across the plugins).\""]
+updated: 2026-12-18
+source: ["Edwin, 2026-12-16: \"Create the following features: We need to be able to select the layers (including the template layer) used for the panels. This also means that we need to be able to ignore the template layer as well. We need to be able to specify the thickness of the lines (this needs to be standardised across the plugins).\"", "Edwin, 2026-12-18, cockpit card d3f206582ddb: \"Wait in 1.3.0: Keep it in 1.3.0 and wait until the shared picker files are finished, then build on them\"; condition met 2026-12-18"]
 parent: "[[FEAT-0009-Panel-Edges-From-Several-Layers]]"
 effort: "M"
 due: ""
 depends: ["[[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]]"]
 blocks: ["[[TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order]]", "[[TASK-0076-Panel-Edges-Page-With-Ticks]]"]
-related: ["[[TASK-0043-Stop-At-Chooses-A-Layer]]"]
+related: ["[[TASK-0043-Stop-At-Chooses-A-Layer]]", "[[TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides]]", "[[RISK-0010-Copied-Panel-Files-May-Change-In-Their-Own-Repos]]"]
 tests: ["[[TST-0001-Geometry-Unit-Tests]]"]
 ---
 
-# Panel edge choices become a set: the template and any number of layers
+# Copy the shared panel files, and make the panel edge choice a set of ticks
 
-Today "Panel edges" holds one value (`StopAt` in `src/plan.ts`). After this task it holds a set: whether the template is ticked, and which layers are ticked. This task changes only the pure code and its tests; the screen and the device calls follow in TASK-0075 and TASK-0076.
+This plugin takes the panel code that Composition Guides and Comic Panels share, so the three plugins pick panels by the same rules. Today "Panel edges" holds one value (`StopAt` in `src/plan.ts`). After this task it holds the shared set of ticks: whether the template is ticked, and which layers are ticked. This task changes only pure code and its tests; the draw and the screen follow in TASK-0075 and TASK-0076.
+
+The shared files are `src/panels.ts` (378 lines) and `src/pixels.ts` (797 lines) in `../supernote-composition-guides`; the copies in `../supernote-comic-panels` are byte-identical (checked 2026-12-18, sha256 `385f034f…` and `9f53debb…`). The rules behind them are in `../supernote-plugins-common/docs/reference/REF-0012-Picking-A-Panel.md`. Never edit those repos from here.
 
 ## Definition of Done
-- [ ] A new type replaces `StopAt`, for example `PanelEdges = {template: boolean; layers: {name: string; layerId: number}[]}`. Nothing ticked means "None".
-- [ ] The list of choices (today `stopAtChoices`) gives the page's layers top first, leaving out the guides layer and any layer named "Guides", then "Background Layer". Unit test.
-- [ ] A toggle function turns one choice on or off and keeps the layers in Layers-panel order. Unit test.
-- [ ] The starting choice is "Background Layer" plus Main Layer (by name, else layer id 0), else "Background Layer" alone. Unit test for each case.
-- [ ] The remembered choice keeps the template tick and the layer names this page has. When that leaves nothing ticked although something was ticked before, the starting choice is used. Unit tests.
-- [ ] The row summary gives "None", "Background Layer", "Background Layer, Main Layer", "Main Layer, Sketch", and "Background Layer + 2 layers" when the full text is longer than a cut-off constant. Unit tests.
-- [ ] `pageStrokeKind` takes the set of ticked layer ids in place of one id. Its existing cases still pass, and one new test shows a line on a second ticked layer counts while a line on an unticked layer is skipped.
+- [ ] `src/panels.ts` is a byte copy of the shared `panels.ts`, and `src/pixels.ts` is replaced by a byte copy of the shared `pixels.ts`. The shared `pixels.ts` grew out of this plugin's, and holds every function this plugin calls today (`unpackInkBits` for the native decode, `fillInkIslands`, `floodFill`, `applyPageStrokes`, `cutSegment`, `cutPolyline` and the rest).
+- [ ] A new `src/geometry.ts` holds only `export type {Point, Rect, Segment, Size} from './perspective';`. The shared files import their types from `./geometry`, so this one line keeps the copies unchanged.
+- [ ] A computer check keeps the copies honest, in `__tests__/shared-files.test.ts`, run by `npm test`: (a) the sha256 of each copy equals a hash written in the test, with the date it was copied, so CI fails when someone edits a copy here; (b) when `../supernote-composition-guides/src/` or `../supernote-comic-panels/src/` exists on this computer, each copy is byte-identical to the file there, and the failure message says which repo differs and to copy the file again or list the difference. The sibling part skips with a printed line when the repo is missing (CI has neither). The list of deliberate differences is empty; if one is ever needed, it goes in the test as a named exception with its reason, and in FEAT-0009's "Shared picking code".
+- [ ] Every existing test passes on the shared `pixels.ts`. The shared file changes three things here: `fillInkIslands` also fills a patch of ink holding up to 4 empty cells (`WEDGE_CELLS`), `floodFill` fills a row at a time, and `cutSegment` and `cutPolyline` keep a point on the far edge of the last column or row (`cutColumn`, `cutRow`). A test of this plugin that fails because of one of these is examined: if the shared rule is right, the test's expectation changes and the task's Notes say why; if the shared rule is wrong, the copy stays as it is, the test is marked with the reason, and the fault goes in the report as a follow-up for the other two plugins. TASK-0092's tests (a lone line and an X do not stop the guides; a closed square does) must pass unchanged.
+- [ ] `StopAt`, `stopAtChoices`, `sameStopAt`, `defaultStopAt` and `resolveStopAt` in `src/plan.ts` are replaced by the shared `PanelSources`, `panelChoices`, `choiceKey`, `choiceLabel`, `isTicked`, `toggleChoice`, `startingSources`, `sourcesAfterRemember` and `sourcesSummary`. `plan.ts` keeps only what the shared file lacks: the hidden layers (the layer the guides go on, and any layer named "Guides") passed to `panelChoices`. Their tests in `__tests__/plan.test.ts` move to the shared names; the shared behaviour is what they check.
+- [ ] `pageStrokeKind` in `src/plan.ts` takes the set of ticked layer ids and calls the shared `wallKind` for the layer, guides-layer and tag rules. Before that it still skips what only this plugin knows: a line that is one of the lassoed marks (`isMarkLine`), and an untagged line in the guide pen (`isPluginGuide`, guides drawn before the `pg1` tag). TASK-0078's tests that still hold pass unchanged; one new test shows a line on a second ticked layer counts while a line on an unticked layer is skipped.
+- [ ] A line tagged by another plugin follows the shared rule: a guide tag (`cg`, `fg`, `tf`, `tone-fill`) is never a wall, and a Comic Panels border (`cp` and digits) is a wall. This replaces TASK-0078's rule that another plugin's tagged line counts as the user's own line. The TASK-0078 tests for that case are changed to the shared rule, and the change is written in this task's Notes. A tagged line in the lasso still counts as a mark, as TASK-0078 built; only the panel walls change.
 - [ ] `panelSentence` names the sources: "from the template and Main Layer, Sketch", "from Main Layer, Sketch", "from the template". Unit tests.
 - [ ] `ROW_DESCRIPTIONS.stopAt` is reworded for ticks and stays within `ROW_DESCRIPTION_MAX` (85). Suggested: "The guides stay in one panel. Tick the layers and template that make its edges." (79 characters).
 - [ ] `npm test`, `npx tsc --noEmit` and `npm run lint` pass.
 
 ## Steps
-- [ ] Replace `StopAt`, `sameStopAt`, `defaultStopAt` and `resolveStopAt`, and update their tests in `__tests__/plan.test.ts`.
-- [ ] Add the toggle and the summary functions.
-- [ ] Change `pageStrokeKind` and `panelSentence`.
+- [ ] Copy the two files and add `src/geometry.ts`; run the whole test suite before changing anything else, and sort out any failure as the Definition of Done says.
+- [ ] Add the shared-files test with the hashes of the copied files.
+- [ ] Replace `StopAt` and its helpers with the shared functions; change `pageStrokeKind` and `panelSentence`.
 
 ## Notes
-- The template's line is labelled "Background Layer" (Edwin, 2026-12-16). The value behind it is still the template picture; the summary uses the label, the report sentence keeps "the template".
-- Keep the type small: the template tick is a boolean, not a fake layer with id -1. `pickableLayers` already drops the background layer, and `modifyLayers` fails when id -1 is in a list (RISK-0003).
-- Built after [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] (FEAT-0010), which adds a tag check to `pageStrokeKind`. This task changes the function's layer argument to a set and keeps that check.
+- The shared starting ticks also tick a layer called "Panels" when the page has one (`STARTING_NAMES`). This plugin takes that rule with the file, so a page with a "Panels" layer starts with it ticked. On every other page the start is FEAT-0009's: "Background Layer" and Main Layer.
+- The shared summary is cut at 40 characters (`SUMMARY_MAX`). TASK-0076 checks that this fits the row; a change goes back to the shared file as a follow-up, not into the copy.
+- The shared file also holds what this plugin does not use: crosses (`findCrosses`, two short crossing lines a user draws as a mark), the tap picker (`togglePick`, `resolvePicks`) and `regionRectangles`. They are copied but not called. This plugin's marks come from the lasso.
+- The template tick stays a boolean, not a fake layer with id -1: `modifyLayers` fails when id -1 is in a list (RISK-0003). The shared type already does this.
+- If a shared file changes in its own repo before this task is done, copy it again and run the tests again (RISK-0010).

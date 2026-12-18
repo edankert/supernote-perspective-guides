@@ -6,7 +6,7 @@ status: planned
 phase:
 owner: user:edwin
 created: 2026-12-16
-updated: 2026-12-17
+updated: 2026-12-18
 source: ["Edwin, 2026-12-16: \"Create the following features: We need to be able to select the layers (including the template layer) used for the panels. This also means that we need to be able to ignore the template layer as well. We need to be able to specify the thickness of the lines (this needs to be standardised across the plugins).\""]
 goal: "The Panel edges page lets the user tick any number of the page's layers and the template, so the panel can come from lines on several layers, or from drawn lines alone with the template left out."
 requirements: []
@@ -19,13 +19,13 @@ reviewed_by: ""
 review_date: ""
 review_verdict: ""
 review_round: ""
-related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0043-Stop-At-Chooses-A-Layer]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]", "[[FEAT-0010-Line-Width]]", "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]", "[[TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides]]"]
+related: ["[[FEAT-0006-Panels-Drawn-On-The-Page]]", "[[FEAT-0004-Guides-Screen-Redesign]]", "[[TASK-0043-Stop-At-Chooses-A-Layer]]", "[[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]", "[[FEAT-0010-Line-Width]]", "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]", "[[TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides]]", "[[RISK-0010-Copied-Panel-Files-May-Change-In-Their-Own-Repos]]"]
 ---
 
 # Panel edges from several layers, with the template as one choice that can be left out
 
 ## Goal
-Planned for 1.3.0 (Edwin, 2026-12-17, cockpit card 99d4db789a1d). The build order across all of 1.3.0 is in the plan of [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]: this feature is built last, after the fixes and [[FEAT-0010-Line-Width]].
+Planned for 1.3.0 (Edwin, 2026-12-17, cockpit card 99d4db789a1d). The build order across all of 1.3.0 is in the plan of [[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]: this feature is built last, after the fixes and [[FEAT-0010-Line-Width]], on the shared panel files (see "Shared picking code").
 
 The "Panel edges" page will let the user tick several sources at once: any of the page's layers, and the template. The guides then stop at panel lines drawn on more than one layer, and a page whose template boxes are not the panels can leave the template out. Today the page offers exactly one choice: one layer (with the template always added), "Template only", or "None".
 
@@ -94,21 +94,36 @@ Checked: [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`) and its [[TASK-0043-Sto
 - **FEAT-0006's "Panel edges" scope item 3 is replaced.** Its single choice ("a layer", "Template only", "None") becomes a set of ticks. FEAT-0006 is `done` and released in 1.1.0; its note stays as the record, and TST-0007's steps that pick "Template only" or "None" are reworded in [[TASK-0076-Panel-Edges-Page-With-Ticks]].
 - **FEAT-0006's rule "white clears only on the chosen layer" widens.** With several layers, white on one ticked layer also clears lines on lower ticked layers (open question 1).
 - **The compact guides screen.** The row stays one line, so the screen keeps its row count. The value column is narrow (TASK-0049, one control width), so the summary must be cut to fit (Scope item 5).
-- **The same functions change in FEAT-0010.** [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] adds a tag check to `pageStrokeKind`, which TASK-0074 changes to take a set of layers. In 1.3.0 TASK-0078 comes first, and TASK-0074 keeps its check.
+- **The same functions change in FEAT-0010.** [[TASK-0078-Marks-And-Panel-Edges-Skip-Tagged-Guides]] adds a tag check to `pageStrokeKind`, which TASK-0074 changes to take a set of layers and the shared `wallKind`. TASK-0074 keeps the skip of this plugin's own `pg1` guides and of untagged lines in the guide pen. It changes one case: a line tagged by another plugin follows the shared rule ("Shared picking code") instead of counting as the user's own line.
 - **The same function and page change in FEAT-0013.** [[TASK-0092-A-Line-That-Closes-Nothing-Off-Does-Not-Stop-Guides]] adds a step to `prepareTemplateRegion` that lets guides run past ink enclosing nothing. Edwin decided on 2026-12-17 that a closed shape stops the guides only on a panel-edge source, which with this feature means a ticked layer or the "Background Layer" tick. TASK-0075 builds on TASK-0092 and keeps that rule. [[TASK-0093-Sub-Pages-Show-Only-Back]] changes the bar of the "Panel edges" page; TASK-0076 builds on it.
 - **Phases.** The project uses no active phase; nothing here depends on parked work in PHASE-999.
 
 ## Risks
 - [[RISK-0008-Panel-Found-From-The-Page-May-Be-Wrong-Or-Slow]]: a white stroke on a higher layer now clears more, and a panel built from drawn lines alone has no template walls to fall back on, so a gap in a drawn box lets the guides cover the page. A line is added to the risk. Leaving the template out makes a draw faster, not slower.
-- Risk scan: no new dependency, environment variable, artifact path or licence exposure. The setting changes shape but adds no new configuration surface. No new device call. The runtime falls when the template is unticked and stays the same otherwise.
+- [[RISK-0010-Copied-Panel-Files-May-Change-In-Their-Own-Repos]]: the two shared files come from repos with no commits, where other sessions still work, and they have not run on a Supernote.
+- Risk scan: one new dependency, the shared panel files (RISK-0010). No environment variable, artifact path or licence exposure. The setting changes shape but adds no new configuration surface. No new device call. The runtime falls when the template is unticked and stays the same otherwise.
+
+## Shared picking code
+This feature is built on the panel code that Composition Guides and Comic Panels share: `src/panels.ts` and `src/pixels.ts` of supernote-composition-guides, byte-identical in supernote-comic-panels (checked 2026-12-18). The rules are in REF-0012 of the shared docs repo (`../supernote-plugins-common/docs/reference/REF-0012-Picking-A-Panel.md`). TASK-0074 copies both files unchanged, and a test fails when a copy differs from the shared file (RISK-0010). This plugin's own parts stay in its own files: the "Panel edges" row and page with ticks (not the other plugins' tap picker), the template read with the native decode of FEAT-0016, the lassoed marks, and the report sentence.
+
+Where the shared rules differ from what this note said before, this feature takes the shared rule:
+- **Starting ticks.** The shared start also ticks a layer called "Panels" when the page has one. On a page without one, the start is as under Assumptions.
+- **Lines tagged by another plugin.** A guide tag (`cg`, `fg`, `tf`, `tone-fill`) is never a wall, and a Comic Panels border (`cp` and digits) is a wall. TASK-0078 had counted another plugin's tagged line as the user's own line.
+- **Ink that closes nothing off.** The shared island fill also fills a patch holding up to 4 empty cells (a thin wedge beside a shallow crossing), where TASK-0092's version filled only patches of pure ink.
+- **Summary cut-off.** The shared summary is cut at 40 characters; TASK-0076 checks that it fits the row.
+
+No difference is kept on purpose. A fault found here in the shared code goes to Edwin as a follow-up for the other two plugins, not into the copy.
 
 ## Links
 - Plan: `docs/features/panel-edges-from-several-layers/plan/PLAN.md`
 - Tasks: [[TASK-0074-Panel-Edge-Choices-Become-A-Set]], [[TASK-0075-Panel-Read-From-The-Ticked-Layers-In-Layer-Order]], [[TASK-0076-Panel-Edges-Page-With-Ticks]], [[TASK-0077-Run-Panel-Edges-From-Several-Layers-On-Device]]
 - Tests: [[TST-0009-Panel-Edges-From-Several-Layers-On-Device]], [[TST-0001-Geometry-Unit-Tests]]
-- Code: `src/plan.ts` (`StopAt`, `stopAtChoices`, `defaultStopAt`, `resolveStopAt`, `pageStrokeKind`, `panelSentence`, `ROW_DESCRIPTIONS.stopAt`), `src/supernote.ts` (`prepareTemplateRegion`, `readPageStrokes`, `readTemplateInkMap`), `src/pixels.ts` (`applyPageStrokes`), `App.tsx` (`subPage === 'edges'`), `README.md`
+- Code: `src/panels.ts` and `src/pixels.ts` (copies of the shared files; never edited here), `src/geometry.ts`, `src/plan.ts` (`StopAt`, `stopAtChoices`, `defaultStopAt`, `resolveStopAt`, `pageStrokeKind`, `panelSentence`, `ROW_DESCRIPTIONS.stopAt`), `src/supernote.ts` (`prepareTemplateRegion`, `readPageStrokes`, `readTemplateInkMap`), `src/pixels.ts` (`applyPageStrokes`), `App.tsx` (`subPage === 'edges'`), `README.md`
 
 ## Decision record
+
+> [!note] Condition met — 2026-12-18 (agent:claude, after Edwin asked "But is panel edges from multiple layers not already implemented in the guides and the comic-panels?")
+> The shared picker files are finished: `src/panels.ts` and `src/pixels.ts` are byte-identical in supernote-composition-guides and supernote-comic-panels, and the tasks that built them are done (Composition Guides TASK-0003 and TASK-0004, Comic Panels TASK-0003 and TASK-0009). They have not run on a Supernote yet. So the wait chosen on card d3f206582ddb is over, and FEAT-0009 is built next on those files (TASK-0074 to TASK-0076).
 
 > [!note] Answered in the bar, asked by agent:claude — 2026-12-18 (user:edwin)
 > Steps 1–11 of 1.3.0 are built (1.2.16). Only FEAT-0009 (panel edges from several layers) is left before the tablet session. Another session added to its note that it should use the panel picker Composition Guides and Comic Panels are building in shared files (REF-0012); that picker is still being built and has not run on a Supernote. How should FEAT-0009 go?
