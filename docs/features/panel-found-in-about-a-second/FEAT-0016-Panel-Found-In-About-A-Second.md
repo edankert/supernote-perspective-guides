@@ -96,6 +96,7 @@ Checked: [[FEAT-0006-Panels-Drawn-On-The-Page]] (`done`), [[TASK-0016-Probe-Page
 - Risk scan: two triggers apply. A new build step (gradle builds an APK inside `npm run build:plugin`, which also makes each build slower) and a new artifact in the package (`app.npk`, and `nativeCodePackage` in `PluginConfig.json`). No new environment variable is needed beyond the Android SDK the Mac already has. No new licence exposure: `BitmapFactory` is part of Android. No new permission: the plugin already writes and reads the PNG in its own folder.
 
 ## Links
+- Shared note for the other panel plugins: `supernote-plugins-common/docs/reference/REF-0013-Native-Code-In-A-Plugin.md`.
 - Plan: `docs/features/panel-found-in-about-a-second/plan/PLAN.md`
 - Tasks: [[TASK-0097-Probe-Native-Template-Decoding]], [[TASK-0098-Run-The-Native-Decode-On-The-Tablet]], [[TASK-0099-Native-Decoding-In-Every-Panel-Plugin]]
 - Tests: [[TST-0015-Panel-Found-In-About-A-Second-On-Device]], [[TST-0001-Geometry-Unit-Tests]]
