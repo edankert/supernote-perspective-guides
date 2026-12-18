@@ -306,7 +306,7 @@ export class Screen {
 }
 
 /** The rows' names, in the order the guides and fan screens show them. */
-export const ROW_NAMES = ['Old guides', 'Number of lines', 'Line colour', 'Horizon', 'Lines', 'Spokes', 'Bend', 'Type', 'Vertical lines', 'Floor grid', 'Panel edges', 'Layer'];
+export const ROW_NAMES = ['Old guides', 'Number of lines', 'Line colour', 'Line width', 'Horizon', 'Lines', 'Spokes', 'Bend', 'Type', 'Vertical lines', 'Floor grid', 'Panel edges', 'Layer'];
 
 type MountOptions = {memory?: 'fresh' | 'carry'};
 

@@ -28,6 +28,7 @@ import {
   touchesPageEdge,
   sortGuides,
   sortedNumbers,
+  THICK_HORIZON_WIDTH,
   type Guide,
   type RectPx,
 } from '../../test-support/draw';
@@ -79,7 +80,7 @@ const fromHorizontal = (a: Pt, b: Pt): number => (Math.atan2(Math.abs(b.y - a.y)
 /** How many guides pass within `tol` px of the point. */
 const through = (guides: Guide[], p: Pt, tol: number): Guide[] => guides.filter(g => passesThrough(g, p, tol));
 /** The guides that are not the thick horizon. */
-const others = (guides: Guide[]): Guide[] => guides.filter(g => g.width !== 200);
+const others = (guides: Guide[]): Guide[] => guides.filter(g => g.width !== THICK_HORIZON_WIDTH);
 /** The numbers of the user's elements (everything that is not a guide in the plugin's pen), so a test can see none went missing. */
 const guideNumbers = (): number[] => noteGuides().map(g => g.numInPage as number);
 const userNumbers = (): number[] => noteNumbers().filter(n => !guideNumbers().includes(n));
@@ -361,7 +362,7 @@ describe('part 2: curved guides', () => {
     await drawFrom(curvedMarks, s => s.press('Curved'));
 
     const inserted = lastInserted();
-    const horizon = inserted.filter(g => g.width === 200);
+    const horizon = inserted.filter(g => g.width === THICK_HORIZON_WIDTH);
     expect(horizon).toHaveLength(1);
     expect(horizon[0].colour).toBe(0);
     expect(isHorizontal(horizon[0])).toBe(true);
@@ -431,7 +432,7 @@ describe('part 2: curved guides', () => {
     });
 
     const inserted = lastInserted();
-    const horizon = inserted.filter(g => g.width === 200);
+    const horizon = inserted.filter(g => g.width === THICK_HORIZON_WIDTH);
     expect(horizon).toHaveLength(1);
     expect(horizon[0].colour).toBe(0);
     expect(isStraight(horizon[0])).toBe(true);
@@ -455,7 +456,7 @@ describe('part 2: curved guides', () => {
     await drawFrom(marks, s => s.press('Curved'));
 
     const inserted = lastInserted();
-    const horizon = inserted.filter(g => g.width === 200);
+    const horizon = inserted.filter(g => g.width === THICK_HORIZON_WIDTH);
     expect(horizon).toHaveLength(1);
     expect(isHorizontal(horizon[0], 5)).toBe(false);
     for (const x of xs) {
@@ -519,7 +520,7 @@ describe('part 2: curved guides', () => {
     });
 
     const inserted = lastInserted();
-    const horizon = inserted.filter(g => g.width === 200);
+    const horizon = inserted.filter(g => g.width === THICK_HORIZON_WIDTH);
     expect(horizon).toHaveLength(1);
     expect(horizon[0].colour).toBe(0);
     expect(others(inserted).every(g => g.colour === 157)).toBe(true);
@@ -579,7 +580,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     await drawFrom(xOnly, s => s.press('Light grey'));
     expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(black));
     const inserted = lastInserted();
-    const horizon = inserted.filter(g => g.width === 200);
+    const horizon = inserted.filter(g => g.width === THICK_HORIZON_WIDTH);
     expect(horizon).toHaveLength(1);
     expect(horizon[0].colour).toBe(157);
     expect(horizon[0].width).toBeGreaterThan(others(inserted)[0].width);
@@ -762,6 +763,43 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     expect(sdk.callsTo('insertElements')).toHaveLength(1);
     expect(lastInserted().length).toBeGreaterThan(24);
     expect(noteGuides().length).toBe(lastInserted().length);
+  });
+
+  it('TASK-0079: a fan drawn at line width 1.0 inserts every line at 1152 units and the thick horizon at 1728', async () => {
+    sdk.setNote({layers: [MAIN, BACKGROUND]});
+    const screen = await mountScreen();
+    await screen.pressFan();
+    await screen.press('Line width');
+    await screen.press('1.0');
+    await screen.press('Draw fan');
+    await screen.wait(CLOSE_WAIT_MS);
+
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(24);
+    expect(inserted.filter(g => g.width === 1728)).toHaveLength(1);
+    expect(inserted.filter(g => g.width !== 1728).every(g => g.width === 1152)).toBe(true);
+  });
+
+  it('TASK-0079: guides drawn at line width 1.0 insert every line at 1152 units and the thick horizon at 1728; Thin keeps the line size', async () => {
+    noteWith(xOnly);
+    await drawFrom(xOnly, async s => {
+      await s.press('Line width');
+      await s.press('1.0');
+    });
+    const thick = lastInserted();
+    expect(thick.filter(g => g.width === 1728)).toHaveLength(1);
+    expect(thick.filter(g => g.width !== 1728).length).toBeGreaterThan(24);
+    expect(thick.filter(g => g.width !== 1728).every(g => g.width === 1152)).toBe(true);
+
+    forgetModules();
+    sdk.reset();
+    noteWith(xOnly);
+    await drawFrom(xOnly, async s => {
+      await s.press('Line width');
+      await s.press('1.0');
+      await s.press('Thin', 'Horizon');
+    });
+    expect(lastInserted().every(g => g.width === 1152)).toBe(true);
   });
 
   it('TST-0005.30 (step 64): a fan draw with "Old guides: Keep" stays open and says "Done. Kept …"', async () => {
@@ -1067,7 +1105,7 @@ describe('every guide line carries the pg1 tag (TASK-0073)', () => {
     for (const el of guideElements(GUIDES_ID)) {
       const part = String(el.userData).split('|')[2];
       const pts = el.geometry?.points as Pt[];
-      expect(part === 'horizon').toBe(el.geometry?.penWidth === 200);
+      expect(part === 'horizon').toBe(el.geometry?.penWidth === THICK_HORIZON_WIDTH);
       expect(part === 'vertical').toBe(pts.every(p => p.x === pts[0].x));
     }
   });

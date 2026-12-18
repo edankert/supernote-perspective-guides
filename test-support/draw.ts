@@ -9,12 +9,14 @@
 import {sdk, type NoteElement, type Pt} from './sdk';
 import type {MarkShape} from '../src/marks';
 
+/** The thick horizon's pen units at the default line width, 0.05: the next size up, 0.075 (TASK-0079). */
+export const THICK_HORIZON_WIDTH = 144;
 export type Guide = {numInPage?: number; layerNum?: number; colour: number; width: number; points: Pt[]};
 export type RectPx = {left: number; top: number; right: number; bottom: number};
 
 export function isGuideElement(el: NoteElement): boolean {
   const g = el.geometry;
-  return !!g && g.type === 'straightLine' && [100, 200].includes(g.penWidth as number) && [0, 157, 201].includes(g.penColor as number) && (g.points?.length ?? 0) >= 2;
+  return !!g && g.type === 'straightLine' && [100, THICK_HORIZON_WIDTH, 200].includes(g.penWidth as number) && [0, 157, 201].includes(g.penColor as number) && (g.points?.length ?? 0) >= 2;
 }
 
 export function toGuide(el: NoteElement): Guide {
@@ -133,7 +135,7 @@ export function spansPage(g: Guide, size: {width: number; height: number}, tol: 
 }
 
 export type Sorted = {
-  /** The guides in the horizon's pen: width 200 (a thick horizon). */
+  /** The guides in the horizon's pen: width THICK_HORIZON_WIDTH (a thick horizon). */
   thick: Guide[];
   /** Guides that are exactly vertical (within 1 px) and go through none of the points. */
   verticals: Guide[];
@@ -145,8 +147,8 @@ export type Sorted = {
 
 /** Sorts guides into the thick horizon, vertical lines and one fan for each point (every fan guide passes within `tol` of its point). */
 export function sortGuides(guides: Guide[], points: Pt[], tol: number): Sorted {
-  const sorted: Sorted = {thick: guides.filter(g => g.width === 200), verticals: [], fans: points.map(() => []), rest: []};
-  for (const g of guides.filter(one => one.width !== 200)) {
+  const sorted: Sorted = {thick: guides.filter(g => g.width === THICK_HORIZON_WIDTH), verticals: [], fans: points.map(() => []), rest: []};
+  for (const g of guides.filter(one => one.width !== THICK_HORIZON_WIDTH)) {
     const through = points.map((p, i) => (passesThrough(g, p, tol) ? i : -1)).filter(i => i >= 0);
     if (through.length > 0) {
       through.forEach(i => sorted.fans[i].push(g));

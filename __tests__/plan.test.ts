@@ -1,5 +1,5 @@
 import {floodFill, type CellGrid} from '../src/pixels';
-import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, cutGuideLines, cutCurvedLines, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freeLayerId, canMakeLayer, fanPicksLayer, PAGE_FULL_MESSAGE, freshLayerName, guideElementsToRemove, lassoMarks, taggedAmong, horizonColour, horizonWidth, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
+import {BEND_CHOICES, BEND_DEFAULT, SPOKES_CHOICES, CURVED_NEEDS_MESSAGE, NOT_A_BOX_MESSAGE, GUIDES_LAYER_NAME, cutCurves, cutGuides, cutGuideLines, cutCurvedLines, guidesInput, guidesScreenState, lineKey, isMarkLine, markCentre, chooseGuidesLayer, describeMarks, elementsInsideRects, isNoteFile, targetRects, BACKGROUND_LAYER_ID, LINE_COLOURS, LINE_COUNT_DEFAULT, LINE_COUNT_MAX, LINE_COUNT_MIN, NO_LAYERS_MESSAGE, PDF_LAYER_MESSAGE, READING_TEMPLATE_MESSAGE, defaultStopAt, elementOnLayer, resolveStopAt, sameStopAt, stopAtChoices, type StopAt, TWO_POINTS_CHOICES, closesAfterDraw, drawFailure, defaultLayerChoice, freeLayerId, canMakeLayer, fanPicksLayer, PAGE_FULL_MESSAGE, freshLayerName, guideElementsToRemove, lassoMarks, taggedAmong, horizonColour, horizonWidth, PEN_SIZES, LINE_WIDTH_DEFAULT, penSizeLabel, layersVerdict, pickableLayers, resolveLayerChoice, panelSentence, pageStrokeKind, stepLineCount, FAN_ROWS, ROW_DESCRIPTIONS, ROW_DESCRIPTION_MAX, showsMoreBelow, MORE_BELOW_TOLERANCE, guidesRows, layersTopFirst, type GuidesScreenState, type RowKey, OLD_GUIDES_CHOICES, OLD_GUIDES_DEFAULT, afterDrawMessage, fanRows, keptSentence, oldGuidesAction} from '../src/plan';
 import * as plan from '../src/plan';
 import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide} from '../src/marks';
 import {guideLines} from '../src/guides';
@@ -358,15 +358,40 @@ describe('colours and the horizon', () => {
     expect(horizonColour(157)).toBe(0);
     expect(horizonColour(0)).toBe(0);
   });
-  it('makes the thick horizon wider than the thin one, and every combination a plugin guide', () => {
-    expect(horizonWidth('thin')).toBe(100);
-    expect(horizonWidth('thick')).toBe(HORIZON_WIDTH_THICK);
-    expect(horizonWidth('thick')).toBeGreaterThan(horizonWidth('thin'));
+  it('lists the fourteen pen sizes of the standard, thinnest first, none under 100 units (TASK-0079)', () => {
+    expect(PEN_SIZES.map(s => s.label)).toEqual(['0.05', '0.075', '0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1.0', '1.5', '2.0']);
+    expect(PEN_SIZES.map(s => s.units)).toEqual([100, 144, 192, 288, 384, 480, 576, 672, 864, 960, 1056, 1152, 1728, 2304]);
+    const units = PEN_SIZES.map(s => s.units);
+    expect([...units].sort((a, b) => a - b)).toEqual(units);
+    expect(new Set(units).size).toBe(units.length);
+    expect(units.every(u => u >= 100)).toBe(true);
+    expect(LINE_WIDTH_DEFAULT).toBe(100);
+    expect(penSizeLabel(1152)).toBe('1.0');
+  });
+  it('gives the next size up for a thick horizon, the same size at 2.0, and the line size for a thin one (TASK-0079)', () => {
+    expect(horizonWidth('thick', 100)).toBe(144);
+    expect(horizonWidth('thick', 1152)).toBe(1728);
+    expect(horizonWidth('thick', 2304)).toBe(2304);
+    expect(horizonWidth('thin', 100)).toBe(100);
+    expect(horizonWidth('thin', 1152)).toBe(1152);
+    expect(horizonWidth('thick')).toBe(144);
+    for (const s of PEN_SIZES) {
+      expect(horizonWidth('thick', s.units)).toBeGreaterThanOrEqual(horizonWidth('thin', s.units));
+    }
+  });
+  it('keeps the pen rule for untagged lines at 100 and 200 in a guide colour; a tagged line at any size is a guide (TASK-0079)', () => {
     for (const c of LINE_COLOURS) {
-      for (const w of [horizonWidth('thin'), horizonWidth('thick')]) {
-        expect(isPluginGuide({type: 'straightLine', penColor: horizonColour(c.penColor), penWidth: w})).toBe(true);
+      const pen = (w: number) => isPluginGuide({type: 'straightLine', penColor: horizonColour(c.penColor), penWidth: w});
+      expect(pen(100)).toBe(true);
+      expect(pen(200)).toBe(true);
+      for (const w of [144, 192, 1152, 2304]) {
+        expect(pen(w)).toBe(false);
       }
     }
+    const tagged = (w: number) => ({numInPage: 5, layerNum: 1, userData: 'pg1|k3x9a2|guide', geometry: {type: 'straightLine', penWidth: w, penColor: 0, points: [{x: 0, y: 0}, {x: 9, y: 9}]}});
+    const untagged = (n: number, w: number) => ({numInPage: n, layerNum: 1, geometry: {type: 'straightLine', penWidth: w, penColor: 0, points: [{x: 0, y: 0}, {x: 9, y: 9}]}});
+    const els = [{...tagged(144), numInPage: 1}, untagged(2, 144), untagged(3, 192), untagged(4, 2304), untagged(5, 100)] as unknown as Parameters<typeof guideElementsToRemove>[0];
+    expect(guideElementsToRemove(els, 1, [{left: -10, top: -10, right: 100, bottom: 100}])).toEqual([1, 5]);
   });
 });
 
@@ -556,7 +581,7 @@ describe('row descriptions', () => {
   });
   it('has a text for every row key and no empty one', () => {
     const keys = Object.keys(ROW_DESCRIPTIONS) as RowKey[];
-    expect(keys.length).toBe(12);
+    expect(keys.length).toBe(13);
     keys.forEach(k => expect(ROW_DESCRIPTIONS[k].trim()).not.toBe(''));
   });
   it('has the texts Edwin approved, word for word (TASK-0069)', () => {
@@ -565,6 +590,7 @@ describe('row descriptions', () => {
       count: 'How many lines run from each vanishing point. More lines take longer to draw.',
       colour: 'The colour of the guide lines. Light grey is the easiest to draw over.',
       horizon: 'The horizon is drawn a shade darker than the guides. Thick also makes it wider.',
+      width: 'How wide the guides are drawn, as the Supernote\'s pen sizes. 0.05 is the thinnest.',
       lines: 'Straight: ordinary perspective. Curved: guides bend as through a fish-eye lens.',
       spokes: 'The lines from the vanishing point. Straight is true to a lens; Bent is for effect.',
       bend: 'Which way bent spokes curve: up toward the vertical, or flat toward the horizon.',
@@ -903,8 +929,8 @@ describe('the "Bend" row', () => {
     const keys = rows([level(700)], 'curved', 'bent');
     expect(keys.indexOf('bend')).toBe(keys.indexOf('spokes') + 1);
     expect(guidesScreenState([level(700)], rect, 'curved', false, 'directions', 'bent')).toEqual({showSpokes: true, showBend: true, showTwoPoints: false, showVerticals: false, showGrid: true, canDraw: true, message: null});
-    // A fish-eye draw in a note with the row showing has ten rows.
-    expect(keys).toEqual(['oldGuides', 'count', 'colour', 'horizon', 'lines', 'spokes', 'bend', 'grid', 'stopAt', 'layer']);
+    // A fish-eye draw in a note with the row showing has eleven rows.
+    expect(keys).toEqual(['oldGuides', 'count', 'colour', 'width', 'horizon', 'lines', 'spokes', 'bend', 'grid', 'stopAt', 'layer']);
   });
   it('is hidden for Spokes: Straight, for Lines: Straight, and for marks other than one point', () => {
     expect(rows([level(700)], 'curved', 'straight')).not.toContain('bend');
@@ -941,24 +967,24 @@ describe('the "Old guides" row', () => {
       expect(keys[0]).toBe('oldGuides');
       expect(keys.filter(k => k === 'oldGuides')).toHaveLength(1);
     }
-    expect(guidesRows(s, {hasPanels: false, isNote: true})).toEqual(['oldGuides', 'count', 'colour', 'horizon', 'lines', 'verticals', 'grid', 'stopAt', 'layer']);
-    expect(guidesRows(s, {hasPanels: true, isNote: true})).toEqual(['oldGuides', 'count', 'colour', 'horizon', 'lines', 'verticals', 'grid', 'layer']);
-    expect(guidesRows(s, {hasPanels: false, isNote: false})).toEqual(['count', 'colour', 'horizon', 'lines', 'verticals', 'grid']);
+    expect(guidesRows(s, {hasPanels: false, isNote: true})).toEqual(['oldGuides', 'count', 'colour', 'width', 'horizon', 'lines', 'verticals', 'grid', 'stopAt', 'layer']);
+    expect(guidesRows(s, {hasPanels: true, isNote: true})).toEqual(['oldGuides', 'count', 'colour', 'width', 'horizon', 'lines', 'verticals', 'grid', 'layer']);
+    expect(guidesRows(s, {hasPanels: false, isNote: false})).toEqual(['count', 'colour', 'width', 'horizon', 'lines', 'verticals', 'grid']);
   });
   it('is hidden on the guides screen for a PDF and a note without layers', () => {
     expect(guidesRows(s, {hasPanels: false, isNote: false})).not.toContain('oldGuides');
     expect(guidesRows(s, {hasPanels: false, isNote: true, noLayers: true})).not.toContain('oldGuides');
   });
   it('is the first row of the fan screen in a note, and hidden for a PDF and a note without layers (TASK-0065)', () => {
-    expect(fanRows({isNote: true})).toEqual(['oldGuides', 'count', 'colour', 'horizon']);
-    expect(fanRows({isNote: false})).toEqual(['count', 'colour', 'horizon']);
+    expect(fanRows({isNote: true})).toEqual(['oldGuides', 'count', 'colour', 'width', 'horizon']);
+    expect(fanRows({isNote: false})).toEqual(['count', 'colour', 'width', 'horizon']);
     expect(fanRows({isNote: true, noLayers: true})).toEqual([]);
-    expect(FAN_ROWS).toEqual(['count', 'colour', 'horizon']);
+    expect(FAN_ROWS).toEqual(['count', 'colour', 'width', 'horizon']);
   });
   it('is followed by the Layer row only when its flag is set, in a note (TASK-0095)', () => {
-    expect(fanRows({isNote: true, layerRow: true})).toEqual(['oldGuides', 'count', 'colour', 'horizon', 'layer']);
-    expect(fanRows({isNote: true, layerRow: false})).toEqual(['oldGuides', 'count', 'colour', 'horizon']);
-    expect(fanRows({isNote: false, layerRow: true})).toEqual(['count', 'colour', 'horizon']);
+    expect(fanRows({isNote: true, layerRow: true})).toEqual(['oldGuides', 'count', 'colour', 'width', 'horizon', 'layer']);
+    expect(fanRows({isNote: true, layerRow: false})).toEqual(['oldGuides', 'count', 'colour', 'width', 'horizon']);
+    expect(fanRows({isNote: false, layerRow: true})).toEqual(['count', 'colour', 'width', 'horizon']);
     expect(fanRows({isNote: true, noLayers: true, layerRow: true})).toEqual([]);
   });
   it('offers Replace and Keep, and starts on Replace', () => {

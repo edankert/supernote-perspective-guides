@@ -1,7 +1,7 @@
 /**
  * Small pure decisions the plugin screen and the device layer share. Nothing here imports sn-plugin-lib.
  */
-import {GUIDE_WIDTH, HORIZON_WIDTH_THICK, isPluginGuide, type MarkShape, type MarksResult} from './marks';
+import {isPluginGuide, type MarkShape, type MarksResult} from './marks';
 import {cutPolyline, cutSegment, pointInRegion, type CellGrid} from './pixels';
 import {fitView, floorGridApplies, isVerticalPoint, partsOfOthers, type BendDirection, type CurvedLines, type GuideLines, type TwoPointsChoice} from './guides';
 import {isOtherPluginTag, readTag, type GuidePart} from './tag';
@@ -164,9 +164,45 @@ export const HORIZON_CHOICES: {value: HorizonChoice; label: string}[] = [
   {value: 'thick', label: 'Thick'},
   {value: 'thin', label: 'Thin'},
 ];
-/** The pen width of the horizon for the choice. */
-export function horizonWidth(choice: HorizonChoice): number {
-  return choice === 'thick' ? HORIZON_WIDTH_THICK : GUIDE_WIDTH;
+/**
+ * The Supernote's pen sizes the "Line width" row lists, thinnest first, with the pen units each is drawn at. The numbers
+ * are the standard shared by the drawing plugins, version 2 (supernote-plugins-common, ADR-0001, "Pen sizes and pen units"):
+ * the measured pixels of the Supernote pen times `PEN_UNITS_PER_PX` (96), not 1150 times the size. 0.05 and 0.075 are
+ * the plugins' own sizes, thinner than the Supernote's own pens.
+ */
+export const PEN_SIZES: {label: string; units: number}[] = [
+  {label: '0.05', units: 100},
+  {label: '0.075', units: 144},
+  {label: '0.1', units: 192},
+  {label: '0.2', units: 288},
+  {label: '0.3', units: 384},
+  {label: '0.4', units: 480},
+  {label: '0.5', units: 576},
+  {label: '0.6', units: 672},
+  {label: '0.7', units: 864},
+  {label: '0.8', units: 960},
+  {label: '0.9', units: 1056},
+  {label: '1.0', units: 1152},
+  {label: '1.5', units: 1728},
+  {label: '2.0', units: 2304},
+];
+/** The size the "Line width" row starts on: the thinnest, 0.05. */
+export const LINE_WIDTH_DEFAULT = PEN_SIZES[0].units;
+/** The label of the pen size drawn at `units`, for the row's value. */
+export function penSizeLabel(units: number): string {
+  return PEN_SIZES.find(s => s.units === units)?.label ?? '';
+}
+
+/**
+ * The pen units of the horizon. Thin is the line's own size. Thick is the next size up in `PEN_SIZES`, and the same size
+ * at 2.0, where there is none.
+ */
+export function horizonWidth(choice: HorizonChoice, lineUnits: number = LINE_WIDTH_DEFAULT): number {
+  if (choice === 'thin') {
+    return lineUnits;
+  }
+  const i = PEN_SIZES.findIndex(s => s.units === lineUnits);
+  return i >= 0 && i < PEN_SIZES.length - 1 ? PEN_SIZES[i + 1].units : lineUnits;
 }
 
 /**
@@ -548,7 +584,7 @@ export function guidesScreenState(
 
 
 /** The rows of the guides and fan screens. The "stopAt" key is the "Panel edges" row; "oldGuides" is the "Old guides" row. */
-export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'bend' | 'type' | 'verticals' | 'grid' | 'stopAt' | 'layer' | 'oldGuides';
+export type RowKey = 'count' | 'colour' | 'horizon' | 'lines' | 'spokes' | 'bend' | 'type' | 'verticals' | 'grid' | 'stopAt' | 'layer' | 'oldGuides' | 'width';
 
 /** The longest row description, in characters, that still fits on one line on the device (lines broke at 88 to 94, TASK-0065). */
 export const ROW_DESCRIPTION_MAX = 85;
@@ -562,6 +598,7 @@ export const ROW_DESCRIPTIONS: Record<RowKey, string> = {
   count: 'How many lines run from each vanishing point. More lines take longer to draw.',
   colour: 'The colour of the guide lines. Light grey is the easiest to draw over.',
   horizon: 'The horizon is drawn a shade darker than the guides. Thick also makes it wider.',
+  width: 'How wide the guides are drawn, as the Supernote\'s pen sizes. 0.05 is the thinnest.',
   lines: 'Straight: ordinary perspective. Curved: guides bend as through a fish-eye lens.',
   spokes: 'The lines from the vanishing point. Straight is true to a lens; Bent is for effect.',
   bend: 'Which way bent spokes curve: up toward the vertical, or flat toward the horizon.',
@@ -582,7 +619,7 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
     return [];
   }
   const rows: RowKey[] = opts.isNote ? ['oldGuides'] : [];
-  rows.push('count', 'colour', 'horizon', 'lines');
+  rows.push('count', 'colour', 'width', 'horizon', 'lines');
   if (screen.showSpokes) {
     rows.push('spokes');
   }
@@ -608,7 +645,7 @@ export function guidesRows(screen: GuidesScreenState, opts: {hasPanels: boolean;
 }
 
 /** The rows of the fan screen in every file. */
-export const FAN_ROWS: RowKey[] = ['count', 'colour', 'horizon'];
+export const FAN_ROWS: RowKey[] = ['count', 'colour', 'width', 'horizon'];
 
 /**
  * The rows the fan screen shows: "Old guides" first in a note (TASK-0065), then `FAN_ROWS`, then "Layer" when `layerRow` is set

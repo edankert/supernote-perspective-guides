@@ -13,6 +13,9 @@ import {fanTowardHorizon, pageRect, type Rect} from './src/perspective';
 import {
   CURVED_NEEDS_MESSAGE,
   HORIZON_CHOICES,
+  LINE_WIDTH_DEFAULT,
+  PEN_SIZES,
+  penSizeLabel,
   LINES_CHOICES,
   LINE_COLOURS,
   LINE_COUNT_DEFAULT,
@@ -72,7 +75,6 @@ import {
 } from './src/plan';
 import {
   PEN_COLOR,
-  PEN_WIDTH_MIN,
   drawSegments,
   readCurrentPage,
   readLayers,
@@ -107,6 +109,8 @@ let bendMemory: BendChoice = BEND_DEFAULT;
 let twoPointsMemory: TwoPointsChoice = 'directions';
 /** The last "Horizon" choice, kept the same way. */
 let horizonMemory: HorizonChoice = 'thick';
+/** The last "Line width" choice, in pen units, kept the same way; 0.05 until the user chooses another. */
+let lineWidthMemory = LINE_WIDTH_DEFAULT;
 /** The last "Old guides" choice (Replace or Keep), kept the same way; Replace until the user chooses Keep (TASK-0064). */
 let oldGuidesMemory: OldGuidesChoice = OLD_GUIDES_DEFAULT;
 
@@ -233,7 +237,7 @@ function Toggle({on, onPress}: {on: boolean; onPress: () => void}): React.JSX.El
 }
 
 function App(): React.JSX.Element {
-  const [subPage, setSubPage] = useState<'main' | 'layer' | 'edges'>('main');
+  const [subPage, setSubPage] = useState<'main' | 'layer' | 'edges' | 'width'>('main');
   const [mode, setMode] = useState<'draw' | 'guides'>('draw');
   const [page, setPage] = useState<PageInfo | null>(null);
   const [count, setCount] = useState(LINE_COUNT_DEFAULT);
@@ -246,6 +250,11 @@ function App(): React.JSX.Element {
   const setHorizon = (v: HorizonChoice) => {
     horizonMemory = v;
     setHorizonState(v);
+  };
+  const [lineWidth, setLineWidthState] = useState(lineWidthMemory);
+  const setLineWidth = (v: number) => {
+    lineWidthMemory = v;
+    setLineWidthState(v);
   };
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string>('');
@@ -395,7 +404,7 @@ function App(): React.JSX.Element {
         vp,
         fanTowardHorizon(pageRect(page.size), vp, count),
       );
-      const painted = paintGuides(lines, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon));
+      const painted = paintGuides(lines, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon, lineWidth), lineWidth);
       // The tablet is held awake from before the first device call (TASK-0070); the fan's length is known, so is its time.
       // On a full page with no "Guides" layer the fan goes on the layer picked, and Replace removes only the plugin's own
       // guides on it over the whole page, never the whole layer (TASK-0095, RISK-0005).
@@ -405,7 +414,7 @@ function App(): React.JSX.Element {
           painted.map(p => p.segment),
           page,
           onPicked ? [pageRect(page.size)] : null,
-          {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
+          {penColor: shade.penColor, penWidth: lineWidth},
           painted.map(p => p.penColor),
           {widths: painted.map(p => p.penWidth), parts: painted.map(p => p.part), oldGuides, ...(onPicked ? {layer: {kind: 'existing' as const, layerId: layerPick as number}} : {})},
         ),
@@ -416,7 +425,7 @@ function App(): React.JSX.Element {
     } finally {
       setBusy(false);
     }
-  }, [page, count, shade, horizon, oldGuides, layers, layerPick, finishDraw]);
+  }, [page, count, shade, horizon, lineWidth, oldGuides, layers, layerPick, finishDraw]);
 
   /** The layer the guides screen draws on, as chosen in the layer row. */
   const layerChoice: LayerChoice = useMemo(
@@ -472,17 +481,17 @@ function App(): React.JSX.Element {
       return;
     }
     setMessage('Drawing…');
-    const painted = paintCurves(curves, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon));
+    const painted = paintCurves(curves, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon, lineWidth), lineWidth);
     const drawn = await drawSegments(
       painted.map(c => c.points),
       p,
       removeIn,
-      {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
+      {penColor: shade.penColor, penWidth: lineWidth},
       painted.map(c => c.penColor),
       {widths: painted.map(c => c.penWidth), parts: painted.map(c => c.part), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
     );
     await finishDraw(drawn);
-  }, [count, spokes, bend, twoPoints, grid, shade, horizon, lasso, stopAt, layerChoice, oldGuides, finishDraw]);
+  }, [count, spokes, bend, twoPoints, grid, shade, horizon, lineWidth, lasso, stopAt, layerChoice, oldGuides, finishDraw]);
 
   const drawGuides = useCallback(async () => {
     const input = marks ? guidesInput(marks, linesChoice) : null;
@@ -529,12 +538,12 @@ function App(): React.JSX.Element {
           }
           setMessage('Drawing…');
         }
-        const painted = paintGuides(lines, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon));
+        const painted = paintGuides(lines, shade.penColor, horizonColour(shade.penColor), horizonWidth(horizon, lineWidth), lineWidth);
         const drawn = await drawSegments(
           painted.map(p => p.segment),
           page,
           removeIn,
-          {penColor: shade.penColor, penWidth: PEN_WIDTH_MIN},
+          {penColor: shade.penColor, penWidth: lineWidth},
           painted.map(p => p.penColor),
           {widths: painted.map(p => p.penWidth), parts: painted.map(p => p.part), layer: layerChoice, region: found?.target?.region ?? null, listed: found?.listed, oldGuides},
         );
@@ -545,7 +554,7 @@ function App(): React.JSX.Element {
     } finally {
       setBusy(false);
     }
-  }, [page, marks, count, shade, horizon, lasso, stopAt, verticals, grid, linesChoice, drawCurved, layerChoice, oldGuides, finishDraw]);
+  }, [page, marks, count, shade, horizon, lineWidth, lasso, stopAt, verticals, grid, linesChoice, drawCurved, layerChoice, oldGuides, finishDraw]);
 
   const input = marks ? guidesInput(marks, linesChoice) : null;
   const screen = input
@@ -604,6 +613,15 @@ function App(): React.JSX.Element {
       ))}
     </View>,
   );
+  const widthRow = described(
+    'width',
+    'Line width',
+    <View style={styles.controls}>
+      <Text style={styles.value}>{penSizeLabel(lineWidth)}</Text>
+      <Text style={styles.chevron}>›</Text>
+    </View>,
+    () => setSubPage('width'),
+  );
   const horizonRow = described(
     'horizon',
     'Horizon',
@@ -631,6 +649,7 @@ function App(): React.JSX.Element {
   const layerValue = layerPick === 'new' ? (newName.trim() === '' ? 'New layer' : newName.trim()) : (layerTarget?.name ?? '');
   const onLayerPage = subPage === 'layer' && (mode === 'guides' || fanLayerRow);
   const onEdgesPage = mode === 'guides' && subPage === 'edges';
+  const onWidthPage = subPage === 'width';
   const edgesValue = stopChoices.find(c => sameStopAt(c.value, stopAt))?.label ?? '';
 
   /** How full the draw's one bar is: never less than it has been during this draw. */
@@ -670,13 +689,28 @@ function App(): React.JSX.Element {
   );
 
   const title =
-    onLayerPage ? 'Layer' : mode === 'guides' ? (onEdgesPage ? 'Panel edges' : 'Perspective guides') : 'One-point perspective';
+    onWidthPage ? 'Line width' : onLayerPage ? 'Layer' : mode === 'guides' ? (onEdgesPage ? 'Panel edges' : 'Perspective guides') : 'One-point perspective';
 
   return (
     <View style={styles.container}>
-      <TitleBar title={title} onBack={onLayerPage || onEdgesPage ? () => setSubPage('main') : undefined} />
+      <TitleBar title={title} onBack={onWidthPage || onLayerPage || onEdgesPage ? () => setSubPage('main') : undefined} />
 
-      {mode === 'guides' && onEdgesPage ? (
+      {onWidthPage ? (
+        <ListWindow>
+          {PEN_SIZES.map(s => (
+            <SettingRow
+              key={s.label}
+              name={s.label}
+              bold
+              onPress={() => {
+                setLineWidth(s.units);
+                setSubPage('main');
+              }}>
+              {lineWidth === s.units && <Tick />}
+            </SettingRow>
+          ))}
+        </ListWindow>
+      ) : mode === 'guides' && onEdgesPage ? (
         <ListWindow>
           {stopChoices.map((c, i) => (
             <SettingRow
@@ -738,6 +772,7 @@ function App(): React.JSX.Element {
             {settingsShown && showRow('oldGuides') && oldGuidesRow}
             {settingsShown && countRow}
             {settingsShown && colourRow}
+            {settingsShown && widthRow}
             {settingsShown && horizonRow}
 
             {settingsShown &&
@@ -827,6 +862,7 @@ function App(): React.JSX.Element {
             {fanShown.includes('oldGuides') && oldGuidesRow}
             {!noLayers && countRow}
             {!noLayers && colourRow}
+            {!noLayers && widthRow}
             {!noLayers && horizonRow}
             {fanLayerRow &&
               described(

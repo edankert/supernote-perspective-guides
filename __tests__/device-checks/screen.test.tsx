@@ -48,7 +48,7 @@ describe('part 1: straight guides', () => {
 
     expect(screen.texts()[0]).toBe('Perspective guides');
     expect(screen.has('Found 1 vanishing point.')).toBe(true);
-    expect(screen.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Horizon', 'Lines', 'Vertical lines', 'Floor grid', 'Panel edges', 'Layer']);
+    expect(screen.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Line width', 'Horizon', 'Lines', 'Vertical lines', 'Floor grid', 'Panel edges', 'Layer']);
     // Each row has its one line of text under the name.
     for (const key of ['oldGuides', 'count', 'colour', 'horizon', 'lines', 'verticals', 'grid', 'stopAt', 'layer'] as const) {
       expect(screen.has(ROW_DESCRIPTIONS[key])).toBe(true);
@@ -291,6 +291,42 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     expect(screen.rowValue('Panel edges')).toBe('Main Layer');
   });
 
+  it('TASK-0079: the guides screen shows "Line width" after "Line colour"; its page lists fourteen sizes with a tick on 0.05, and picking 1.0 goes back', async () => {
+    setUp(xMark(960, 1000), edgesNote);
+    const screen = await openGuides();
+    const rows = screen.rows();
+    expect(rows.indexOf('Line width')).toBe(rows.indexOf('Line colour') + 1);
+    expect(screen.rowValue('Line width')).toBe('0.05');
+    expect(screen.has(ROW_DESCRIPTIONS.width)).toBe(true);
+
+    await screen.press('Line width');
+    expect(screen.texts()[0]).toBe('Line width');
+    expect(screen.hasButton('Back')).toBe(true);
+    expect(screen.hasButton('Close')).toBe(false);
+    const sizes = ['0.05', '0.075', '0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1.0', '1.5', '2.0'];
+    expect(screen.rows(sizes)).toEqual(sizes);
+    expect(screen.isTicked('0.05')).toBe(true);
+    expect(screen.isTicked('1.0')).toBe(false);
+
+    await screen.press('1.0');
+    expect(screen.texts()[0]).toBe('Perspective guides');
+    expect(screen.rowValue('Line width')).toBe('1.0');
+  });
+
+  it('TASK-0079: the fan screen shows "Line width" after "Line colour" and its page works the same', async () => {
+    sdk.setNote({layers: [MAIN, BACKGROUND]});
+    const screen = await mountScreen();
+    await screen.pressFan();
+    expect(screen.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Line width', 'Horizon']);
+    expect(screen.rowValue('Line width')).toBe('0.05');
+    await screen.press('Line width');
+    expect(screen.texts()[0]).toBe('Line width');
+    expect(screen.isTicked('0.05')).toBe(true);
+    await screen.press('2.0');
+    expect(screen.texts()[0]).toBe('One-point perspective');
+    expect(screen.rowValue('Line width')).toBe('2.0');
+  });
+
   it('TST-0005.18 (step 52): the "Layer" page lists Sketch, Guides and Main Layer, no background, the tick on Guides and "+ New layer" last', async () => {
     setUp(xMark(960, 1000), edgesNote);
     sdk.note.elements.push(lineElement(2, [{x: 0, y: 0}, {x: 5, y: 5}]));
@@ -336,7 +372,7 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     const screen = await mountScreen();
     await screen.pressFan();
 
-    expect(screen.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Horizon', 'Layer']);
+    expect(screen.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Line width', 'Horizon', 'Layer']);
     expect(screen.rowValue('Layer')).toBe('Sketch');
     await screen.press('Layer');
     expect(screen.texts()[0]).toBe('Layer');
@@ -356,13 +392,13 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     sdk.setNote({layers: edgesNote});
     const room = await mountScreen();
     await room.pressFan();
-    expect(room.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Horizon']);
+    expect(room.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Line width', 'Horizon']);
     unmountAll();
 
     sdk.setNote({layers: [{name: 'Guides', layerId: 3, isVisible: true}, ...fullPage.slice(1)]});
     const withGuides = await mountScreen();
     await withGuides.pressFan();
-    expect(withGuides.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Horizon']);
+    expect(withGuides.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Line width', 'Horizon']);
   });
 
   it('TST-0005.22 (step 56): "+ New layer" shows a name field with "Guides 2" and the tick on "+ New layer"', async () => {
@@ -424,7 +460,7 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
 
     expect(screen.texts()[0]).toBe('One-point perspective');
     expect(screen.has('Page 1: 1920 × 2560 px')).toBe(true);
-    expect(screen.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Horizon']);
+    expect(screen.rows()).toEqual(['Old guides', 'Number of lines', 'Line colour', 'Line width', 'Horizon']);
     expect(screen.hasButton('Draw fan')).toBe(true);
     expect(screen.hasButton('Close')).toBe(true);
     expect(screen.hasButton('Back')).toBe(false);

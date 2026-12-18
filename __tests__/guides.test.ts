@@ -334,6 +334,18 @@ describe('guideSet with four or more points', () => {
       expect(thick.filter(p => p.penColor === 201).every(p => p.penWidth === 100)).toBe(true);
       expect(paintGuides(lines, 201, 157).every(p => p.penWidth === 100)).toBe(true);
     });
+    it('gives every kind of line the chosen width, and the horizon its own (TASK-0079)', () => {
+      const lines = guideLines([{x: 960, y: 1000}], {left: 0, top: 0, right: 1920, bottom: 2560}, 24, {verticals: true, floorGrid: true});
+      const painted = paintGuides(lines, 157, 0, 1728, 1152);
+      expect(painted.filter(p => p.part === 'horizon').every(p => p.penWidth === 1728)).toBe(true);
+      expect(painted.filter(p => p.part !== 'horizon').every(p => p.penWidth === 1152)).toBe(true);
+      expect(painted.some(p => p.part === 'vertical')).toBe(true);
+      expect(painted.some(p => p.part === 'grid')).toBe(true);
+    });
+    it('gives every curved line the chosen width, and the horizon its own (TASK-0079)', () => {
+      const painted = paintCurves({horizons: [[{x: 0, y: 0}, {x: 1, y: 1}]], others: [[{x: 2, y: 2}, {x: 3, y: 3}]]}, 201, 157, 1728, 1152);
+      expect(painted.map(c => c.penWidth)).toEqual([1728, 1152]);
+    });
     it('every painted guide, thick horizon included, is one isPluginGuide recognises', () => {
       const lines = guideLines([{x: -2000, y: 900}, {x: 3400, y: 900}], page, 6);
       for (const shade of [0, 157, 201]) {

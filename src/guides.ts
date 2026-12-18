@@ -335,10 +335,10 @@ export function guideSet(points: Point[], rect: Rect, count: number, options: Gu
 export type PaintedSegment = {segment: Segment; penColor: number; penWidth: number; part: GuidePart};
 
 /** Gives every horizon the horizon colour and width and every other line the chosen shade and width, horizons first. */
-export function paintGuides(lines: GuideLines, shade: number, horizonColor: number, horizonWidth: number = GUIDE_WIDTH): PaintedSegment[] {
+export function paintGuides(lines: GuideLines, shade: number, horizonColor: number, horizonWidth: number = GUIDE_WIDTH, lineWidth: number = GUIDE_WIDTH): PaintedSegment[] {
   return [
     ...lines.horizons.map(segment => ({segment, penColor: horizonColor, penWidth: horizonWidth, part: 'horizon' as GuidePart})),
-    ...lines.others.map((segment, i) => ({segment, penColor: shade, penWidth: GUIDE_WIDTH, part: lines.parts?.[i] ?? ('guide' as GuidePart)})),
+    ...lines.others.map((segment, i) => ({segment, penColor: shade, penWidth: lineWidth, part: lines.parts?.[i] ?? ('guide' as GuidePart)})),
   ];
 }
 
@@ -1204,9 +1204,9 @@ export function curvedGuides(
 export type PaintedCurve = {points: Point[]; penColor: number; penWidth: number; part: GuidePart};
 
 /** Gives every horizon the horizon colour and width and every other curve the chosen shade and width, horizons first. */
-export function paintCurves(lines: CurvedLines, shade: number, horizonColor: number, horizonWidth: number = GUIDE_WIDTH): PaintedCurve[] {
+export function paintCurves(lines: CurvedLines, shade: number, horizonColor: number, horizonWidth: number = GUIDE_WIDTH, lineWidth: number = GUIDE_WIDTH): PaintedCurve[] {
   return [
     ...lines.horizons.map(points => ({points, penColor: horizonColor, penWidth: horizonWidth, part: 'horizon' as GuidePart})),
-    ...lines.others.map((points, i) => ({points, penColor: shade, penWidth: GUIDE_WIDTH, part: lines.parts?.[i] ?? ('guide' as GuidePart)})),
+    ...lines.others.map((points, i) => ({points, penColor: shade, penWidth: lineWidth, part: lines.parts?.[i] ?? ('guide' as GuidePart)})),
   ];
 }

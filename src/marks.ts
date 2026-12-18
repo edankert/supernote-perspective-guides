@@ -40,9 +40,13 @@ export const PARALLEL_LIMIT_DEG = 2;
 export const STEEP_DEG = 45;
 /** A circle with a radius up to this many page pixels is a vanishing point; larger ones are not read as marks. */
 export const SMALL_CIRCLE_RADIUS = 200;
-/** The plugin's own guide pen: width 100 for the lines, 200 for a thick horizon, in black (0), dark grey (157) or light grey (201). */
+/**
+ * The plugin's own guide pen as it was before the tag: width 100 for the lines, 200 for a thick horizon, in black (0),
+ * dark grey (157) or light grey (201). `isPluginGuide` still takes an untagged line in this pen for an old guide. A guide of any
+ * other size is a guide only by its `pg1` tag (TASK-0079).
+ */
 export const GUIDE_WIDTH = 100;
-/** The horizon's width when "Horizon: Thick" is chosen: one step above the thinnest pen the SDK accepts (a guess until the device shows it). */
+/** The horizon's width when "Horizon: Thick" was one step above the thinnest line, as the guides drawn before the tag had it. */
 export const HORIZON_WIDTH_THICK = 200;
 const GUIDE_WIDTHS = [GUIDE_WIDTH, HORIZON_WIDTH_THICK];
 const GUIDE_COLOURS = [0, 157, 201];
