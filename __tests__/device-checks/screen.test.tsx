@@ -6,7 +6,7 @@
  *
  * The tests render App.tsx as it is. Nothing here checks how the screen looks on the tablet (step 67).
  */
-import {CURVED_NEEDS_MESSAGE, NO_LAYERS_MESSAGE, PAGE_FULL_MESSAGE, ROW_DESCRIPTIONS} from '../../src/plan';
+import {CURVED_NEEDS_MESSAGE, PAGE_FULL_MESSAGE, RECOGNITION_NOTE_MESSAGE, RECOGNITION_UNDO_WARNING, ROW_DESCRIPTIONS} from '../../src/plan';
 import {lineElement, MAIN, BACKGROUND, sdk} from '../../test-support/sdk';
 import {boxFace, frame, parallelLines, xMark} from '../../test-support/shapes';
 import {forgetModules, mountScreen, unmountAll, type Screen} from '../../test-support/screen';
@@ -468,14 +468,49 @@ describe('part 3: the guides screen, the fan screen and the recognition note', (
     expect(screen.lineCount()).toBe(24);
   });
 
-  it('TST-0005.32 (step 66): a note whose getLayers fails with code 804 shows the recognition-note sentence, no rows, and a greyed-out Draw', async () => {
+  it('TST-0005.32 (step 66, TASK-0104): a note whose getLayers fails with code 804 shows the recognition-note sentence, the PDF rows, and an enabled Draw', async () => {
     setUp(xMark(960, 1000));
     sdk.fail('PluginFileAPI', 'getLayers', 804, 'real-time recognition note');
     const screen = await openGuides();
 
-    expect(screen.has(NO_LAYERS_MESSAGE)).toBe(true);
-    expect(screen.sentence('real-time recognition note')).toMatch(/^This is a real-time recognition note\. These notes have no layers/);
-    expect(screen.rows()).toEqual([]);
-    expect(screen.isDisabled('Draw')).toBe(true);
+    expect(screen.has(RECOGNITION_NOTE_MESSAGE)).toBe(true);
+    expect(screen.rows()).toEqual(['Number of lines', 'Line colour', 'Line width', 'Horizon', 'Lines', 'Vertical lines', 'Floor grid']);
+    expect(screen.isDisabled('Draw')).toBe(false);
+  });
+
+  it('TASK-0104: the guides screen and the fan screen of a recognition note both say, word for word, that drawing clears undo', async () => {
+    setUp(xMark(960, 1000));
+    sdk.fail('PluginFileAPI', 'getLayers', 804, 'real-time recognition note');
+    const guidesScreen = await openGuides();
+    expect(guidesScreen.has("Drawing here clears undo, so writing from before the guides can't be undone.")).toBe(true);
+    expect(guidesScreen.has(RECOGNITION_UNDO_WARNING)).toBe(true);
+    unmountAll();
+
+    const fanScreen = await mountScreen();
+    await fanScreen.pressFan();
+    expect(fanScreen.has("Drawing here clears undo, so writing from before the guides can't be undone.")).toBe(true);
+    expect(fanScreen.has(RECOGNITION_NOTE_MESSAGE)).toBe(true);
+    expect(fanScreen.rows()).toEqual(['Number of lines', 'Line colour', 'Line width', 'Horizon']);
+    expect(fanScreen.isDisabled('Draw fan')).toBe(false);
+  });
+
+  it('TASK-0104: a standard note and a PDF do not show the undo warning, on either screen', async () => {
+    setUp(xMark(960, 1000));
+    const standard = await openGuides();
+    expect(standard.hasPart('clears undo')).toBe(false);
+    unmountAll();
+    const standardFan = await mountScreen();
+    await standardFan.pressFan();
+    expect(standardFan.hasPart('clears undo')).toBe(false);
+    unmountAll();
+
+    sdk.setNote({filePath: '/sdcard/DOCUMENT/Sketches.pdf', layers: []});
+    sdk.setLasso(xMark(960, 1000));
+    const pdf = await openGuides();
+    expect(pdf.hasPart('clears undo')).toBe(false);
+    unmountAll();
+    const pdfFan = await mountScreen();
+    await pdfFan.pressFan();
+    expect(pdfFan.hasPart('clears undo')).toBe(false);
   });
 });

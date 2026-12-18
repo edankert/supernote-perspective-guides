@@ -114,7 +114,7 @@ Shows that the guides screen looks like a Supernote settings page and that every
 - The fan screen has the same black bar, titled "One-point perspective". It shows the page number and size, then the rows "Old guides", "Number of lines", "Line colour" and "Horizon" in the same style, with the same stepper and colour squares. A full-width "Draw fan" button sits at the bottom.
 - The bar fills, then the screen closes by itself.
 - One fan runs from a point a little above the middle of the page, with a horizon. The earlier guides on "Guides" are gone.
-- The screen says "This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them. Use a standard note instead." No rows show, and the Draw button is greyed out.
+- The recognition note no longer refuses (TASK-0104). The screen shows the PDF rows and an enabled Draw button, and the check for what the tablet does there is [[TST-0016-Guides-In-A-Recognition-Note-On-Device]].
 - Your own words on whether the guides screen looks right, written as the result's comment.
 
 ## Where each step is checked
@@ -158,7 +158,7 @@ Of 33 steps, 25 are computer only, 4 are both, and 4 are tablet only.
 | 29 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.29 (step 63): the toolbar button opens "One-point perspective" with the page size, four rows and "Draw fan"" | None |
 | 30 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.30 (step 64): Draw fan closes the screen by itself after a good draw, and the note holds the fan" | None |
 | 31 | [[TST-0013-Draws-Against-An-In-Memory-Note]]: "TST-0005.31 (step 65, computer part): the fan screen clears the "Guides" layer, and the note keeps only the fan, which meets near (960, 1024)" | Line 18 |
-| 32 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.32 (step 66): a note whose getLayers fails with code 804 shows the recognition-note sentence, no rows, and a greyed-out Draw" | None |
+| 32 | [[TST-0012-Screen-Tests-With-The-SDK-Mocked]]: "TST-0005.32 (step 66, TASK-0104): a note whose getLayers fails with code 804 shows the recognition-note sentence, the PDF rows, and an enabled Draw" | None |
 | 33 | None | Line 24 |
 
 ## Dropped steps

@@ -32,13 +32,13 @@ In a real-time recognition note (a note that turns handwriting into text as it i
 - **The README.** Its first paragraph, the "Old guides" and "Layer" bullets and the fan screen paragraph say that recognition notes draw like a PDF.
 
 ## Definition of Done
-- [ ] `__tests__/plan.test.ts`: `layersVerdict` for a recognition note gives Draw enabled and the new sentence; for a note with only the background layer it still refuses, with the new refusal sentence.
-- [ ] `__tests__/device-checks/screen.test.tsx` ([[TST-0012-Screen-Tests-With-The-SDK-Mocked]]): with `getLayers` answering 804, the guides screen shows the PDF rows and an enabled "Draw guides", and the fan screen an enabled "Draw fan".
-- [ ] The undo sentence: in a recognition note the guides screen and the fan screen show, word for word, "Drawing here clears undo, so writing from before the guides can't be undone.". It shows whenever the open file is a recognition note, before Draw is tapped, and not in a standard note or a PDF. A computer test in `__tests__/device-checks/screen.test.tsx` ([[TST-0012-Screen-Tests-With-The-SDK-Mocked]]) checks the exact text on both screens with `getLayers` answering 804, and checks that it is absent in a standard note and in a PDF.
-- [ ] `__tests__/device-checks/draw.test.tsx` ([[TST-0013-Draws-Against-An-In-Memory-Note]]): a draw in a recognition note calls `insertPageElements` once with every guide, and calls no layer call and no remove call.
-- [ ] [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 9: its Expect line for a recognition note points to [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] instead of the refusal.
-- [ ] The README says recognition notes draw like a PDF.
-- [ ] `npm test`, `npx tsc --noEmit` and eslint on the changed files pass.
+- [x] `__tests__/plan.test.ts`: `layersVerdict` for a recognition note gives Draw enabled and the new sentence; for a note with only the background layer it still refuses, with the new refusal sentence.
+- [x] `__tests__/device-checks/screen.test.tsx` ([[TST-0012-Screen-Tests-With-The-SDK-Mocked]]): with `getLayers` answering 804, the guides screen shows the PDF rows and an enabled "Draw guides", and the fan screen an enabled "Draw fan".
+- [x] The undo sentence: in a recognition note the guides screen and the fan screen show, word for word, "Drawing here clears undo, so writing from before the guides can't be undone.". It shows whenever the open file is a recognition note, before Draw is tapped, and not in a standard note or a PDF. A computer test in `__tests__/device-checks/screen.test.tsx` ([[TST-0012-Screen-Tests-With-The-SDK-Mocked]]) checks the exact text on both screens with `getLayers` answering 804, and checks that it is absent in a standard note and in a PDF.
+- [x] `__tests__/device-checks/draw.test.tsx` ([[TST-0013-Draws-Against-An-In-Memory-Note]]): a draw in a recognition note calls `insertPageElements` once with every guide, and calls no layer call and no remove call.
+- [x] [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 9: its Expect line for a recognition note points to [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] instead of the refusal.
+- [x] The README says recognition notes draw like a PDF.
+- [x] `npm test`, `npx tsc --noEmit` and eslint on the changed files pass.
 
 ## Acceptance checks reopened
 - [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 9: the refusal in a recognition note goes. [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] takes its place.
@@ -48,3 +48,15 @@ In a real-time recognition note (a note that turns handwriting into text as it i
 - `insertPageElements` empties the undo list in a standard note (`../supernote-plugins-common/docs/reference/REF-0004-Notes-Lasso-And-SDK-Behaviour.md`, "Undo"). A recognition note is a note, so it may do the same there and grey out the undo of the user's own writing. Edwin's answer to [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]] open question 4 accepts that, with the undo sentence above. TASK-0106 records what the tablet does.
 - After [[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]], because both change which rows the two screens show and when Draw is enabled.
 - [[FEAT-0004-Guides-Screen-Redesign]] promises the refusal, but it is done and released, so its note is not changed (ADR-0048). This task and the change note at close-out record the reversal.
+
+## Outcome
+Built as 1.2.14. The task stays `doing`: the validator will not accept `done` while the acceptance check [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] has no tablet verdict. A real-time recognition note now draws guides the way a PDF does, and both screens warn about undo first.
+
+- `layersVerdict` in `src/plan.ts` takes a third argument, `recognition`, and gives Draw enabled with `RECOGNITION_NOTE_MESSAGE`. A note with only the background layer is still refused, with `NO_LAYERS_MESSAGE`, now reworded to not name recognition notes.
+- `readLayers` in `src/supernote.ts` now answers `{layers, recognition}`. `App.tsx` treats a recognition note as "not a note" for rows, and sets Panel edges to None so no template is read. The guides screen shows the PDF rows, and the fan screen shows its four rows with "Draw fan" enabled.
+- `drawSegments` no longer throws for a recognition note. After the save and the `getLayers` answer of 804, it makes the same single `insertPageElements` call as the PDF branch, with no layer, clear or delete call. It still calls `getLayers` once, because that call is how it learns the note is a recognition note.
+- Both screens show `RECOGNITION_UNDO_WARNING` ("Drawing here clears undo, so writing from before the guides can't be undone.") under the recognition sentence, whenever the open file is a recognition note and before Draw is tapped. A standard note and a PDF do not show it.
+- Tests: `__tests__/plan.test.ts`, three in `__tests__/device-checks/screen.test.tsx` (rows and enabled Draw, exact undo text on both screens, absent in a standard note and a PDF) and one in `__tests__/device-checks/draw.test.tsx`. `npm test` passes 729 of 729, `tsc --noEmit` and eslint are clean.
+- [[TST-0005-Redesigned-Guides-Screen-On-Device]] now points to [[TST-0016-Guides-In-A-Recognition-Note-On-Device]]. The README says recognition notes draw like a PDF.
+
+Still for the tablet, owned by [[TASK-0106-Run-Guides-In-A-Recognition-Note-On-Device]]: whether the insert is accepted, whether the guides are read as handwriting, and whether the user's undo is really cleared.

@@ -41,6 +41,7 @@ import {
   horizonWidth,
   layersVerdict,
   layersTopFirst,
+  RECOGNITION_UNDO_WARNING,
   guidesRows,
   ROW_DESCRIPTIONS,
   type RowKey,
@@ -243,6 +244,8 @@ function App(): React.JSX.Element {
   const [count, setCount] = useState(LINE_COUNT_DEFAULT);
   const [shade, setShade] = useState(DEFAULT_SHADE);
   const [layers, setLayers] = useState<Layer[] | null>(null);
+  /** True for a real-time recognition note (getLayers answered 804): no layers, drawn on like a PDF (TASK-0104). */
+  const [recognition, setRecognition] = useState(false);
   /** The layer row: the id of a layer the page has, or 'new' with the name typed in `newName`. */
   const [layerPick, setLayerPick] = useState<number | 'new'>('new');
   const [newName, setNewName] = useState(GUIDES_LAYER_NAME);
@@ -333,6 +336,7 @@ function App(): React.JSX.Element {
           setMode('guides');
           setPage(null);
           setLayers(null);
+          setRecognition(false);
           setLayerPick('new');
           setNewName(GUIDES_LAYER_NAME);
           Promise.all([readCurrentPage(), readLassoShapes()]).then(
@@ -342,8 +346,9 @@ function App(): React.JSX.Element {
               setMarks(readMarks(shapes));
               // The layer row starts on "Guides" every time the screen opens.
               readLayers(p).then(
-                found => {
+                ({layers: found, recognition: isRecognition}) => {
                   setLayers(found);
+                  setRecognition(isRecognition);
                   const first = defaultLayerChoice(found ?? []);
                   setLayerPick(first.kind === 'existing' ? first.layerId : 'new');
                   setNewName(freshLayerName(found ?? []));
@@ -356,13 +361,15 @@ function App(): React.JSX.Element {
         } else {
           setMode('draw');
           setLayers(null);
-          // Read the layers at once, so a note without layers (a real-time recognition note) greys out "Draw fan".
+          setRecognition(false);
+          // Read the layers at once, so a real-time recognition note is known before Draw fan is tapped.
           readCurrentPage().then(
             p => {
               setPage(p);
               readLayers(p).then(
-                found => {
+                ({layers: found, recognition: isRecognition}) => {
                   setLayers(found);
+                  setRecognition(isRecognition);
                   // On a full page with no "Guides" layer the fan's Layer row starts on the layer being drawn on.
                   const first = defaultLayerChoice(found ?? []);
                   setLayerPick(fanPicksLayer(found) && first.kind === 'existing' ? first.layerId : 'new');
@@ -432,15 +439,17 @@ function App(): React.JSX.Element {
     () => (layerPick === 'new' ? {kind: 'new', name: newName} : {kind: 'existing', layerId: layerPick}),
     [layerPick, newName],
   );
-  const isNote = page ? isNoteFile(page.filePath) : true;
+  // A recognition note has no layers and draws like a PDF, so it counts as "not a note" for rows and for the draw.
+  const isNote = page ? isNoteFile(page.filePath) && !recognition : true;
   const layerTarget = layers ? resolveLayerChoice(layers, layerChoice) : null;
-  const layerVerdict = layersVerdict(layers, isNote);
+  const layerVerdict = layersVerdict(layers, isNote, recognition);
   /** "Panel edges": each layer except the one the guides go on (top first), "Template only" and "None". */
   const stopChoices = useMemo(
     () => stopAtChoices(layers ?? [], layerTarget?.exists ? layerTarget.layerId : null),
     [layers, layerTarget?.exists, layerTarget?.layerId],
   );
-  const stopAt = useMemo(() => resolveStopAt(stopChoices, stopAtPick), [stopChoices, stopAtPick]);
+  // A recognition note has no template to read: the guides cover the page, as in a PDF.
+  const stopAt = useMemo<StopAt>(() => (recognition ? {kind: 'none'} : resolveStopAt(stopChoices, stopAtPick)), [recognition, stopChoices, stopAtPick]);
 
   /**
    * "Lines: Curved": fish-eye for one point, four-point for two level points; each curve is one element. `tilt` is the
@@ -848,7 +857,8 @@ function App(): React.JSX.Element {
                 </View>,
                 () => setSubPage('layer'),
               )}
-            {layerVerdict.message && (input || (page && isNote)) && <Text style={styles.found}>{layerVerdict.message}</Text>}
+            {layerVerdict.message && (input || (page && (isNote || recognition))) && <Text style={styles.found}>{layerVerdict.message}</Text>}
+            {recognition && page && <Text style={styles.found}>{RECOGNITION_UNDO_WARNING}</Text>}
 
           </ListWindow>
           {footer('Draw', canDraw, drawGuides)}
@@ -874,7 +884,8 @@ function App(): React.JSX.Element {
                 </View>,
                 () => setSubPage('layer'),
               )}
-            {noLayers && <Text style={styles.found}>{layerVerdict.message}</Text>}
+            {(noLayers || recognition) && <Text style={styles.found}>{layerVerdict.message}</Text>}
+            {recognition && <Text style={styles.found}>{RECOGNITION_UNDO_WARNING}</Text>}
           </ListWindow>
           {footer('Draw fan', !!page && !busy && !noLayers, draw)}
         </>

@@ -6,7 +6,7 @@ import {NativeModules, Vibration} from 'react-native';
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
 import type {MarkShape} from './marks';
 import {CELL, PEN_UNITS_PER_PX, applyPageStrokes, cellOf, fillInkIslands, floodFill, inkMapRows, nearestEmptyCell, parsePng, regionBounds, touchesAllEdges, unpackInkBits, type CellGrid, type PageStroke} from './pixels';
-import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, NO_LAYERS_MESSAGE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
+import {AWAKE_RELEASED_LINE, CLEAR_LAYER_SECONDS, GUIDES_LAYER_NAME, HOLD_CHECK_MS, INSERT_SECONDS_PER_GUIDE, PROGRESS_BLOCKS, RECOGNITION_NOTE_ERROR_CODE, TEMPLATE_SECONDS_JS, TEMPLATE_SECONDS_NATIVE, WHITE_PEN, type DrawStage, asksAgain, awakeAskedLine, awakeFailedLine, awakeReleaseFailedLine, canMakeLayer, chooseGuidesLayer, holdPattern, PAGE_FULL_MESSAGE, guideElementsToRemove, lassoMarks, taggedAmong, keptSentence, oldGuidesAction, pageStrokeKind, isNoteFile, panelSentence, resolveLayerChoice, type LayerChoice, type LayerElement, type OldGuidesChoice, type StopAt} from './plan';
 import type {Point, Rect, Segment, Size} from './perspective';
 import {newDrawingId, writeTag} from './tag';
 
@@ -312,12 +312,13 @@ export async function saveNote(): Promise<void> {
 }
 
 /**
- * The page's layers, background included, for the layer row. Null for a file that is not a note (a PDF has none).
+ * The page's layers, background included, for the layer row. Null for a file that is not a note (a PDF has none). `recognition`
+ * is true for a real-time recognition note (getLayers answers 804), which has no layers and is drawn on like a PDF.
  * Saves the note first so the file matches the screen; a failed save does not stop the read.
  */
-export async function readLayers(page: PageInfo): Promise<Layer[] | null> {
+export async function readLayers(page: PageInfo): Promise<{layers: Layer[] | null; recognition: boolean}> {
   if (!isNoteFile(page.filePath)) {
-    return null;
+    return {layers: null, recognition: false};
   }
   try {
     await saveNote();
@@ -326,12 +327,12 @@ export async function readLayers(page: PageInfo): Promise<Layer[] | null> {
   }
   const res = (await PluginFileAPI.getLayers(page.filePath, page.page)) as ApiResponse<Layer[]>;
   if (isRecognitionNote(res)) {
-    return [];
+    return {layers: [], recognition: true};
   }
   if (!res?.success || !Array.isArray(res.result)) {
     throw new Error('getLayers failed: ' + describeError(res));
   }
-  return res.result;
+  return {layers: res.result, recognition: false};
 }
 
 /** Builds one element per segment. `createElement` answers {success, result: Element}; the element is the result. */
@@ -413,19 +414,25 @@ export async function drawSegments(
     note,
   });
 
-  if (!isNoteFile(page.filePath)) {
+  /** A PDF, and a recognition note, have no layers: every line goes in one call on the page's current layer. */
+  const insertOnCurrentLayer = async (note: string): Promise<DrawReport> => {
     const elements = await makeElements(segments, page.page, null, style, colours, extra.widths, tags);
     layerName = 'current layer';
     const res = (await PluginCommAPI.insertPageElements(elements, page.page, null)) as ApiResponse<boolean>;
     const ok = !!res?.success && res.result !== false;
-    return report(ok, ok ? null : describeError(res), -1, false, 0, 'PDF: guides go on the current layer; undo removes them.');
+    return report(ok, ok ? null : describeError(res), -1, false, 0, note);
+  };
+
+  if (!isNoteFile(page.filePath)) {
+    return insertOnCurrentLayer('PDF: guides go on the current layer; undo removes them.');
   }
 
   say('save', 'Saving the note', undefined, 0.5);
   await timed('draw: save note', () => saveNote());
   const layersRes = (await timed('draw: getLayers', () => PluginFileAPI.getLayers(page.filePath, page.page))) as ApiResponse<Layer[]>;
   if (isRecognitionNote(layersRes)) {
-    throw new Error(NO_LAYERS_MESSAGE);
+    // TASK-0104: no layers, so no layer call and no removal; the insert may clear the undo history, which the screens say.
+    return insertOnCurrentLayer('Recognition note: guides go on the page with your writing.');
   }
   if (!layersRes?.success || !Array.isArray(layersRes.result)) {
     throw new Error('getLayers failed: ' + describeError(layersRes));

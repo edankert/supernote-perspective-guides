@@ -9,7 +9,7 @@
  * points of each inserted element, and which elements were deleted. Geometry is compared with a tolerance in page pixels
  * (test-support/draw.ts), because the plugin rounds every point to a whole pixel.
  */
-import {PDF_LAYER_MESSAGE, progressBar} from '../../src/plan';
+import {PDF_LAYER_MESSAGE, RECOGNITION_NOTE_MESSAGE, progressBar} from '../../src/plan';
 import {BACKGROUND, MAIN, installFileFetch, lineElement, sdk, type Pt} from '../../test-support/sdk';
 import {encodePng} from '../../test-support/template';
 import {
@@ -291,6 +291,25 @@ describe('part 1: straight guides', () => {
 
     expect(sdk.callsTo('insertPageElements')).toHaveLength(1);
     for (const name of ['insertElements', 'insertLayer', 'getLayers', 'deleteElements', 'clearLayerElements']) {
+      expect(sdk.callsTo(name)).toHaveLength(0);
+    }
+    const inserted = lastInserted();
+    expect(inserted.length).toBeGreaterThan(24);
+    expect(inserted.every(g => g.layerNum === undefined)).toBe(true);
+    expect(sortGuides(inserted, [X_CENTRE], 2).rest).toEqual([]);
+    expect(sdk.callsTo('closePluginView')).toHaveLength(1);
+  });
+
+  it('TASK-0104 (TST-0013): a draw in a recognition note inserts every guide in one insertPageElements call and makes, clears and removes nothing', async () => {
+    sdk.setNote({layers: [MAIN, BACKGROUND]});
+    putMarksInNote(xOnly);
+    sdk.fail('PluginFileAPI', 'getLayers', 804, 'real-time recognition note');
+    const screen = await open(xOnly);
+    expect(screen.has(RECOGNITION_NOTE_MESSAGE)).toBe(true);
+    await draw(screen);
+
+    expect(sdk.callsTo('insertPageElements')).toHaveLength(1);
+    for (const name of ['insertElements', 'insertLayer', 'modifyLayers', 'deleteElements', 'clearLayerElements']) {
       expect(sdk.callsTo(name)).toHaveLength(0);
     }
     const inserted = lastInserted();

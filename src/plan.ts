@@ -112,8 +112,13 @@ export function resolveLayerChoice(layers: Layer[], choice: LayerChoice): {layer
   return free === null ? null : {layerId: free, name, exists: false};
 }
 
-export const NO_LAYERS_MESSAGE =
-  "This is a real-time recognition note. These notes have no layers, so Perspective Guides can't draw in them. Use a standard note instead.";
+export const NO_LAYERS_MESSAGE = "This note has no layer to draw on, so Perspective Guides can't draw in it. Use a standard note instead.";
+
+/** What a real-time recognition note shows in place of the layer row: it has no layers, and the guides go on the page with the writing (TASK-0104). */
+export const RECOGNITION_NOTE_MESSAGE = 'This is a real-time recognition note. It has no layers, so the guides go on the page with your writing.';
+
+/** The warning under it, on both screens, before every draw: the plugin cannot read the undo state, so it always warns (Edwin, 2026-12-18). */
+export const RECOGNITION_UNDO_WARNING = "Drawing here clears undo, so writing from before the guides can't be undone.";
 
 /** The error code the device gives when a plugin asks for the layers of a real-time recognition note (seen 2026-12-10). */
 export const RECOGNITION_NOTE_ERROR_CODE = 804;
@@ -122,10 +127,13 @@ export const PDF_LAYER_MESSAGE = 'Guides go on the current layer of this documen
 /**
  * Whether the page can be drawn on, and the sentence to show. `layers` is null for a PDF (no layers; it draws on its
  * current layer) and also while a note's layers are still being read. A note whose layer list holds only the background
- * layer, or nothing, cannot be drawn on. A real-time recognition note answers getLayers with error code 804, which
- * readLayers turns into an empty list (TASK-0038).
+ * layer, or nothing, cannot be drawn on. A real-time recognition note answers getLayers with error code 804; `readLayers`
+ * reports it as `recognition`, and it draws like a PDF, on the page's only layer (TASK-0104).
  */
-export function layersVerdict(layers: Layer[] | null, isNote: boolean): {canDraw: boolean; message: string | null} {
+export function layersVerdict(layers: Layer[] | null, isNote: boolean, recognition: boolean = false): {canDraw: boolean; message: string | null} {
+  if (recognition) {
+    return {canDraw: true, message: RECOGNITION_NOTE_MESSAGE};
+  }
   if (!isNote) {
     return {canDraw: true, message: PDF_LAYER_MESSAGE};
   }
