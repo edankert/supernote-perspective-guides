@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0109
 title: "Try undo of a drawing on the tablet, before the rest of 1.3.0 is built on it"
-status: backlog
+status: cancelled
 phase:
 owner: user:edwin
 created: 2026-12-18
@@ -18,6 +18,9 @@ tests: ["[[TST-0017-Undo-A-Drawing-On-Device]]"]
 ---
 
 # Try undo of a drawing on the tablet, before the rest of 1.3.0 is built on it
+
+> [!note] Cancelled on 2026-12-18
+> Edwin chose one tablet sitting for 1.3.0, on cockpit card 54e942c19747: "One sitting only: Everything is tried at the end in TASK-0096; a surprise there costs more rework." So there is no early sitting for this task to run in. Every check below that TST-0017 does not already hold moved into [[TASK-0110-Run-Undo-Of-A-Drawing-On-Device]]: the undo list read from the device log, the six questions, the widths 0.05 and 2.0, the PDF page, and what happens when a question fails. The wait for supernote-composition-guides' check is dropped: the route already passed in supernote-event-probe (FEAT-0015, open question 1). No box below was ticked, and nothing was run.
 
 Edwin runs [[TST-0017-Undo-A-Drawing-On-Device]] on a build that holds [[TASK-0107-Guides-Go-On-The-Page-As-One-Sticker]] and [[TASK-0108-Replace-Takes-Old-Guides-Away-With-The-Lasso]]. The run shows whether the sticker route works in Perspective Guides, before FEAT-0009 and the final build go on top of it.
 

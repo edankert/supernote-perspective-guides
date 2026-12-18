@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-18
-source: ["Edwin, 2026-12-18: \"Can we include the open issues (I think ISS 0003 and 0001 are fixed?) and FEAT-0008 and FEAT-0015 into this release? I think we should have enough information now for ISS-0005 and ISS-0006 has also been implemented now?\""]
+source: ["Edwin, 2026-12-18: \"Can we include the open issues (I think ISS 0003 and 0001 are fixed?) and FEAT-0008 and FEAT-0015 into this release? I think we should have enough information now for ISS-0005 and ISS-0006 has also been implemented now?\"", "Edwin, 2026-12-18, cockpit card 54e942c19747: \"Build it in 1.3.0\""]
 parent: "[[FEAT-0013-Fixes-From-The-1-2-0-Release-Test]]"
 effort: "S"
 due: ""
@@ -21,7 +21,7 @@ tests: ["[[TST-0001-Geometry-Unit-Tests]]", "[[TST-0008-Floor-Grid-And-Tilted-Up
 
 Fixes [[ISS-0004-A-Long-Leaning-Horizon-Line-Gives-No-Tilt]]. A horizon drawn all the way across the panel, with one line crossing it, gives a level horizon today, whatever its lean. After this task its lean tilts the horizon, the fan, the floor grid and the vertical lines, as a small cross does.
 
-Edwin said on 2026-12-15 "Do not change the cross rule, mark for future". On 2026-12-18 he asked to include the open issues in 1.3.0. The rule below is the one suggested in ISS-0004 and is not yet agreed with him; it is built only once he agrees (FEAT-0013 open question 4).
+Edwin said on 2026-12-15 "Do not change the cross rule, mark for future". On 2026-12-18 he asked to include the open issues in 1.3.0, and then answered "Build it in 1.3.0" to the rule below, the one suggested in ISS-0004 (FEAT-0013 open question 4).
 
 ## The rule
 - Two lines that cross within both their lengths, at roughly right angles (within 20 degrees of square), count as a "+" at any length. The flatter one sets the tilt.
@@ -36,4 +36,4 @@ Edwin said on 2026-12-15 "Do not change the cross rule, mark for future". On 202
 - [ ] `npm test`, `npx tsc --noEmit` and eslint on the changed files pass.
 
 ## Notes
-- Only `src/marks.ts` changes, so this task can be built at any point before the final build. It is the first task to drop if Edwin keeps the 2026-12-15 decision.
+- Only `src/marks.ts` changes, so this task can be built at any point before the final build. It is step 5 of the 1.3.0 build order in FEAT-0013's plan.

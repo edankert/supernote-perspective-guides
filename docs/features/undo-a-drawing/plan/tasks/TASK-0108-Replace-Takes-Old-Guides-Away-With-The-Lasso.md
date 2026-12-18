@@ -37,5 +37,5 @@ The fan screen's Replace uses the same rule. Today it empties its whole "Guides"
 - [ ] `npm test`, `npx tsc --noEmit` and eslint on the changed files pass.
 
 ## Notes
-- Not known, and tried in [[TASK-0109-Try-Undo-Of-A-Drawing-On-The-Tablet-Early]]: whether `lassoElements` takes only the open layer. If it takes every layer, the rectangle around the guides will nearly always hold the user's marks too, and Replace will nearly always go the old way. Keep, and a first draw, are not affected.
+- Not known, and tried in [[TASK-0110-Run-Undo-Of-A-Drawing-On-Device]], the one 1.3.0 tablet session: whether `lassoElements` takes only the open layer. If it takes every layer, the rectangle around the guides will nearly always hold the user's marks too, and Replace will nearly always go the old way. Keep, and a first draw, are not affected.
 - [[RISK-0005-Drawing-On-A-Users-Layer]]: step 4 is what keeps the user's lines safe. The read in step 2 decides, never the rectangle alone.

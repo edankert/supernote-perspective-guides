@@ -76,5 +76,5 @@ Built in build 1.2.12, 2026-12-18. The guides screen and the fan screen now have
 
 ## Handoff (2026-12-18)
 - **Done:** built in 1.2.12 (commit d294350); every box but the tablet one is ticked. The status stays `doing` because the validator refuses `done` while [[TST-0010-Line-Width-On-Device]] is unsettled; TASK-0080 runs it inside [[TASK-0096-Run-The-Fixes-On-The-Tablet]].
-- **Next in the 1.3.0 order:** steps 5 (TASK-0111) and 6 (TASK-0104) wait for Edwin's answers on cockpit card 54e942c19747. Steps 10 and 11 (FEAT-0015) need step 6. Step 13 on (FEAT-0009) comes after the early tablet sitting, and another session has uncommitted edits in the FEAT-0009 note.
+- **Next in the 1.3.0 order:** steps 5 (TASK-0111) and 6 (TASK-0104), both settled by Edwin on cockpit card 54e942c19747. Steps 10 and 11 (FEAT-0015) need step 6. Step 12 on (FEAT-0009) follows; there is no early tablet sitting, and another session has uncommitted edits in the FEAT-0009 note.
 - **Edwin's words:** "start building 1.3.0 in the planned order".

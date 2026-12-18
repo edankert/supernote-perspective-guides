@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]]"]
 issues: []
-tasks: ["[[TASK-0105-Try-Guides-In-A-Recognition-Note-On-The-Tablet-Early]]", "[[TASK-0106-Run-Guides-In-A-Recognition-Note-On-Device]]"]
+tasks: ["[[TASK-0104-A-Recognition-Note-Draws-Guides-As-A-PDF-Does]]", "[[TASK-0106-Run-Guides-In-A-Recognition-Note-On-Device]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -45,12 +45,12 @@ A real-time recognition note with a few lines of handwriting that the note has a
 7. Open the toolbar's "Perspective" button on the same page, set a point, and tap "Draw fan".
 
 ## Expect
-- Step 2: no "Old guides", "Panel edges" or "Layer" row, and a sentence saying the guides go on the page because these notes have no layers. The refusal sentence of 1.2.0 ("These notes have no layers, so Perspective Guides can't draw in them") is gone.
+- Step 2: no "Old guides", "Panel edges" or "Layer" row, and a sentence saying the guides go on the page because these notes have no layers. Under it, word for word: "Drawing here clears undo, so writing from before the guides can't be undone." The refusal sentence of 1.2.0 ("These notes have no layers, so Perspective Guides can't draw in them") is gone.
 - Step 3: the guides are on the page, as in a PDF.
 - Step 4: the recognised text is the same as before the draw. No guide line has become a letter, a word or a shape in it.
 - Step 5: the new word is recognised as usual, also where it crosses a guide.
-- Step 6: what undo takes away is written down: all the guides, one line, the handwritten word, or nothing because undo is greyed out. [[FEAT-0015-Undo-A-Drawing-With-One-Tap]] decides which answer passes.
-- Step 7: the fan is drawn on the page, with no "Old guides" row.
+- Step 6: what undo takes away is written down: all the guides, one line, the handwritten word, or nothing because undo is greyed out. Undo greyed out passes, because step 2 said so: Edwin accepted a cleared undo for 1.3.0 on 2026-12-18 ([[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]] open question 4). If undo still works, the undo sentence of step 2 is untrue; the step fails until that sentence is taken out.
+- Step 7: the fan screen shows the same undo sentence before "Draw fan", and the fan is drawn on the page, with no "Old guides" row.
 
 ## Not this check
 - Guides in a standard note or a PDF: [[TST-0005-Redesigned-Guides-Screen-On-Device]].

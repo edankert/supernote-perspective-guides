@@ -7,7 +7,7 @@ phase:
 owner: user:edwin
 created: 2026-12-18
 updated: 2026-12-18
-source: ["Edwin, 2026-12-18: \"Can we include the open issues (I think ISS 0003 and 0001 are fixed?) and FEAT-0008 and FEAT-0015 into this release? I think we should have enough information now for ISS-0005 and ISS-0006 has also been implemented now?\""]
+source: ["Edwin, 2026-12-18: \"Can we include the open issues (I think ISS 0003 and 0001 are fixed?) and FEAT-0008 and FEAT-0015 into this release? I think we should have enough information now for ISS-0005 and ISS-0006 has also been implemented now?\"", "Edwin, 2026-12-18, cockpit card 54e942c19747: \"Accept, say so: ... Ship it, tell the user on screen that undo is cleared, and move to the sticker route later.\""]
 parent: "[[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]]"
 effort: "M"
 due: ""
@@ -25,6 +25,7 @@ In a real-time recognition note (a note that turns handwriting into text as it i
 - **Telling the note apart.** `getLayers` answers error 804 in such a note (`isRecognitionNote` in `src/supernote.ts`). Today `layersVerdict` in `src/plan.ts` turns that into "no layers" and refuses. It now gives the PDF answer: Draw enabled, with a sentence of its own.
 - **The sentence.** In place of `NO_LAYERS_MESSAGE`, a recognition note shows: "This is a real-time recognition note. It has no layers, so the guides go on the page with your writing." The exact words are the implementer's, kept to one line on the screen.
 - **The rows.** The same rows as in a PDF: no "Old guides", "Panel edges" or "Layer" row.
+- **Undo is cleared, and the screen says so.** A draw with `insertPageElements` empties the undo history in a standard note, and may do the same here. Edwin accepted that for 1.3.0 on 2026-12-18 (FEAT-0008 open question 4, "Accept, say so"). The plugin cannot read the undo state, so it warns before every draw in a recognition note, on both screens, under the sentence above: "Drawing here clears undo, so writing from before the guides can't be undone." The sticker route of [[FEAT-0015-Undo-A-Drawing-With-One-Tap]] may serve recognition notes in a later release.
 - **The draw.** The same path as a PDF: `insertPageElements` on the open page (`src/supernote.ts`, the PDF branch near line 410). `drawSegments` stops throwing `NO_LAYERS_MESSAGE` for a recognition note.
 - **The fan screen.** "Draw fan" is enabled in a recognition note and draws through the same path, with no "Old guides" row.
 - **A note whose layer list holds only the background layer** is still refused, with a sentence that no longer names recognition notes. No such note has been seen; `layersVerdict` keeps the case.
@@ -33,6 +34,7 @@ In a real-time recognition note (a note that turns handwriting into text as it i
 ## Definition of Done
 - [ ] `__tests__/plan.test.ts`: `layersVerdict` for a recognition note gives Draw enabled and the new sentence; for a note with only the background layer it still refuses, with the new refusal sentence.
 - [ ] `__tests__/device-checks/screen.test.tsx` ([[TST-0012-Screen-Tests-With-The-SDK-Mocked]]): with `getLayers` answering 804, the guides screen shows the PDF rows and an enabled "Draw guides", and the fan screen an enabled "Draw fan".
+- [ ] The undo sentence: in a recognition note the guides screen and the fan screen show, word for word, "Drawing here clears undo, so writing from before the guides can't be undone.". It shows whenever the open file is a recognition note, before Draw is tapped, and not in a standard note or a PDF. A computer test in `__tests__/device-checks/screen.test.tsx` ([[TST-0012-Screen-Tests-With-The-SDK-Mocked]]) checks the exact text on both screens with `getLayers` answering 804, and checks that it is absent in a standard note and in a PDF.
 - [ ] `__tests__/device-checks/draw.test.tsx` ([[TST-0013-Draws-Against-An-In-Memory-Note]]): a draw in a recognition note calls `insertPageElements` once with every guide, and calls no layer call and no remove call.
 - [ ] [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 9: its Expect line for a recognition note points to [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] instead of the refusal.
 - [ ] The README says recognition notes draw like a PDF.
@@ -42,7 +44,7 @@ In a real-time recognition note (a note that turns handwriting into text as it i
 - [[TST-0005-Redesigned-Guides-Screen-On-Device]] step 9: the refusal in a recognition note goes. [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] takes its place.
 
 ## Notes
-- The tablet may refuse the insert, or may read the guides as handwriting. [[TASK-0105-Try-Guides-In-A-Recognition-Note-On-The-Tablet-Early]] tries both on a build with this task, before the rest of 1.3.0 is built on it. If either answer is bad, this task is taken back out and recognition notes are refused as in 1.2.0.
-- `insertPageElements` empties the undo list in a standard note (`../supernote-plugins-common/docs/reference/REF-0004-Notes-Lasso-And-SDK-Behaviour.md`, "Undo"). A recognition note is a note, so it may do the same there and grey out the undo of the user's own writing. TASK-0105 records what happens; [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]] open question 4 holds the choice.
+- The tablet may refuse the insert, or may read the guides as handwriting. [[TASK-0106-Run-Guides-In-A-Recognition-Note-On-Device]] tries both in the one 1.3.0 tablet session; the early try, TASK-0105, is cancelled (Edwin, 2026-12-18: one sitting only). If either answer is bad, this task is taken back out and recognition notes are refused as in 1.2.0.
+- `insertPageElements` empties the undo list in a standard note (`../supernote-plugins-common/docs/reference/REF-0004-Notes-Lasso-And-SDK-Behaviour.md`, "Undo"). A recognition note is a note, so it may do the same there and grey out the undo of the user's own writing. Edwin's answer to [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]] open question 4 accepts that, with the undo sentence above. TASK-0106 records what the tablet does.
 - After [[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]], because both change which rows the two screens show and when Draw is enabled.
 - [[FEAT-0004-Guides-Screen-Redesign]] promises the refusal, but it is done and released, so its note is not changed (ADR-0048). This task and the change note at close-out record the reversal.

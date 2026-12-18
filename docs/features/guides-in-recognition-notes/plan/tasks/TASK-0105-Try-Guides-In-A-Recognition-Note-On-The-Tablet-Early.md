@@ -2,7 +2,7 @@
 type: "[[task]]"
 id: TASK-0105
 title: "Try guides in a recognition note on the tablet, before the rest of 1.3.0 is built on it"
-status: backlog
+status: cancelled
 phase:
 owner: user:edwin
 created: 2026-12-18
@@ -18,6 +18,9 @@ tests: ["[[TST-0016-Guides-In-A-Recognition-Note-On-Device]]"]
 ---
 
 # Try guides in a recognition note on the tablet, before the rest of 1.3.0 is built on it
+
+> [!note] Cancelled on 2026-12-18
+> Edwin chose one tablet sitting for 1.3.0, on cockpit card 54e942c19747: "One sitting only: Everything is tried at the end in TASK-0096; a surprise there costs more rework." So there is no early sitting for this task to run in. Every check below that TST-0016 does not already hold moved into [[TASK-0106-Run-Guides-In-A-Recognition-Note-On-Device]]: setting TST-0016 to `active`, reading the device log, the error code of `insertPageElements`, and what happens if the tablet refuses the lines or reads them as handwriting. No box below was ticked, and nothing was run.
 
 Edwin draws guides once in a real-time recognition note on a build that holds [[TASK-0104-A-Recognition-Note-Draws-Guides-As-A-PDF-Does]]. The run answers the two questions that could stop [[FEAT-0008-Guides-In-Real-Time-Recognition-Notes]]: does the tablet accept the lines, and does the note read them as handwriting? It also records what undo does there.
 

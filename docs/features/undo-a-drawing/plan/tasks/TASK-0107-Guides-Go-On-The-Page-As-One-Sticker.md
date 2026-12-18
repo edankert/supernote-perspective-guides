@@ -33,7 +33,7 @@ No `reloadFile` follows. Both "Draw guides" and "Draw fan" use the route.
 
 ## What stays as it is
 - **Removing old guides with "Old guides: Replace"** still goes through the file before the sticker, so the history before the draw is lost for that one draw. [[TASK-0108-Replace-Takes-Old-Guides-Away-With-The-Lasso]] changes that.
-- **A PDF and a recognition note** keep `insertPageElements`. Whether a sticker can be undone there is not known; [[TASK-0109-Try-Undo-Of-A-Drawing-On-The-Tablet-Early]] tries it.
+- **A PDF and a recognition note** keep `insertPageElements`. Whether a sticker can be undone there is not known; a sticker there is not part of 1.3.0. [[TASK-0110-Run-Undo-Of-A-Drawing-On-Device]] records what undo does on a PDF page with today's path.
 - **When a sticker call fails,** the draw goes the old way and the screen's sentence after the draw says that undo will not take this drawing away. The device log names the call that failed.
 
 ## Definition of Done
@@ -46,5 +46,5 @@ No `reloadFile` follows. Both "Draw guides" and "Draw fan" use the route.
 
 ## Notes
 - Built after TASK-0073 (the tag), TASK-0079 (the width, which changes the same `drawSegments`), [[TASK-0095-New-Layer-Only-When-The-Page-Has-Room]] (the fan on a user's layer) and [[TASK-0104-A-Recognition-Note-Draws-Guides-As-A-PDF-Does]] (the PDF branch of the same function).
-- Not measured, and tried in TASK-0109: whether `modifyLayers` before and after the sticker leaves the undo list alone; whether a curve of 33 points keeps its shape in a sticker; whether a wide line keeps its width.
+- Not measured, and tried in [[TASK-0110-Run-Undo-Of-A-Drawing-On-Device]], the one 1.3.0 tablet session: whether `modifyLayers` before and after the sticker leaves the undo list alone; whether a curve of 33 points keeps its shape in a sticker; whether a wide line keeps its width.
 - The sticker file in the plugin's own folder is a new file path. It is overwritten by every draw and deleted after it, so nothing is left in `MyStyle`.

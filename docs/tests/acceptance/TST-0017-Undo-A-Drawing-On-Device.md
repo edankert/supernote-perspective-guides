@@ -14,7 +14,7 @@ command: ""
 last_verified: ""
 covers: ["[[FEAT-0015-Undo-A-Drawing-With-One-Tap]]"]
 issues: []
-tasks: ["[[TASK-0109-Try-Undo-Of-A-Drawing-On-The-Tablet-Early]]", "[[TASK-0110-Run-Undo-Of-A-Drawing-On-Device]]"]
+tasks: ["[[TASK-0107-Guides-Go-On-The-Page-As-One-Sticker]]", "[[TASK-0108-Replace-Takes-Old-Guides-Away-With-The-Lasso]]", "[[TASK-0110-Run-Undo-Of-A-Drawing-On-Device]]"]
 artifacts: []
 adequacy: ""
 mutation_score: ""
@@ -58,5 +58,5 @@ A standard note page with the comic template, on the 1.3.0 build. The page has a
 - Step 10: the user's own lines on that layer are never removed. If the plugin could not tell its guides apart from the user's lines there, the screen said before the draw that undo will not take this drawing away, and the draw worked the old way.
 
 ## Not this check
-- Undo in a PDF or in a real-time recognition note: [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] step 6 records it; a PDF page is a step of [[TASK-0109-Try-Undo-Of-A-Drawing-On-The-Tablet-Early]].
+- Undo in a PDF or in a real-time recognition note: [[TST-0016-Guides-In-A-Recognition-Note-On-Device]] step 6 records it; a PDF page is recorded in [[TASK-0110-Run-Undo-Of-A-Drawing-On-Device]].
 - Guides that carry the tag: [[TST-0003-Guides-From-Marks-On-Device]] through [[TASK-0096-Run-The-Fixes-On-The-Tablet]].
