@@ -15,7 +15,6 @@ import {COMIC_BOXES, COMIC_PAGE, COMIC_PANELS, COMIC_LINE, comicTemplatePng} fro
 import {inkMapFromPng, polylineLength} from '../../src/pixels';
 import {inflate} from 'pako';
 
-const CLOSE_WAIT_MS = 760;
 const READING = 'Reading the template';
 /** The X sits in the second box; its panel is the inside of that box. */
 const X_AT = {x: 960, y: 980};
@@ -120,14 +119,14 @@ describe('template boxes', () => {
     const marks = noteWithX();
     const first = await open(marks);
     await first.press('Draw');
-    await first.wait(CLOSE_WAIT_MS);
+    await first.waitForDrawEnd();
     expect(generateCalls()).toBe(1);
     const firstGuides = noteGuides().length;
     expect(firstGuides).toBeGreaterThan(5);
 
     const second = await open(marks, 'carry');
     const seen = await second.pressWatching('Draw');
-    await second.wait(CLOSE_WAIT_MS);
+    await second.waitForDrawEnd();
     expect(generateCalls()).toBe(1);
     expect(sdk.callsTo('getNotePageTemplate').length).toBe(2);
     expect(readingShown(seen)).toBe(false);
@@ -142,12 +141,12 @@ describe('template boxes', () => {
     const marks = noteWithX();
     const first = await open(marks);
     await first.press('Draw');
-    await first.wait(CLOSE_WAIT_MS);
+    await first.waitForDrawEnd();
     expect(generateCalls()).toBe(1);
 
     const again = await open(marks, 'fresh');
     const seen = await again.pressWatching('Draw');
-    await again.wait(CLOSE_WAIT_MS);
+    await again.waitForDrawEnd();
     expect(generateCalls()).toBe(2);
     expect(readingShown(seen)).toBe(true);
   });
@@ -162,7 +161,7 @@ describe('template boxes', () => {
     expect(screen.rowValue('Panel edges')).toBe('None');
 
     const seen = await screen.pressWatching('Draw');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
     expect(readingShown(seen)).toBe(false);
     expect(generateCalls()).toBe(0);
     expect(sdk.callsTo('getNotePageTemplate')).toHaveLength(0);
@@ -190,7 +189,7 @@ describe('template boxes', () => {
     expect(screen.rowValue('Panel edges')).toBe('Main Layer');
 
     const seen = await screen.pressWatching('Draw');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
     expect(readingShown(seen)).toBe(false);
     expect(generateCalls()).toBe(0);
     const inserted = lastInserted();

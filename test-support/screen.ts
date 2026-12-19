@@ -304,6 +304,28 @@ export class Screen {
     await this.settle();
   }
 
+  /**
+   * Waits until the draw that was just pressed has ended: the screen has closed itself, or the draw button works again. It polls
+   * instead of waiting a fixed time, because the screen closes 700 ms after the draw's last device call and a slow machine
+   * finishes the draw late (CI failed on 2026-12-19 with a fixed 760 ms).
+   */
+  async waitForDrawEnd(maxMs: number = 20000): Promise<void> {
+    const closed = sdk.callsTo('closePluginView').length;
+    const label = this.hasButton('Draw fan') ? 'Draw fan' : 'Draw';
+    const until = Date.now() + maxMs;    for (;;) {
+      await this.bundle.TR.act(async () => {
+        await new Promise<void>(resolve => setTimeout(resolve, 5));
+      });
+      if (sdk.callsTo('closePluginView').length > closed || (this.hasButton(label) && !this.isDisabled(label))) {
+        break;
+      }
+      if (Date.now() > until) {
+        throw new Error('The draw did not end within ' + maxMs + ' ms. The screen shows: ' + JSON.stringify(this.texts()));
+      }
+    }
+    await this.settle();
+  }
+
   unmount(): void {
     this.bundle.TR.act(() => {
       this.renderer.unmount();

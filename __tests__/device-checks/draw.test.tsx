@@ -40,8 +40,6 @@ const guidesLayer = {name: 'Guides', layerId: 1, isVisible: true};
 const sketchLayer = {name: 'Sketch', layerId: 2, isVisible: true};
 /** The layer the plugin makes first on a note that has only the Main Layer. */
 const GUIDES_ID = 1;
-/** The time the screen waits, showing a full bar, before it closes after a clean draw (700 ms in App.tsx), and a little more. */
-const CLOSE_WAIT_MS = 760;
 
 /** Opens the guides screen on these marks, as the tablet does when the lasso button is pressed. Closes any earlier screen first. */
 async function open(marks: unknown[], memory: 'fresh' | 'carry' = 'fresh'): Promise<Screen> {
@@ -55,7 +53,7 @@ async function open(marks: unknown[], memory: 'fresh' | 'carry' = 'fresh'): Prom
 /** Presses Draw and waits for the screen to close itself, as it does after a clean draw. */
 async function draw(screen: Screen): Promise<void> {
   await screen.press('Draw');
-  await screen.wait(CLOSE_WAIT_MS);
+  await screen.waitForDrawEnd();
 }
 
 /** Opens the screen on the marks, lets `choose` press its rows, and draws. */
@@ -113,7 +111,7 @@ describe('part 1: straight guides', () => {
     await screen.press('Draw');
     expect(screen.has(progressBar(1))).toBe(true);
     expect(sdk.callsTo('closePluginView')).toHaveLength(0);
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
     expect(sdk.callsTo('closePluginView')).toHaveLength(1);
 
     const inserted = lastInserted();
@@ -348,7 +346,7 @@ describe('part 1: straight guides', () => {
       sdk.failByThrowing('PluginCommAPI', 'getLassoRect', 'native error');
       const screen = await open(xOnly);
       await screen.press('Draw');
-      await screen.wait(CLOSE_WAIT_MS);
+      await screen.waitForDrawEnd();
 
       expect(sdk.note.layers.find(l => l.isCurrentLayer)?.layerId).toBe(0);
       expect(sdk.callsTo('deleteFile').map(c => c.args[0])).toContain('/data/plugin/guides.sticker');
@@ -362,7 +360,7 @@ describe('part 1: straight guides', () => {
       sdk.fail('PluginCommAPI', 'insertSticker', 1, 'refused');
       const screen = await open(xOnly);
       await screen.press('Draw');
-      await screen.wait(CLOSE_WAIT_MS);
+      await screen.waitForDrawEnd();
 
       expect(sdk.callsTo('insertElements')).toHaveLength(1);
       expect(sdk.callsTo('reloadFile')).toHaveLength(1);
@@ -379,7 +377,7 @@ describe('part 1: straight guides', () => {
       sdk.fail('PluginCommAPI', 'convertElement2Sticker', 1, 'no file');
       const screen = await open(xOnly);
       await screen.press('Draw');
-      await screen.wait(CLOSE_WAIT_MS);
+      await screen.waitForDrawEnd();
 
       expect(sdk.callsTo('insertSticker')).toHaveLength(0);
       expect(sdk.callsTo('insertElements')).toHaveLength(1);
@@ -405,7 +403,7 @@ describe('part 1: straight guides', () => {
       sdk.fail('PluginCommAPI', 'insertSticker', 1, 'refused');
       const screen = await open(xOnly);
       await screen.press('Draw');
-      await screen.wait(CLOSE_WAIT_MS);
+      await screen.waitForDrawEnd();
 
       const sent = sdk.callsTo('insertElements')[0]?.args[2] as {layerNum?: number}[];
       expect(sent.length).toBeGreaterThan(24);
@@ -464,7 +462,7 @@ describe('part 1: straight guides', () => {
     sdk.fail('PluginCommAPI', 'insertSticker', 1, 'refused');
     const screen = await open(xOnly);
     await screen.press('Draw');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
     expect(screen.hasPart(RECOGNITION_UNDO_WARNING)).toBe(true);
     expect(sdk.callsTo('closePluginView')).toHaveLength(0);
 
@@ -791,7 +789,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     const screen = await open(xOnly);
     await screen.press('Keep', 'Old guides');
     await screen.press('Draw');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
 
     const after = sdk.calls.slice(calls);
     expect(after.some(c => c.name === 'deleteElements' || c.name === 'clearLayerElements')).toBe(false);
@@ -935,7 +933,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     const screen = await mountScreen();
     await screen.pressFan();
     await screen.press('Draw fan');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
 
     expect(sdk.callsTo('closePluginView')).toHaveLength(1);
     expect(sdk.callsTo('insertSticker')).toHaveLength(1);
@@ -950,7 +948,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     await screen.press('Line width');
     await screen.press('1.0');
     await screen.press('Draw fan');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
 
     const inserted = lastInserted();
     expect(inserted.length).toBeGreaterThan(24);
@@ -990,7 +988,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     await screen.pressFan();
     await screen.press('Keep', 'Old guides');
     await screen.press('Draw fan');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
 
     expect(sdk.callsTo('closePluginView')).toHaveLength(closes);
     expect(screen.sentence('Done. Kept')).toMatch(/^Done\. Kept .*Close this screen to see the lines\.$/);
@@ -1003,7 +1001,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     const screen = await mountScreen();
     await screen.pressFan();
     await screen.press('Draw fan');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
 
     expect(sdk.callsTo('closePluginView')).toHaveLength(0);
     expect(screen.sentence('lines were not drawn')).toMatch(/^\d+ of \d+ lines were not drawn\./);
@@ -1022,7 +1020,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     const screen = await mountScreen();
     await screen.pressFan();
     await screen.press('Draw fan');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
 
     expect(sdk.callsTo('clearLayerElements')).toHaveLength(0);
     expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(earlier));
@@ -1058,7 +1056,7 @@ describe('the fan screen on a full page with no "Guides" layer (TASK-0095)', () 
     await screen.pressFan();
     expect(screen.rowValue('Layer')).toBe('Sketch');
     await screen.press('Draw fan');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
 
     expect(sdk.callsTo('closePluginView')).toHaveLength(1);
     expect(sdk.callsTo('insertLayer')).toHaveLength(0);
@@ -1074,7 +1072,7 @@ describe('the fan screen on a full page with no "Guides" layer (TASK-0095)', () 
     const first = await mountScreen();
     await first.pressFan();
     await first.press('Draw fan');
-    await first.wait(CLOSE_WAIT_MS);
+    await first.waitForDrawEnd();
     const earlier = noteGuides(3).map(g => g.numInPage as number);
     expect(earlier.length).toBeGreaterThan(24);
     unmountAll();
@@ -1082,7 +1080,7 @@ describe('the fan screen on a full page with no "Guides" layer (TASK-0095)', () 
     const screen = await mountScreen();
     await screen.pressFan();
     await screen.press('Draw fan');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
 
     expect(sortedNumbers(lastDeleted() as number[])).toEqual(sortedNumbers(earlier));
     expect(sdk.callsTo('clearLayerElements')).toHaveLength(0);
@@ -1099,7 +1097,7 @@ describe('the fan screen on a full page with no "Guides" layer (TASK-0095)', () 
     await screen.press('Layer');
     await screen.press('Ink');
     await screen.press('Draw fan');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
 
     expect(noteGuides(2).length).toBe(lastInserted().length);
     expect(sdk.callsTo('clearLayerElements')).toHaveLength(0);
@@ -1348,7 +1346,7 @@ describe('every guide line carries the pg1 tag (TASK-0073)', () => {
     const screen = await mountScreen();
     await screen.pressFan();
     await screen.press('Draw fan');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
     const tags = tagsIn(guideElements(GUIDES_ID));
     expect(tags.length).toBeGreaterThan(24);
     expect(tags.every(t => t[0] === 'pg1')).toBe(true);
@@ -1400,7 +1398,7 @@ describe('TASK-0108 (TST-0013): Replace takes the old guides away with the lasso
     const screen = await open(xOnly);
     const from = sdk.calls.length;
     await screen.press('Draw');
-    await screen.wait(CLOSE_WAIT_MS);
+    await screen.waitForDrawEnd();
     return {old, from, screen};
   }
 
@@ -1500,7 +1498,7 @@ describe('TASK-0108 (TST-0013): Replace takes the old guides away with the lasso
       await screen.pressFan();
       const from = sdk.calls.length;
       await screen.press('Draw fan');
-      await screen.wait(CLOSE_WAIT_MS);
+      await screen.waitForDrawEnd();
       return {old, from, screen};
     }
 
