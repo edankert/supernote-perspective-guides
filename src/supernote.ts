@@ -338,6 +338,9 @@ export async function readLayers(page: PageInfo): Promise<{layers: Layer[] | nul
   return {layers: res.result, recognition: false};
 }
 
+/** The layer every element of a sticker names: the Supernote refuses a sticker whose marks name another layer ("sticker trails must be on main layer"). The sticker lands on the open layer anyway. */
+const STICKER_LAYER = 0;
+
 /** Builds one element per segment. `createElement` answers {success, result: Element}; the element is the result. */
 export async function makeElements(
   segments: Drawable[],
@@ -483,11 +486,11 @@ export async function drawSegments(
   const known: Layer[] = layersRes.result;
   const home = pickableLayers(known).find(l => l.isCurrentLayer)?.layerId ?? null;
   const prepared: {value: {elements: Record<string, unknown>[]; stickerPath: string | null} | null} = {value: null};
-  /** The new guides as elements and as a sticker file, made once; before old guides go, so the lasso is never used when the sticker cannot follow. */
+  /** The new guides as elements (naming the main layer, which the sticker needs) and as a sticker file, made once; before old guides go, so the lasso is never used when the sticker cannot follow. */
   const prepare = async (): Promise<{elements: Record<string, unknown>[]; stickerPath: string | null}> => {
     if (!prepared.value) {
       say('make', 'Preparing the guides', undefined, Math.max(1, segments.length * MAKE_SECONDS_PER_GUIDE));
-      const made = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, layerId, style, colours, extra.widths, tags));
+      const made = await timed('draw: makeElements ' + segments.length, () => makeElements(segments, page.page, STICKER_LAYER, style, colours, extra.widths, tags));
       prepared.value = {elements: made, stickerPath: await writeSticker(made)};
     }
     return prepared.value;
@@ -619,6 +622,10 @@ export async function drawSegments(
 
   // The old way, for when the device refused a step of the sticker route: insert in the note's file, then reload.
   console.log('PGLOG draw: by way of the file, because the sticker route was refused');
+  // The sticker's elements name the main layer (the device refuses a sticker whose marks name another layer); the file route needs the guides' layer.
+  for (const el of elements) {
+    el.layerNum = layerId;
+  }
   say('draw', label, undefined, Math.max(1, elements.length * INSERT_SECONDS_PER_GUIDE));
   const res = (await timed('draw: insertElements ' + elements.length, () => PluginFileAPI.insertElements(page.filePath, page.page, elements))) as ApiResponse<boolean>;
   const ok = !!res?.success && res.result !== false;

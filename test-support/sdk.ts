@@ -289,6 +289,10 @@ export function createSdk() {
       convertElement2Sticker: (...args: unknown[]) =>
         call('PluginCommAPI', 'convertElement2Sticker', args, () => {
           const p = args[0] as {elements: NoteElement[]; stickerPath: string};
+          // The device answers false for a mark on any layer but the main one ("sticker trails must be on main layer").
+          if (p.elements.some(el => el.layerNum !== undefined && el.layerNum !== 0)) {
+            return ok(false);
+          }
           stickers.set(p.stickerPath, clone(p.elements));
           files.set(p.stickerPath, new Uint8Array(1));
           return ok(true);

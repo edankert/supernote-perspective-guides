@@ -155,7 +155,7 @@ describe('part 1: straight guides', () => {
     const guides = noteGuides();
     expect(guides.length).toBeGreaterThan(0);
     expect(guides.every(g => g.layerNum === GUIDES_ID)).toBe(true);
-    expect(lastInserted().every(g => g.layerNum === GUIDES_ID)).toBe(true);
+    expect(noteGuides(GUIDES_ID).length).toBe(lastInserted().length);
   });
 
   it('TST-0003.9 (step 13): two converging lines give one point right of the page; every inserted line goes through it or is vertical, and the layer is made', async () => {
@@ -385,6 +385,31 @@ describe('part 1: straight guides', () => {
       expect(sdk.callsTo('insertElements')).toHaveLength(1);
       expect(sdk.callsTo('modifyLayers')).toHaveLength(0);
       expect(screen.hasPart("The Supernote's undo will not take this drawing away")).toBe(true);
+    });
+
+    it('writes only layer 0 marks to the sticker, and the lines still end on the guides layer', async () => {
+      noteWith(xOnly);
+      const screen = await open(xOnly);
+      await draw(screen);
+
+      const sent = (sdk.callsTo('convertElement2Sticker')[0]?.args[0] as {elements: {layerNum?: number}[]}).elements;
+      expect(sent.length).toBeGreaterThan(24);
+      expect(sent.every(el => el.layerNum === 0)).toBe(true);
+      expect(sdk.callsTo('insertSticker')).toHaveLength(1);
+      expect(sdk.callsTo('insertElements')).toHaveLength(0);
+      expect(noteGuides(GUIDES_ID).length).toBe(sent.length);
+    });
+
+    it('names the guides layer on the elements of the old way', async () => {
+      noteWith(xOnly);
+      sdk.fail('PluginCommAPI', 'insertSticker', 1, 'refused');
+      const screen = await open(xOnly);
+      await screen.press('Draw');
+      await screen.wait(CLOSE_WAIT_MS);
+
+      const sent = sdk.callsTo('insertElements')[0]?.args[2] as {layerNum?: number}[];
+      expect(sent.length).toBeGreaterThan(24);
+      expect(sent.every(el => el.layerNum === GUIDES_ID)).toBe(true);
     });
 
     it('moves the selection to the guides place when they do not cover the page (a frame)', async () => {
@@ -825,7 +850,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
 
     const inserted = lastInserted();
     expect(inserted.length).toBeGreaterThan(24);
-    expect(inserted.every(g => g.layerNum === sketchLayer.layerId)).toBe(true);
+    expect(noteGuides(sketchLayer.layerId).length).toBe(inserted.length);
     expect(sdk.callsTo('insertLayer')).toHaveLength(0);
     // Nothing was deleted: the Sketch layer had no guides, and "Guides" is not touched.
     expect(sdk.callsTo('deleteElements')).toHaveLength(0);
@@ -850,7 +875,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     expect(id).toBe(2);
     expect(sdk.note.layers[0]).toMatchObject({name: 'Perspective 1', layerId: id});
     expect(lastInserted().length).toBeGreaterThan(24);
-    expect(lastInserted().every(g => g.layerNum === id)).toBe(true);
+    expect(noteGuides(id).length).toBe(lastInserted().length);
   });
 
   it('TST-0005.26 (step 60): a typed name that is Sketch makes no second layer, and the elements go to Sketch\'s layer number', async () => {
@@ -865,7 +890,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     expect(sdk.callsTo('insertLayer')).toHaveLength(0);
     expect(sdk.note.layers.filter(l => l.name === 'Sketch')).toHaveLength(1);
     expect(lastInserted().length).toBeGreaterThan(24);
-    expect(lastInserted().every(g => g.layerNum === sketchLayer.layerId)).toBe(true);
+    expect(noteGuides(sketchLayer.layerId).length).toBe(lastInserted().length);
   });
 
   it('TST-0005.28 (step 62, computer part): when insertLayer fails, nothing is drawn and the screen shows the error sentence', async () => {
@@ -902,7 +927,7 @@ describe('part 3: the guides screen, the fan screen and the layers', () => {
     expect(made).toHaveLength(1);
     expect(made[0].args[2]).toMatchObject({name: 'Guides', layerId: 2});
     expect(lastInserted().length).toBeGreaterThan(24);
-    expect(lastInserted().every(g => g.layerNum === 2)).toBe(true);
+    expect(noteGuides(2).length).toBe(lastInserted().length);
   });
 
   it('TST-0005.30 (step 64): Draw fan closes the screen by itself after a good draw, and the note holds the fan', async () => {
@@ -1039,7 +1064,7 @@ describe('the fan screen on a full page with no "Guides" layer (TASK-0095)', () 
     expect(sdk.callsTo('insertLayer')).toHaveLength(0);
     expect(sdk.callsTo('clearLayerElements')).toHaveLength(0);
     expect(lastInserted().length).toBeGreaterThan(24);
-    expect(lastInserted().every(g => g.layerNum === 3)).toBe(true);
+    expect(noteGuides(3).length).toBe(lastInserted().length);
     expect(noteNumbers()).toContain(mine.numInPage);
   });
 
@@ -1076,7 +1101,7 @@ describe('the fan screen on a full page with no "Guides" layer (TASK-0095)', () 
     await screen.press('Draw fan');
     await screen.wait(CLOSE_WAIT_MS);
 
-    expect(lastInserted().every(g => g.layerNum === 2)).toBe(true);
+    expect(noteGuides(2).length).toBe(lastInserted().length);
     expect(sdk.callsTo('clearLayerElements')).toHaveLength(0);
   });
 });
