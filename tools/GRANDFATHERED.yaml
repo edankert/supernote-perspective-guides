@@ -1,0 +1,58 @@
+# Grandfather ledger: findings the validator reports as warnings, not errors.
+#
+# Read by tools/scripts/validate-docs.py. It has two sections.
+#
+# gates: lists, for each gate, the items that already broke it when it became
+# an error. A listed item warns for that gate everywhere, the release check
+# included; every other item is an error. Editing a listed note does not
+# re-arm the gate on it, and editing an unlisted note does not exempt it.
+# Regenerate with:
+#     python3 tools/scripts/grandfather.py --write --refresh
+#
+# old: lists, for each rule in the validator's PROMOTIONS table, the findings
+# this repo already had when the rule's date passed. At a commit, a push and
+# in CI a listed finding warns and any other finding of the rule is an error.
+# Under validate-docs.sh --release every finding of the rule is an error.
+# The pre-commit hook writes a rule's list once, with:
+#     python3 tools/scripts/grandfather.py --old
+# and never adds to it.
+#
+# Both sections only shrink. When a finding is cleared, delete its line; a
+# stale entry is inert but misleading.
+#
+# ADR-0011 clause 3 prefers clearing debt to listing it. Entries here are an
+# admission that the debt was not cleared, and each one is a small backlog item.
+version: 1
+gates: {}
+old:
+  CHECK-SUBJECT: []
+  COMMAND-VERDICT: []
+  ISSUE-QUESTION: []
+  ISSUE-REPORTER: []
+  LEDGER-FIELD: []
+  LEDGER-SEALED: []
+  NOTE-FRONTMATTER: []
+  PLAN-STATE:
+    - "docs/features/automated-device-checks/plan/PLAN.md"
+    - "docs/features/curved-guides/plan/PLAN.md"
+    - "docs/features/first-public-release/plan/PLAN.md"
+    - "docs/features/fixes-from-the-1-2-0-release-test/plan/PLAN.md"
+    - "docs/features/floor-grid-and-tilted-uprights/plan/PLAN.md"
+    - "docs/features/guides-in-recognition-notes/plan/PLAN.md"
+    - "docs/features/guides-screen-redesign/plan/PLAN.md"
+    - "docs/features/line-width/plan/PLAN.md"
+    - "docs/features/more-below-bar/plan/PLAN.md"
+    - "docs/features/one-point-prototype/plan/PLAN.md"
+    - "docs/features/panel-edges-from-several-layers/plan/PLAN.md"
+    - "docs/features/panel-found-in-about-a-second/plan/PLAN.md"
+    - "docs/features/panels-drawn-on-the-page/plan/PLAN.md"
+    - "docs/features/two-and-three-point/plan/PLAN.md"
+    - "docs/features/undo-a-drawing/plan/PLAN.md"
+  REVIEW: []
+  REVIEW-STALE: []
+  STATUS-TYPE: []
+  STATUS-VALUE-NOTE: []
+  SURFACE-ORPHAN: []
+  TEST-ENTRYPOINT: []
+  VERIFY-ACCEPTANCE: []
+  VERIFY-COMMAND: []
